@@ -4,12 +4,18 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Trash2, ListTodo, CheckCircle2 } from "lucide-react";
-import { Task } from "@/types/planner";
+import { Task, FamilyMember } from "@/types/planner";
 import { cn } from "@/lib/utils";
+import { MemberSelect, MemberAvatar } from "./MemberSelect";
 
-export function TasksTab() {
+interface TasksTabProps {
+  members: FamilyMember[];
+}
+
+export function TasksTab({ members }: TasksTabProps) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [newTaskAssignee, setNewTaskAssignee] = useState<string | undefined>();
 
   const addTask = () => {
     if (newTaskTitle.trim()) {
@@ -18,9 +24,11 @@ export function TasksTab() {
         title: newTaskTitle.trim(),
         completed: false,
         createdAt: new Date(),
+        assignedTo: newTaskAssignee,
       };
       setTasks([newTask, ...tasks]);
       setNewTaskTitle("");
+      setNewTaskAssignee(undefined);
     }
   };
 
@@ -36,12 +44,24 @@ export function TasksTab() {
     setTasks(tasks.filter((task) => task.id !== id));
   };
 
+  const updateTaskAssignee = (id: string, assignedTo: string | undefined) => {
+    setTasks(
+      tasks.map((task) =>
+        task.id === id ? { ...task, assignedTo } : task
+      )
+    );
+  };
+
   const clearCompleted = () => {
     setTasks(tasks.filter((task) => !task.completed));
   };
 
   const completedCount = tasks.filter((task) => task.completed).length;
   const pendingCount = tasks.length - completedCount;
+
+  const getMemberById = (id: string | undefined) => {
+    return members.find((m) => m.id === id);
+  };
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -53,13 +73,18 @@ export function TasksTab() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Input
               placeholder="Add a new task..."
               value={newTaskTitle}
               onChange={(e) => setNewTaskTitle(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addTask()}
-              className="flex-1"
+              className="flex-1 min-w-[200px]"
+            />
+            <MemberSelect
+              members={members}
+              value={newTaskAssignee}
+              onValueChange={setNewTaskAssignee}
             />
             <Button onClick={addTask} className="gap-1">
               <Plus className="h-4 w-4" />
@@ -94,41 +119,52 @@ export function TasksTab() {
             </div>
           ) : (
             <ul className="space-y-2">
-              {tasks.map((task, index) => (
-                <li
-                  key={task.id}
-                  className={cn(
-                    "flex items-center gap-3 p-3 rounded-lg transition-all animate-slide-in",
-                    task.completed ? "bg-secondary/50" : "bg-muted"
-                  )}
-                  style={{ animationDelay: `${index * 30}ms` }}
-                >
-                  <Checkbox
-                    checked={task.completed}
-                    onCheckedChange={() => toggleTask(task.id)}
+              {tasks.map((task, index) => {
+                const assignee = getMemberById(task.assignedTo);
+                return (
+                  <li
+                    key={task.id}
                     className={cn(
-                      "h-5 w-5",
-                      task.completed && "animate-check-bounce"
+                      "flex items-center gap-3 p-3 rounded-lg transition-all animate-slide-in",
+                      task.completed ? "bg-secondary/50" : "bg-muted"
                     )}
-                  />
-                  <span
-                    className={cn(
-                      "flex-1 font-medium transition-all",
-                      task.completed && "list-item-done"
+                    style={{ animationDelay: `${index * 30}ms` }}
+                  >
+                    <Checkbox
+                      checked={task.completed}
+                      onCheckedChange={() => toggleTask(task.id)}
+                      className={cn(
+                        "h-5 w-5",
+                        task.completed && "animate-check-bounce"
+                      )}
+                    />
+                    {assignee && <MemberAvatar member={assignee} size="sm" />}
+                    <span
+                      className={cn(
+                        "flex-1 font-medium transition-all",
+                        task.completed && "list-item-done"
+                      )}
+                    >
+                      {task.title}
+                    </span>
+                    {!task.completed && (
+                      <MemberSelect
+                        members={members}
+                        value={task.assignedTo}
+                        onValueChange={(v) => updateTaskAssignee(task.id, v)}
+                      />
                     )}
-                  >
-                    {task.title}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    onClick={() => removeTask(task.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </li>
-              ))}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                      onClick={() => removeTask(task.id)}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </CardContent>
