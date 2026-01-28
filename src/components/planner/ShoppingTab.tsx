@@ -1,0 +1,180 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Plus, Trash2, ShoppingCart, Package } from "lucide-react";
+import { ShoppingItem } from "@/types/planner";
+import { cn } from "@/lib/utils";
+
+export function ShoppingTab() {
+  const [items, setItems] = useState<ShoppingItem[]>([]);
+  const [newItemName, setNewItemName] = useState("");
+
+  const addItem = () => {
+    if (newItemName.trim()) {
+      const newItem: ShoppingItem = {
+        id: crypto.randomUUID(),
+        name: newItemName.trim(),
+        checked: false,
+      };
+      setItems([newItem, ...items]);
+      setNewItemName("");
+    }
+  };
+
+  const toggleItem = (id: string) => {
+    setItems(
+      items.map((item) =>
+        item.id === id ? { ...item, checked: !item.checked } : item
+      )
+    );
+  };
+
+  const removeItem = (id: string) => {
+    setItems(items.filter((item) => item.id !== id));
+  };
+
+  const clearChecked = () => {
+    setItems(items.filter((item) => !item.checked));
+  };
+
+  const clearAll = () => {
+    setItems([]);
+  };
+
+  const checkedCount = items.filter((item) => item.checked).length;
+  const uncheckedItems = items.filter((item) => !item.checked);
+  const checkedItems = items.filter((item) => item.checked);
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <Card className="card-hover">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+            <ShoppingCart className="h-5 w-5 text-primary" />
+            Shopping List
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex gap-2">
+            <Input
+              placeholder="Add an item..."
+              value={newItemName}
+              onChange={(e) => setNewItemName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && addItem()}
+              className="flex-1"
+            />
+            <Button onClick={addItem} className="gap-1">
+              <Plus className="h-4 w-4" />
+              Add
+            </Button>
+          </div>
+
+          {items.length > 0 && (
+            <div className="flex items-center justify-between text-sm text-muted-foreground border-b pb-3">
+              <span>
+                {items.length - checkedCount} to buy, {checkedCount} in cart
+              </span>
+              <div className="flex gap-2">
+                {checkedCount > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={clearChecked}
+                    className="text-muted-foreground"
+                  >
+                    Clear checked
+                  </Button>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearAll}
+                  className="text-muted-foreground hover:text-destructive"
+                >
+                  Clear all
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {items.length === 0 ? (
+            <div className="text-center py-12">
+              <Package className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
+              <p className="text-muted-foreground">
+                Your shopping list is empty
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {uncheckedItems.length > 0 && (
+                <ul className="space-y-2">
+                  {uncheckedItems.map((item, index) => (
+                    <li
+                      key={item.id}
+                      className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
+                      style={{ animationDelay: `${index * 30}ms` }}
+                    >
+                      <Checkbox
+                        checked={item.checked}
+                        onCheckedChange={() => toggleItem(item.id)}
+                        className="h-5 w-5"
+                      />
+                      <span className="flex-1 font-medium">{item.name}</span>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        onClick={() => removeItem(item.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {checkedItems.length > 0 && (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+                    <ShoppingCart className="h-4 w-4" />
+                    In Cart
+                  </p>
+                  <ul className="space-y-2">
+                    {checkedItems.map((item, index) => (
+                      <li
+                        key={item.id}
+                        className={cn(
+                          "flex items-center gap-3 p-3 rounded-lg bg-secondary/50 animate-slide-in"
+                        )}
+                        style={{ animationDelay: `${index * 30}ms` }}
+                      >
+                        <Checkbox
+                          checked={item.checked}
+                          onCheckedChange={() => toggleItem(item.id)}
+                          className="h-5 w-5"
+                        />
+                        <span className="flex-1 font-medium list-item-done">
+                          {item.name}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          onClick={() => removeItem(item.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
