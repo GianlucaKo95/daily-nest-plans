@@ -4,13 +4,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, X, CalendarDays } from "lucide-react";
-import { CalendarEvent } from "@/types/planner";
+import { CalendarEvent, FamilyMember } from "@/types/planner";
 import { format, isSameDay } from "date-fns";
+import { MemberSelect, MemberAvatar } from "./MemberSelect";
 
-export function CalendarTab() {
+interface CalendarTabProps {
+  members: FamilyMember[];
+}
+
+export function CalendarTab({ members }: CalendarTabProps) {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [newEventTitle, setNewEventTitle] = useState("");
+  const [newEventAssignee, setNewEventAssignee] = useState<string | undefined>();
   const [showAddEvent, setShowAddEvent] = useState(false);
 
   const addEvent = () => {
@@ -19,9 +25,11 @@ export function CalendarTab() {
         id: crypto.randomUUID(),
         title: newEventTitle.trim(),
         date: date,
+        assignedTo: newEventAssignee,
       };
       setEvents([...events, newEvent]);
       setNewEventTitle("");
+      setNewEventAssignee(undefined);
       setShowAddEvent(false);
     }
   };
@@ -36,6 +44,10 @@ export function CalendarTab() {
 
   const hasEventsOnDate = (checkDate: Date) => {
     return events.some((event) => isSameDay(new Date(event.date), checkDate));
+  };
+
+  const getMemberById = (id: string | undefined) => {
+    return members.find((m) => m.id === id);
   };
 
   return (
@@ -86,7 +98,7 @@ export function CalendarTab() {
         </CardHeader>
         <CardContent className="space-y-4">
           {showAddEvent && (
-            <div className="flex gap-2 animate-fade-in">
+            <div className="space-y-2 animate-fade-in p-3 bg-muted rounded-lg">
               <Input
                 placeholder="Event title..."
                 value={newEventTitle}
@@ -94,16 +106,28 @@ export function CalendarTab() {
                 onKeyDown={(e) => e.key === "Enter" && addEvent()}
                 autoFocus
               />
-              <Button onClick={addEvent} size="icon">
-                <Plus className="h-4 w-4" />
-              </Button>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => setShowAddEvent(false)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
+              <div className="flex gap-2 items-center">
+                <MemberSelect
+                  members={members}
+                  value={newEventAssignee}
+                  onValueChange={setNewEventAssignee}
+                />
+                <div className="flex-1" />
+                <Button onClick={addEvent} size="sm">
+                  <Plus className="h-4 w-4 mr-1" />
+                  Add
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setShowAddEvent(false);
+                    setNewEventAssignee(undefined);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
             </div>
           )}
 
@@ -113,23 +137,27 @@ export function CalendarTab() {
             </p>
           ) : (
             <ul className="space-y-2">
-              {eventsForSelectedDate.map((event, index) => (
-                <li
-                  key={event.id}
-                  className="flex items-center justify-between p-3 bg-muted rounded-lg animate-slide-in"
-                  style={{ animationDelay: `${index * 50}ms` }}
-                >
-                  <span className="font-medium">{event.title}</span>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    onClick={() => removeEvent(event.id)}
+              {eventsForSelectedDate.map((event, index) => {
+                const assignee = getMemberById(event.assignedTo);
+                return (
+                  <li
+                    key={event.id}
+                    className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
+                    style={{ animationDelay: `${index * 50}ms` }}
                   >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </li>
-              ))}
+                    {assignee && <MemberAvatar member={assignee} size="sm" />}
+                    <span className="flex-1 font-medium">{event.title}</span>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                      onClick={() => removeEvent(event.id)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </CardContent>

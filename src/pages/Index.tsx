@@ -3,21 +3,26 @@ import { TabNavigation, TabType } from "@/components/planner/TabNavigation";
 import { CalendarTab } from "@/components/planner/CalendarTab";
 import { TasksTab } from "@/components/planner/TasksTab";
 import { ShoppingTab } from "@/components/planner/ShoppingTab";
+import { FamilyTab } from "@/components/planner/FamilyTab";
+import { FamilyMember } from "@/types/planner";
 import { Users } from "lucide-react";
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState<TabType>("calendar");
+  const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
 
   const renderActiveTab = () => {
     switch (activeTab) {
       case "calendar":
-        return <CalendarTab />;
+        return <CalendarTab members={familyMembers} />;
       case "tasks":
-        return <TasksTab />;
+        return <TasksTab members={familyMembers} />;
       case "shopping":
-        return <ShoppingTab />;
+        return <ShoppingTab members={familyMembers} />;
+      case "family":
+        return <FamilyTab members={familyMembers} onMembersChange={setFamilyMembers} />;
       default:
-        return <CalendarTab />;
+        return <CalendarTab members={familyMembers} />;
     }
   };
 

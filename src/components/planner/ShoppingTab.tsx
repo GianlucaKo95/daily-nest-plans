@@ -4,12 +4,18 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Trash2, ShoppingCart, Package } from "lucide-react";
-import { ShoppingItem } from "@/types/planner";
+import { ShoppingItem, FamilyMember } from "@/types/planner";
 import { cn } from "@/lib/utils";
+import { MemberSelect, MemberAvatar } from "./MemberSelect";
 
-export function ShoppingTab() {
+interface ShoppingTabProps {
+  members: FamilyMember[];
+}
+
+export function ShoppingTab({ members }: ShoppingTabProps) {
   const [items, setItems] = useState<ShoppingItem[]>([]);
   const [newItemName, setNewItemName] = useState("");
+  const [newItemAssignee, setNewItemAssignee] = useState<string | undefined>();
 
   const addItem = () => {
     if (newItemName.trim()) {
@@ -17,9 +23,11 @@ export function ShoppingTab() {
         id: crypto.randomUUID(),
         name: newItemName.trim(),
         checked: false,
+        assignedTo: newItemAssignee,
       };
       setItems([newItem, ...items]);
       setNewItemName("");
+      setNewItemAssignee(undefined);
     }
   };
 
@@ -43,6 +51,10 @@ export function ShoppingTab() {
     setItems([]);
   };
 
+  const getMemberById = (id: string | undefined) => {
+    return members.find((m) => m.id === id);
+  };
+
   const checkedCount = items.filter((item) => item.checked).length;
   const uncheckedItems = items.filter((item) => !item.checked);
   const checkedItems = items.filter((item) => item.checked);
@@ -57,13 +69,18 @@ export function ShoppingTab() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Input
               placeholder="Add an item..."
               value={newItemName}
               onChange={(e) => setNewItemName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addItem()}
-              className="flex-1"
+              className="flex-1 min-w-[200px]"
+            />
+            <MemberSelect
+              members={members}
+              value={newItemAssignee}
+              onValueChange={setNewItemAssignee}
             />
             <Button onClick={addItem} className="gap-1">
               <Plus className="h-4 w-4" />
@@ -110,28 +127,32 @@ export function ShoppingTab() {
             <div className="space-y-4">
               {uncheckedItems.length > 0 && (
                 <ul className="space-y-2">
-                  {uncheckedItems.map((item, index) => (
-                    <li
-                      key={item.id}
-                      className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
-                      style={{ animationDelay: `${index * 30}ms` }}
-                    >
-                      <Checkbox
-                        checked={item.checked}
-                        onCheckedChange={() => toggleItem(item.id)}
-                        className="h-5 w-5"
-                      />
-                      <span className="flex-1 font-medium">{item.name}</span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        onClick={() => removeItem(item.id)}
+                  {uncheckedItems.map((item, index) => {
+                    const assignee = getMemberById(item.assignedTo);
+                    return (
+                      <li
+                        key={item.id}
+                        className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
+                        style={{ animationDelay: `${index * 30}ms` }}
                       >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </li>
-                  ))}
+                        <Checkbox
+                          checked={item.checked}
+                          onCheckedChange={() => toggleItem(item.id)}
+                          className="h-5 w-5"
+                        />
+                        {assignee && <MemberAvatar member={assignee} size="sm" />}
+                        <span className="flex-1 font-medium">{item.name}</span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          onClick={() => removeItem(item.id)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
 
@@ -142,32 +163,36 @@ export function ShoppingTab() {
                     In Cart
                   </p>
                   <ul className="space-y-2">
-                    {checkedItems.map((item, index) => (
-                      <li
-                        key={item.id}
-                        className={cn(
-                          "flex items-center gap-3 p-3 rounded-lg bg-secondary/50 animate-slide-in"
-                        )}
-                        style={{ animationDelay: `${index * 30}ms` }}
-                      >
-                        <Checkbox
-                          checked={item.checked}
-                          onCheckedChange={() => toggleItem(item.id)}
-                          className="h-5 w-5"
-                        />
-                        <span className="flex-1 font-medium list-item-done">
-                          {item.name}
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                          onClick={() => removeItem(item.id)}
+                    {checkedItems.map((item, index) => {
+                      const assignee = getMemberById(item.assignedTo);
+                      return (
+                        <li
+                          key={item.id}
+                          className={cn(
+                            "flex items-center gap-3 p-3 rounded-lg bg-secondary/50 animate-slide-in"
+                          )}
+                          style={{ animationDelay: `${index * 30}ms` }}
                         >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </li>
-                    ))}
+                          <Checkbox
+                            checked={item.checked}
+                            onCheckedChange={() => toggleItem(item.id)}
+                            className="h-5 w-5"
+                          />
+                          {assignee && <MemberAvatar member={assignee} size="sm" />}
+                          <span className="flex-1 font-medium list-item-done">
+                            {item.name}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            onClick={() => removeItem(item.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               )}

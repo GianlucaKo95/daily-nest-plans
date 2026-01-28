@@ -1,8 +1,15 @@
+export interface FamilyMember {
+  id: string;
+  name: string;
+  color: string;
+  avatar?: string;
+}
+
 export interface CalendarEvent {
   id: string;
   title: string;
   date: Date;
-  color?: string;
+  assignedTo?: string; // FamilyMember id
 }
 
 export interface Task {
@@ -10,6 +17,7 @@ export interface Task {
   title: string;
   completed: boolean;
   createdAt: Date;
+  assignedTo?: string; // FamilyMember id
 }
 
 export interface ShoppingItem {
@@ -17,4 +25,5 @@ export interface ShoppingItem {
   name: string;
   checked: boolean;
   quantity?: number;
+  assignedTo?: string; // FamilyMember id
 }
