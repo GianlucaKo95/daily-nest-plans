@@ -3,22 +3,40 @@ import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, X, CalendarDays } from "lucide-react";
-import { CalendarEvent, FamilyMember } from "@/types/planner";
-import { format, isSameDay } from "date-fns";
+import { Plus, X, CalendarDays, Filter, Repeat } from "lucide-react";
+import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
+import { format, isSameDay, addDays, addWeeks, addMonths, addYears, isBefore, isAfter, startOfDay } from "date-fns";
 import { MultiMemberSelect } from "./MultiMemberSelect";
-import { MemberAvatar } from "./MemberSelect";
+import { MemberAvatar, MemberSelect } from "./MemberSelect";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 
 interface CalendarTabProps {
   members: FamilyMember[];
 }
+
+const recurrenceLabels: Record<RecurrenceType, string> = {
+  none: "Does not repeat",
+  daily: "Daily",
+  weekly: "Weekly",
+  monthly: "Monthly",
+  yearly: "Yearly",
+};
 
 export function CalendarTab({ members }: CalendarTabProps) {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [newEventTitle, setNewEventTitle] = useState("");
   const [newEventAssignees, setNewEventAssignees] = useState<string[]>([]);
+  const [newEventRecurrence, setNewEventRecurrence] = useState<RecurrenceType>("none");
   const [showAddEvent, setShowAddEvent] = useState(false);
+  const [filterMember, setFilterMember] = useState<string | undefined>();
 
   const addEvent = () => {
     if (newEventTitle.trim() && date) {
@@ -27,10 +45,12 @@ export function CalendarTab({ members }: CalendarTabProps) {
         title: newEventTitle.trim(),
         date: date,
         assignedTo: newEventAssignees,
+        recurrence: newEventRecurrence,
       };
       setEvents([...events, newEvent]);
       setNewEventTitle("");
       setNewEventAssignees([]);
+      setNewEventRecurrence("none");
       setShowAddEvent(false);
     }
   };
@@ -39,12 +59,58 @@ export function CalendarTab({ members }: CalendarTabProps) {
     setEvents(events.filter((event) => event.id !== id));
   };
 
-  const eventsForSelectedDate = events.filter(
-    (event) => date && isSameDay(new Date(event.date), date)
-  );
+  // Check if an event occurs on a specific date (including recurrences)
+  const eventOccursOnDate = (event: CalendarEvent, checkDate: Date): boolean => {
+    const eventDate = startOfDay(new Date(event.date));
+    const targetDate = startOfDay(checkDate);
+    
+    if (isBefore(targetDate, eventDate)) return false;
+    if (isSameDay(eventDate, targetDate)) return true;
+    
+    if (event.recurrence === "none") return false;
+    
+    // Check recurrence (limit to 2 years ahead for performance)
+    const maxDate = addYears(eventDate, 2);
+    if (isAfter(targetDate, maxDate)) return false;
+    
+    let current = eventDate;
+    const addFn = {
+      daily: (d: Date) => addDays(d, 1),
+      weekly: (d: Date) => addWeeks(d, 1),
+      monthly: (d: Date) => addMonths(d, 1),
+      yearly: (d: Date) => addYears(d, 1),
+    }[event.recurrence];
+    
+    while (isBefore(current, targetDate) || isSameDay(current, targetDate)) {
+      if (isSameDay(current, targetDate)) return true;
+      current = addFn(current);
+      if (isAfter(current, maxDate)) break;
+    }
+    
+    return false;
+  };
+
+  const eventsForSelectedDate = events.filter((event) => {
+    if (!date) return false;
+    const occursOnDate = eventOccursOnDate(event, date);
+    if (!occursOnDate) return false;
+    
+    // Apply member filter
+    if (filterMember) {
+      return event.assignedTo.includes(filterMember);
+    }
+    return true;
+  });
 
   const hasEventsOnDate = (checkDate: Date) => {
-    return events.some((event) => isSameDay(new Date(event.date), checkDate));
+    return events.some((event) => {
+      const occurs = eventOccursOnDate(event, checkDate);
+      if (!occurs) return false;
+      if (filterMember) {
+        return event.assignedTo.includes(filterMember);
+      }
+      return true;
+    });
   };
 
   const getMemberById = (id: string) => {
@@ -56,10 +122,23 @@ export function CalendarTab({ members }: CalendarTabProps) {
       {/* Calendar as the main focus */}
       <Card className="card-hover mb-6">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-xl font-semibold">
-            <CalendarDays className="h-6 w-6 text-primary" />
-            Family Calendar
-          </CardTitle>
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <CardTitle className="flex items-center gap-2 text-xl font-semibold">
+              <CalendarDays className="h-6 w-6 text-primary" />
+              Family Calendar
+            </CardTitle>
+            {members.length > 0 && (
+              <div className="flex items-center gap-2">
+                <Filter className="h-4 w-4 text-muted-foreground" />
+                <MemberSelect
+                  members={members}
+                  value={filterMember}
+                  onValueChange={setFilterMember}
+                  placeholder="All members"
+                />
+              </div>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="flex justify-center">
           <Calendar
@@ -116,7 +195,24 @@ export function CalendarTab({ members }: CalendarTabProps) {
                   onValueChange={setNewEventAssignees}
                   placeholder="Assign members..."
                 />
-                <div className="flex-1" />
+                <Select
+                  value={newEventRecurrence}
+                  onValueChange={(v) => setNewEventRecurrence(v as RecurrenceType)}
+                >
+                  <SelectTrigger className="w-[160px]">
+                    <Repeat className="h-4 w-4 mr-2 text-muted-foreground" />
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(recurrenceLabels) as RecurrenceType[]).map((key) => (
+                      <SelectItem key={key} value={key}>
+                        {recurrenceLabels[key]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex gap-2 justify-end">
                 <Button onClick={addEvent} size="sm">
                   <Plus className="h-4 w-4 mr-1" />
                   Add
@@ -127,6 +223,7 @@ export function CalendarTab({ members }: CalendarTabProps) {
                   onClick={() => {
                     setShowAddEvent(false);
                     setNewEventAssignees([]);
+                    setNewEventRecurrence("none");
                   }}
                 >
                   Cancel
@@ -138,6 +235,7 @@ export function CalendarTab({ members }: CalendarTabProps) {
           {eventsForSelectedDate.length === 0 ? (
             <p className="text-center text-muted-foreground py-8">
               No events scheduled for this day
+              {filterMember && " for this member"}
             </p>
           ) : (
             <ul className="space-y-2">
@@ -145,9 +243,10 @@ export function CalendarTab({ members }: CalendarTabProps) {
                 const assignees = event.assignedTo
                   .map((id) => getMemberById(id))
                   .filter(Boolean) as FamilyMember[];
+                const isRecurring = event.recurrence !== "none";
                 return (
                   <li
-                    key={event.id}
+                    key={`${event.id}-${date?.toISOString()}`}
                     className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
                     style={{ animationDelay: `${index * 50}ms` }}
                   >
@@ -164,6 +263,12 @@ export function CalendarTab({ members }: CalendarTabProps) {
                       </div>
                     )}
                     <span className="flex-1 font-medium">{event.title}</span>
+                    {isRecurring && (
+                      <Badge variant="secondary" className="text-xs gap-1">
+                        <Repeat className="h-3 w-3" />
+                        {recurrenceLabels[event.recurrence]}
+                      </Badge>
+                    )}
                     <Button
                       variant="ghost"
                       size="icon"
