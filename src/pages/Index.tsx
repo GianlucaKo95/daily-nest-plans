@@ -1,28 +1,66 @@
 import { useState } from "react";
 import { TabNavigation, TabType } from "@/components/planner/TabNavigation";
+import { DashboardTab } from "@/components/planner/DashboardTab";
 import { CalendarTab } from "@/components/planner/CalendarTab";
 import { TasksTab } from "@/components/planner/TasksTab";
 import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
-import { FamilyMember } from "@/types/planner";
+import { FamilyMember, CalendarEvent, Task, ShoppingItem } from "@/types/planner";
 import { Users } from "lucide-react";
 
 const Index = () => {
-  const [activeTab, setActiveTab] = useState<TabType>("calendar");
+  const [activeTab, setActiveTab] = useState<TabType>("dashboard");
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>([]);
 
   const renderActiveTab = () => {
     switch (activeTab) {
+      case "dashboard":
+        return (
+          <DashboardTab
+            members={familyMembers}
+            events={events}
+            tasks={tasks}
+            shoppingItems={shoppingItems}
+          />
+        );
       case "calendar":
-        return <CalendarTab members={familyMembers} />;
+        return (
+          <CalendarTab
+            members={familyMembers}
+            events={events}
+            onEventsChange={setEvents}
+          />
+        );
       case "tasks":
-        return <TasksTab members={familyMembers} />;
+        return (
+          <TasksTab
+            members={familyMembers}
+            tasks={tasks}
+            onTasksChange={setTasks}
+          />
+        );
       case "shopping":
-        return <ShoppingTab members={familyMembers} />;
+        return (
+          <ShoppingTab
+            members={familyMembers}
+            items={shoppingItems}
+            onItemsChange={setShoppingItems}
+          />
+        );
       case "family":
         return <FamilyTab members={familyMembers} onMembersChange={setFamilyMembers} />;
       default:
-        return <CalendarTab members={familyMembers} />;
+        return (
+          <DashboardTab
+            members={familyMembers}
+            events={events}
+            tasks={tasks}
+            shoppingItems={shoppingItems}
+          />
+        );
     }
   };
 

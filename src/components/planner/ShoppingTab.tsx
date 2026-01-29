@@ -10,10 +10,11 @@ import { MemberSelect, MemberAvatar } from "./MemberSelect";
 
 interface ShoppingTabProps {
   members: FamilyMember[];
+  items: ShoppingItem[];
+  onItemsChange: (items: ShoppingItem[]) => void;
 }
 
-export function ShoppingTab({ members }: ShoppingTabProps) {
-  const [items, setItems] = useState<ShoppingItem[]>([]);
+export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps) {
   const [newItemName, setNewItemName] = useState("");
   const [newItemAssignee, setNewItemAssignee] = useState<string | undefined>();
 
@@ -25,14 +26,14 @@ export function ShoppingTab({ members }: ShoppingTabProps) {
         checked: false,
         assignedTo: newItemAssignee,
       };
-      setItems([newItem, ...items]);
+      onItemsChange([newItem, ...items]);
       setNewItemName("");
       setNewItemAssignee(undefined);
     }
   };
 
   const toggleItem = (id: string) => {
-    setItems(
+    onItemsChange(
       items.map((item) =>
         item.id === id ? { ...item, checked: !item.checked } : item
       )
@@ -40,15 +41,15 @@ export function ShoppingTab({ members }: ShoppingTabProps) {
   };
 
   const removeItem = (id: string) => {
-    setItems(items.filter((item) => item.id !== id));
+    onItemsChange(items.filter((item) => item.id !== id));
   };
 
   const clearChecked = () => {
-    setItems(items.filter((item) => !item.checked));
+    onItemsChange(items.filter((item) => !item.checked));
   };
 
   const clearAll = () => {
-    setItems([]);
+    onItemsChange([]);
   };
 
   const getMemberById = (id: string | undefined) => {
