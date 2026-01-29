@@ -3,7 +3,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, X, CalendarDays, Filter, Repeat } from "lucide-react";
+import { Plus, X, CalendarDays, Filter, Repeat, Pencil } from "lucide-react";
 import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
 import { format, isSameDay, addDays, addWeeks, addMonths, addYears, isBefore, isAfter, startOfDay } from "date-fns";
 import { MultiMemberSelect } from "./MultiMemberSelect";
@@ -16,9 +16,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { EventEditDialog } from "./EventEditDialog";
 
 interface CalendarTabProps {
   members: FamilyMember[];
+  events: CalendarEvent[];
+  onEventsChange: (events: CalendarEvent[]) => void;
 }
 
 const recurrenceLabels: Record<RecurrenceType, string> = {
@@ -29,14 +32,14 @@ const recurrenceLabels: Record<RecurrenceType, string> = {
   yearly: "Yearly",
 };
 
-export function CalendarTab({ members }: CalendarTabProps) {
+export function CalendarTab({ members, events, onEventsChange }: CalendarTabProps) {
   const [date, setDate] = useState<Date | undefined>(new Date());
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [newEventTitle, setNewEventTitle] = useState("");
   const [newEventAssignees, setNewEventAssignees] = useState<string[]>([]);
   const [newEventRecurrence, setNewEventRecurrence] = useState<RecurrenceType>("none");
   const [showAddEvent, setShowAddEvent] = useState(false);
   const [filterMember, setFilterMember] = useState<string | undefined>();
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
   const addEvent = () => {
     if (newEventTitle.trim() && date) {
@@ -47,7 +50,7 @@ export function CalendarTab({ members }: CalendarTabProps) {
         assignedTo: newEventAssignees,
         recurrence: newEventRecurrence,
       };
-      setEvents([...events, newEvent]);
+      onEventsChange([...events, newEvent]);
       setNewEventTitle("");
       setNewEventAssignees([]);
       setNewEventRecurrence("none");
@@ -56,7 +59,11 @@ export function CalendarTab({ members }: CalendarTabProps) {
   };
 
   const removeEvent = (id: string) => {
-    setEvents(events.filter((event) => event.id !== id));
+    onEventsChange(events.filter((event) => event.id !== id));
+  };
+
+  const updateEvent = (updatedEvent: CalendarEvent) => {
+    onEventsChange(events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
   };
 
   // Check if an event occurs on a specific date (including recurrences)
@@ -272,6 +279,14 @@ export function CalendarTab({ members }: CalendarTabProps) {
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-primary"
+                      onClick={() => setEditingEvent(event)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       className="h-8 w-8 text-muted-foreground hover:text-destructive"
                       onClick={() => removeEvent(event.id)}
                     >
@@ -284,6 +299,14 @@ export function CalendarTab({ members }: CalendarTabProps) {
           )}
         </CardContent>
       </Card>
+
+      <EventEditDialog
+        event={editingEvent}
+        members={members}
+        open={!!editingEvent}
+        onOpenChange={(open) => !open && setEditingEvent(null)}
+        onSave={updateEvent}
+      />
     </div>
   );
 }

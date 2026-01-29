@@ -10,10 +10,11 @@ import { MemberSelect, MemberAvatar } from "./MemberSelect";
 
 interface TasksTabProps {
   members: FamilyMember[];
+  tasks: Task[];
+  onTasksChange: (tasks: Task[]) => void;
 }
 
-export function TasksTab({ members }: TasksTabProps) {
-  const [tasks, setTasks] = useState<Task[]>([]);
+export function TasksTab({ members, tasks, onTasksChange }: TasksTabProps) {
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskAssignee, setNewTaskAssignee] = useState<string | undefined>();
 
@@ -26,14 +27,14 @@ export function TasksTab({ members }: TasksTabProps) {
         createdAt: new Date(),
         assignedTo: newTaskAssignee,
       };
-      setTasks([newTask, ...tasks]);
+      onTasksChange([newTask, ...tasks]);
       setNewTaskTitle("");
       setNewTaskAssignee(undefined);
     }
   };
 
   const toggleTask = (id: string) => {
-    setTasks(
+    onTasksChange(
       tasks.map((task) =>
         task.id === id ? { ...task, completed: !task.completed } : task
       )
@@ -41,11 +42,11 @@ export function TasksTab({ members }: TasksTabProps) {
   };
 
   const removeTask = (id: string) => {
-    setTasks(tasks.filter((task) => task.id !== id));
+    onTasksChange(tasks.filter((task) => task.id !== id));
   };
 
   const updateTaskAssignee = (id: string, assignedTo: string | undefined) => {
-    setTasks(
+    onTasksChange(
       tasks.map((task) =>
         task.id === id ? { ...task, assignedTo } : task
       )
@@ -53,7 +54,7 @@ export function TasksTab({ members }: TasksTabProps) {
   };
 
   const clearCompleted = () => {
-    setTasks(tasks.filter((task) => !task.completed));
+    onTasksChange(tasks.filter((task) => !task.completed));
   };
 
   const completedCount = tasks.filter((task) => task.completed).length;

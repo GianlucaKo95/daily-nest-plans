@@ -23,7 +23,11 @@ export function MultiMemberSelect({
   placeholder = "Assign members...",
 }: MultiMemberSelectProps) {
   if (members.length === 0) {
-    return null;
+    return (
+      <div className="text-sm text-muted-foreground px-3 py-2 border rounded-md bg-muted/50">
+        Add family members first
+      </div>
+    );
   }
 
   const toggleMember = (memberId: string) => {
