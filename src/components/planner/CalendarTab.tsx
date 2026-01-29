@@ -6,7 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, X, CalendarDays } from "lucide-react";
 import { CalendarEvent, FamilyMember } from "@/types/planner";
 import { format, isSameDay } from "date-fns";
-import { MemberSelect, MemberAvatar } from "./MemberSelect";
+import { MultiMemberSelect } from "./MultiMemberSelect";
+import { MemberAvatar } from "./MemberSelect";
 
 interface CalendarTabProps {
   members: FamilyMember[];
@@ -16,7 +17,7 @@ export function CalendarTab({ members }: CalendarTabProps) {
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [newEventTitle, setNewEventTitle] = useState("");
-  const [newEventAssignee, setNewEventAssignee] = useState<string | undefined>();
+  const [newEventAssignees, setNewEventAssignees] = useState<string[]>([]);
   const [showAddEvent, setShowAddEvent] = useState(false);
 
   const addEvent = () => {
@@ -25,11 +26,11 @@ export function CalendarTab({ members }: CalendarTabProps) {
         id: crypto.randomUUID(),
         title: newEventTitle.trim(),
         date: date,
-        assignedTo: newEventAssignee,
+        assignedTo: newEventAssignees,
       };
       setEvents([...events, newEvent]);
       setNewEventTitle("");
-      setNewEventAssignee(undefined);
+      setNewEventAssignees([]);
       setShowAddEvent(false);
     }
   };
@@ -46,25 +47,26 @@ export function CalendarTab({ members }: CalendarTabProps) {
     return events.some((event) => isSameDay(new Date(event.date), checkDate));
   };
 
-  const getMemberById = (id: string | undefined) => {
+  const getMemberById = (id: string) => {
     return members.find((m) => m.id === id);
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2 animate-fade-in">
-      <Card className="card-hover">
+    <div className="animate-fade-in">
+      {/* Calendar as the main focus */}
+      <Card className="card-hover mb-6">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-            <CalendarDays className="h-5 w-5 text-primary" />
+          <CardTitle className="flex items-center gap-2 text-xl font-semibold">
+            <CalendarDays className="h-6 w-6 text-primary" />
             Family Calendar
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="flex justify-center">
           <Calendar
             mode="single"
             selected={date}
             onSelect={setDate}
-            className="rounded-lg border-0 pointer-events-auto"
+            className="rounded-lg border-0 pointer-events-auto scale-110 origin-top"
             modifiers={{
               hasEvent: (day) => hasEventsOnDate(day),
             }}
@@ -78,11 +80,12 @@ export function CalendarTab({ members }: CalendarTabProps) {
         </CardContent>
       </Card>
 
+      {/* Events for selected date */}
       <Card className="card-hover">
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg font-semibold">
-              {date ? format(date, "MMMM d, yyyy") : "Select a date"}
+              {date ? format(date, "EEEE, MMMM d, yyyy") : "Select a date"}
             </CardTitle>
             {!showAddEvent && (
               <Button
@@ -98,7 +101,7 @@ export function CalendarTab({ members }: CalendarTabProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           {showAddEvent && (
-            <div className="space-y-2 animate-fade-in p-3 bg-muted rounded-lg">
+            <div className="space-y-3 animate-fade-in p-4 bg-muted rounded-lg">
               <Input
                 placeholder="Event title..."
                 value={newEventTitle}
@@ -106,11 +109,12 @@ export function CalendarTab({ members }: CalendarTabProps) {
                 onKeyDown={(e) => e.key === "Enter" && addEvent()}
                 autoFocus
               />
-              <div className="flex gap-2 items-center">
-                <MemberSelect
+              <div className="flex flex-wrap gap-2 items-center">
+                <MultiMemberSelect
                   members={members}
-                  value={newEventAssignee}
-                  onValueChange={setNewEventAssignee}
+                  value={newEventAssignees}
+                  onValueChange={setNewEventAssignees}
+                  placeholder="Assign members..."
                 />
                 <div className="flex-1" />
                 <Button onClick={addEvent} size="sm">
@@ -122,7 +126,7 @@ export function CalendarTab({ members }: CalendarTabProps) {
                   size="sm"
                   onClick={() => {
                     setShowAddEvent(false);
-                    setNewEventAssignee(undefined);
+                    setNewEventAssignees([]);
                   }}
                 >
                   Cancel
@@ -138,14 +142,27 @@ export function CalendarTab({ members }: CalendarTabProps) {
           ) : (
             <ul className="space-y-2">
               {eventsForSelectedDate.map((event, index) => {
-                const assignee = getMemberById(event.assignedTo);
+                const assignees = event.assignedTo
+                  .map((id) => getMemberById(id))
+                  .filter(Boolean) as FamilyMember[];
                 return (
                   <li
                     key={event.id}
                     className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
                     style={{ animationDelay: `${index * 50}ms` }}
                   >
-                    {assignee && <MemberAvatar member={assignee} size="sm" />}
+                    {assignees.length > 0 && (
+                      <div className="flex -space-x-1">
+                        {assignees.slice(0, 4).map((member) => (
+                          <MemberAvatar key={member.id} member={member} size="sm" />
+                        ))}
+                        {assignees.length > 4 && (
+                          <div className="h-5 w-5 rounded-full bg-muted-foreground/20 flex items-center justify-center text-[10px] font-bold">
+                            +{assignees.length - 4}
+                          </div>
+                        )}
+                      </div>
+                    )}
                     <span className="flex-1 font-medium">{event.title}</span>
                     <Button
                       variant="ghost"

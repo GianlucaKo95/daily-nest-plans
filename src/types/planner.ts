@@ -9,7 +9,7 @@ export interface CalendarEvent {
   id: string;
   title: string;
   date: Date;
-  assignedTo?: string; // FamilyMember id
+  assignedTo: string[]; // FamilyMember ids (multiple)
 }
 
 export interface Task {
