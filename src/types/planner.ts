@@ -5,11 +5,14 @@ export interface FamilyMember {
   avatar?: string;
 }
 
+export type RecurrenceType = "none" | "daily" | "weekly" | "monthly" | "yearly";
+
 export interface CalendarEvent {
   id: string;
   title: string;
   date: Date;
   assignedTo: string[]; // FamilyMember ids (multiple)
+  recurrence: RecurrenceType;
 }
 
 export interface Task {
