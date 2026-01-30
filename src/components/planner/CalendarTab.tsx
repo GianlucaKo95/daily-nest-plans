@@ -41,9 +41,28 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   const [newEventRecurrence, setNewEventRecurrence] = useState<RecurrenceType>("none");
   const [newEventIsAllDay, setNewEventIsAllDay] = useState(true);
   const [newEventTime, setNewEventTime] = useState("");
+  const [newEventEndTime, setNewEventEndTime] = useState("");
   const [showAddEvent, setShowAddEvent] = useState(false);
   const [filterMember, setFilterMember] = useState<string | undefined>();
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+
+  // Sort events: all-day first, then by start time
+  const sortEvents = (eventsList: CalendarEvent[]) => {
+    return [...eventsList].sort((a, b) => {
+      // All-day events come first
+      if (a.isAllDay && !b.isAllDay) return -1;
+      if (!a.isAllDay && b.isAllDay) return 1;
+      
+      // Both all-day or both timed: sort by time
+      if (!a.isAllDay && !b.isAllDay) {
+        const timeA = a.time || "00:00";
+        const timeB = b.time || "00:00";
+        return timeA.localeCompare(timeB);
+      }
+      
+      return 0;
+    });
+  };
 
   const addEvent = () => {
     if (newEventTitle.trim() && date) {
@@ -55,6 +74,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
         recurrence: newEventRecurrence,
         isAllDay: newEventIsAllDay,
         time: newEventIsAllDay ? undefined : newEventTime || undefined,
+        endTime: newEventIsAllDay ? undefined : newEventEndTime || undefined,
       };
       onEventsChange([...events, newEvent]);
       setNewEventTitle("");
@@ -62,6 +82,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
       setNewEventRecurrence("none");
       setNewEventIsAllDay(true);
       setNewEventTime("");
+      setNewEventEndTime("");
       setShowAddEvent(false);
     }
   };
@@ -105,17 +126,19 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
     return false;
   };
 
-  const eventsForSelectedDate = events.filter((event) => {
-    if (!date) return false;
-    const occursOnDate = eventOccursOnDate(event, date);
-    if (!occursOnDate) return false;
-    
-    // Apply member filter
-    if (filterMember) {
-      return event.assignedTo.includes(filterMember);
-    }
-    return true;
-  });
+  const eventsForSelectedDate = sortEvents(
+    events.filter((event) => {
+      if (!date) return false;
+      const occursOnDate = eventOccursOnDate(event, date);
+      if (!occursOnDate) return false;
+      
+      // Apply member filter
+      if (filterMember) {
+        return event.assignedTo.includes(filterMember);
+      }
+      return true;
+    })
+  );
 
   const hasEventsOnDate = (checkDate: Date) => {
     return events.some((event) => {
@@ -243,7 +266,16 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                       type="time"
                       value={newEventTime}
                       onChange={(e) => setNewEventTime(e.target.value)}
-                      className="w-[130px]"
+                      className="w-[120px]"
+                      placeholder="Start"
+                    />
+                    <span className="text-muted-foreground">–</span>
+                    <Input
+                      type="time"
+                      value={newEventEndTime}
+                      onChange={(e) => setNewEventEndTime(e.target.value)}
+                      className="w-[120px]"
+                      placeholder="End"
                     />
                   </div>
                 )}
@@ -262,6 +294,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                     setNewEventRecurrence("none");
                     setNewEventIsAllDay(true);
                     setNewEventTime("");
+                    setNewEventEndTime("");
                   }}
                 >
                   Cancel
@@ -306,6 +339,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                         <span className="ml-2 text-sm text-muted-foreground">
                           <Clock className="h-3 w-3 inline mr-1" />
                           {event.time}
+                          {event.endTime && ` – ${event.endTime}`}
                         </span>
                       )}
                     </span>
