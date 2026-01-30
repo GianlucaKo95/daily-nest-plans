@@ -49,6 +49,7 @@ export function EventEditDialog({
   const [recurrence, setRecurrence] = useState<RecurrenceType>("none");
   const [isAllDay, setIsAllDay] = useState(true);
   const [time, setTime] = useState("");
+  const [endTime, setEndTime] = useState("");
 
   useEffect(() => {
     if (event) {
@@ -57,6 +58,7 @@ export function EventEditDialog({
       setRecurrence(event.recurrence);
       setIsAllDay(event.isAllDay);
       setTime(event.time || "");
+      setEndTime(event.endTime || "");
     }
   }, [event]);
 
@@ -69,6 +71,7 @@ export function EventEditDialog({
         recurrence,
         isAllDay,
         time: isAllDay ? undefined : time || undefined,
+        endTime: isAllDay ? undefined : endTime || undefined,
       });
       onOpenChange(false);
     }
@@ -137,7 +140,16 @@ export function EventEditDialog({
                   type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
-                  className="w-[130px]"
+                  className="w-[120px]"
+                  placeholder="Start"
+                />
+                <span className="text-muted-foreground">–</span>
+                <Input
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                  className="w-[120px]"
+                  placeholder="End"
                 />
               </div>
             )}

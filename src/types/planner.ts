@@ -15,6 +15,7 @@ export interface CalendarEvent {
   recurrence: RecurrenceType;
   isAllDay: boolean;
   time?: string; // HH:mm format, only used when isAllDay is false
+  endTime?: string; // HH:mm format, only used when isAllDay is false
 }
 
 export interface Task {
