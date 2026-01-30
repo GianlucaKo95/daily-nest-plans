@@ -3,7 +3,9 @@ import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, X, CalendarDays, Filter, Repeat, Pencil } from "lucide-react";
+import { Plus, X, CalendarDays, Filter, Repeat, Pencil, Clock } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
 import { format, isSameDay, addDays, addWeeks, addMonths, addYears, isBefore, isAfter, startOfDay } from "date-fns";
 import { MultiMemberSelect } from "./MultiMemberSelect";
@@ -37,6 +39,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   const [newEventTitle, setNewEventTitle] = useState("");
   const [newEventAssignees, setNewEventAssignees] = useState<string[]>([]);
   const [newEventRecurrence, setNewEventRecurrence] = useState<RecurrenceType>("none");
+  const [newEventIsAllDay, setNewEventIsAllDay] = useState(true);
+  const [newEventTime, setNewEventTime] = useState("");
   const [showAddEvent, setShowAddEvent] = useState(false);
   const [filterMember, setFilterMember] = useState<string | undefined>();
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
@@ -49,11 +53,15 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
         date: date,
         assignedTo: newEventAssignees,
         recurrence: newEventRecurrence,
+        isAllDay: newEventIsAllDay,
+        time: newEventIsAllDay ? undefined : newEventTime || undefined,
       };
       onEventsChange([...events, newEvent]);
       setNewEventTitle("");
       setNewEventAssignees([]);
       setNewEventRecurrence("none");
+      setNewEventIsAllDay(true);
+      setNewEventTime("");
       setShowAddEvent(false);
     }
   };
@@ -219,6 +227,27 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                   </SelectContent>
                 </Select>
               </div>
+              <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex items-center space-x-2">
+                  <Switch
+                    id="all-day"
+                    checked={newEventIsAllDay}
+                    onCheckedChange={setNewEventIsAllDay}
+                  />
+                  <Label htmlFor="all-day">All day</Label>
+                </div>
+                {!newEventIsAllDay && (
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-muted-foreground" />
+                    <Input
+                      type="time"
+                      value={newEventTime}
+                      onChange={(e) => setNewEventTime(e.target.value)}
+                      className="w-[130px]"
+                    />
+                  </div>
+                )}
+              </div>
               <div className="flex gap-2 justify-end">
                 <Button onClick={addEvent} size="sm">
                   <Plus className="h-4 w-4 mr-1" />
@@ -231,6 +260,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                     setShowAddEvent(false);
                     setNewEventAssignees([]);
                     setNewEventRecurrence("none");
+                    setNewEventIsAllDay(true);
+                    setNewEventTime("");
                   }}
                 >
                   Cancel
@@ -269,7 +300,15 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                         )}
                       </div>
                     )}
-                    <span className="flex-1 font-medium">{event.title}</span>
+                    <span className="flex-1 font-medium">
+                      {event.title}
+                      {!event.isAllDay && event.time && (
+                        <span className="ml-2 text-sm text-muted-foreground">
+                          <Clock className="h-3 w-3 inline mr-1" />
+                          {event.time}
+                        </span>
+                      )}
+                    </span>
                     {isRecurring && (
                       <Badge variant="secondary" className="text-xs gap-1">
                         <Repeat className="h-3 w-3" />

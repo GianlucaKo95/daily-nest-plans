@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -18,7 +19,7 @@ import {
 } from "@/components/ui/select";
 import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
 import { MultiMemberSelect } from "./MultiMemberSelect";
-import { Repeat } from "lucide-react";
+import { Repeat, Clock } from "lucide-react";
 
 interface EventEditDialogProps {
   event: CalendarEvent | null;
@@ -46,12 +47,16 @@ export function EventEditDialog({
   const [title, setTitle] = useState("");
   const [assignees, setAssignees] = useState<string[]>([]);
   const [recurrence, setRecurrence] = useState<RecurrenceType>("none");
+  const [isAllDay, setIsAllDay] = useState(true);
+  const [time, setTime] = useState("");
 
   useEffect(() => {
     if (event) {
       setTitle(event.title);
       setAssignees(event.assignedTo);
       setRecurrence(event.recurrence);
+      setIsAllDay(event.isAllDay);
+      setTime(event.time || "");
     }
   }, [event]);
 
@@ -62,6 +67,8 @@ export function EventEditDialog({
         title: title.trim(),
         assignedTo: assignees,
         recurrence,
+        isAllDay,
+        time: isAllDay ? undefined : time || undefined,
       });
       onOpenChange(false);
     }
@@ -112,6 +119,28 @@ export function EventEditDialog({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center space-x-2">
+              <Switch
+                id="all-day-edit"
+                checked={isAllDay}
+                onCheckedChange={setIsAllDay}
+              />
+              <Label htmlFor="all-day-edit">All day</Label>
+            </div>
+            {!isAllDay && (
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-muted-foreground" />
+                <Input
+                  type="time"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                  className="w-[130px]"
+                />
+              </div>
+            )}
           </div>
         </div>
         <DialogFooter>
