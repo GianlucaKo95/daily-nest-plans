@@ -3,10 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Trash2, ListTodo, CheckCircle2 } from "lucide-react";
+import { Plus, Trash2, ListTodo, CheckCircle2, Pencil } from "lucide-react";
 import { Task, FamilyMember } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { MemberSelect, MemberAvatar } from "./MemberSelect";
+import { TaskEditDialog } from "./TaskEditDialog";
 
 interface TasksTabProps {
   members: FamilyMember[];
@@ -17,6 +18,7 @@ interface TasksTabProps {
 export function TasksTab({ members, tasks, onTasksChange }: TasksTabProps) {
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskAssignee, setNewTaskAssignee] = useState<string | undefined>();
+  const [editingTask, setEditingTask] = useState<Task | null>(null);
 
   const addTask = () => {
     if (newTaskTitle.trim()) {
@@ -43,6 +45,12 @@ export function TasksTab({ members, tasks, onTasksChange }: TasksTabProps) {
 
   const removeTask = (id: string) => {
     onTasksChange(tasks.filter((task) => task.id !== id));
+  };
+
+  const updateTask = (updatedTask: Task) => {
+    onTasksChange(
+      tasks.map((task) => (task.id === updatedTask.id ? updatedTask : task))
+    );
   };
 
   const updateTaskAssignee = (id: string, assignedTo: string | undefined) => {
@@ -158,6 +166,14 @@ export function TasksTab({ members, tasks, onTasksChange }: TasksTabProps) {
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-primary"
+                      onClick={() => setEditingTask(task)}
+                    >
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
                       className="h-8 w-8 text-muted-foreground hover:text-destructive"
                       onClick={() => removeTask(task.id)}
                     >
@@ -170,6 +186,14 @@ export function TasksTab({ members, tasks, onTasksChange }: TasksTabProps) {
           )}
         </CardContent>
       </Card>
+
+      <TaskEditDialog
+        task={editingTask}
+        members={members}
+        open={!!editingTask}
+        onOpenChange={(open) => !open && setEditingTask(null)}
+        onSave={updateTask}
+      />
     </div>
   );
 }

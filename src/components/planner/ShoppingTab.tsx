@@ -3,10 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Trash2, ShoppingCart, Package } from "lucide-react";
+import { Plus, Trash2, ShoppingCart, Package, Pencil } from "lucide-react";
 import { ShoppingItem, FamilyMember } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { MemberSelect, MemberAvatar } from "./MemberSelect";
+import { ShoppingItemEditDialog } from "./ShoppingItemEditDialog";
 
 interface ShoppingTabProps {
   members: FamilyMember[];
@@ -17,6 +18,7 @@ interface ShoppingTabProps {
 export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps) {
   const [newItemName, setNewItemName] = useState("");
   const [newItemAssignee, setNewItemAssignee] = useState<string | undefined>();
+  const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null);
 
   const addItem = () => {
     if (newItemName.trim()) {
@@ -42,6 +44,12 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
 
   const removeItem = (id: string) => {
     onItemsChange(items.filter((item) => item.id !== id));
+  };
+
+  const updateItem = (updatedItem: ShoppingItem) => {
+    onItemsChange(
+      items.map((item) => (item.id === updatedItem.id ? updatedItem : item))
+    );
   };
 
   const clearChecked = () => {
@@ -142,7 +150,22 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
                           className="h-5 w-5"
                         />
                         {assignee && <MemberAvatar member={assignee} size="sm" />}
-                        <span className="flex-1 font-medium">{item.name}</span>
+                        <span className="flex-1 font-medium">
+                          {item.name}
+                          {item.quantity && (
+                            <span className="ml-2 text-sm text-muted-foreground">
+                              x{item.quantity}
+                            </span>
+                          )}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-primary"
+                          onClick={() => setEditingItem(item)}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -182,7 +205,20 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
                           {assignee && <MemberAvatar member={assignee} size="sm" />}
                           <span className="flex-1 font-medium list-item-done">
                             {item.name}
+                            {item.quantity && (
+                              <span className="ml-2 text-sm text-muted-foreground">
+                                x{item.quantity}
+                              </span>
+                            )}
                           </span>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-primary"
+                            onClick={() => setEditingItem(item)}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
                           <Button
                             variant="ghost"
                             size="icon"
@@ -201,6 +237,14 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
           )}
         </CardContent>
       </Card>
+
+      <ShoppingItemEditDialog
+        item={editingItem}
+        members={members}
+        open={!!editingItem}
+        onOpenChange={(open) => !open && setEditingItem(null)}
+        onSave={updateItem}
+      />
     </div>
   );
 }

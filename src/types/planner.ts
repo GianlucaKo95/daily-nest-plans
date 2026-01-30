@@ -13,6 +13,8 @@ export interface CalendarEvent {
   date: Date;
   assignedTo: string[]; // FamilyMember ids (multiple)
   recurrence: RecurrenceType;
+  isAllDay: boolean;
+  time?: string; // HH:mm format, only used when isAllDay is false
 }
 
 export interface Task {
