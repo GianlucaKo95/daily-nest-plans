@@ -7,13 +7,14 @@ import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
 import { FamilyMember, CalendarEvent, Task, ShoppingItem } from "@/types/planner";
 import { Users } from "lucide-react";
+import { useLocalStorage } from "@/hooks/useLocalStorage";
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
-  const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
-  const [events, setEvents] = useState<CalendarEvent[]>([]);
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [shoppingItems, setShoppingItems] = useState<ShoppingItem[]>([]);
+  const [familyMembers, setFamilyMembers] = useLocalStorage<FamilyMember[]>("family-planner-members", []);
+  const [events, setEvents] = useLocalStorage<CalendarEvent[]>("family-planner-events", []);
+  const [tasks, setTasks] = useLocalStorage<Task[]>("family-planner-tasks", []);
+  const [shoppingItems, setShoppingItems] = useLocalStorage<ShoppingItem[]>("family-planner-shopping", []);
 
   const renderActiveTab = () => {
     switch (activeTab) {
