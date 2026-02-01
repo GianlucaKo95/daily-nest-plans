@@ -3,13 +3,12 @@ import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, X, CalendarDays, Filter, Repeat, Pencil, Clock } from "lucide-react";
+import { Plus, CalendarDays, Repeat, Clock } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
 import { format, isSameDay, addDays, addWeeks, addMonths, addYears, isBefore, isAfter, startOfDay } from "date-fns";
 import { MultiMemberSelect } from "./MultiMemberSelect";
-import { MemberAvatar, MemberSelect } from "./MemberSelect";
 import {
   Select,
   SelectContent,
@@ -17,8 +16,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
 import { EventEditDialog } from "./EventEditDialog";
+import { HourlyDayView } from "./HourlyDayView";
 
 interface CalendarTabProps {
   members: FamilyMember[];
@@ -43,7 +42,6 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   const [newEventTime, setNewEventTime] = useState("");
   const [newEventEndTime, setNewEventEndTime] = useState("");
   const [showAddEvent, setShowAddEvent] = useState(false);
-  const [filterMember, setFilterMember] = useState<string | undefined>();
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
   // Sort events: all-day first, then by start time
@@ -129,30 +127,12 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   const eventsForSelectedDate = sortEvents(
     events.filter((event) => {
       if (!date) return false;
-      const occursOnDate = eventOccursOnDate(event, date);
-      if (!occursOnDate) return false;
-      
-      // Apply member filter
-      if (filterMember) {
-        return event.assignedTo.includes(filterMember);
-      }
-      return true;
+      return eventOccursOnDate(event, date);
     })
   );
 
   const hasEventsOnDate = (checkDate: Date) => {
-    return events.some((event) => {
-      const occurs = eventOccursOnDate(event, checkDate);
-      if (!occurs) return false;
-      if (filterMember) {
-        return event.assignedTo.includes(filterMember);
-      }
-      return true;
-    });
-  };
-
-  const getMemberById = (id: string) => {
-    return members.find((m) => m.id === id);
+    return events.some((event) => eventOccursOnDate(event, checkDate));
   };
 
   return (
@@ -160,23 +140,10 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
       {/* Calendar as the main focus */}
       <Card className="card-hover mb-6">
         <CardHeader className="pb-3">
-          <div className="flex items-center justify-between flex-wrap gap-2">
-            <CardTitle className="flex items-center gap-2 text-xl font-semibold">
-              <CalendarDays className="h-6 w-6 text-primary" />
-              Family Calendar
-            </CardTitle>
-            {members.length > 0 && (
-              <div className="flex items-center gap-2">
-                <Filter className="h-4 w-4 text-muted-foreground" />
-                <MemberSelect
-                  members={members}
-                  value={filterMember}
-                  onValueChange={setFilterMember}
-                  placeholder="All members"
-                />
-              </div>
-            )}
-          </div>
+          <CardTitle className="flex items-center gap-2 text-xl font-semibold">
+            <CalendarDays className="h-6 w-6 text-primary" />
+            Family Calendar
+          </CardTitle>
         </CardHeader>
         <CardContent className="flex justify-center">
           <Calendar
@@ -303,73 +270,12 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
             </div>
           )}
 
-          {eventsForSelectedDate.length === 0 ? (
-            <p className="text-center text-muted-foreground py-8">
-              No events scheduled for this day
-              {filterMember && " for this member"}
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {eventsForSelectedDate.map((event, index) => {
-                const assignees = event.assignedTo
-                  .map((id) => getMemberById(id))
-                  .filter(Boolean) as FamilyMember[];
-                const isRecurring = event.recurrence !== "none";
-                return (
-                  <li
-                    key={`${event.id}-${date?.toISOString()}`}
-                    className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
-                    style={{ animationDelay: `${index * 50}ms` }}
-                  >
-                    {assignees.length > 0 && (
-                      <div className="flex -space-x-1">
-                        {assignees.slice(0, 4).map((member) => (
-                          <MemberAvatar key={member.id} member={member} size="sm" />
-                        ))}
-                        {assignees.length > 4 && (
-                          <div className="h-5 w-5 rounded-full bg-muted-foreground/20 flex items-center justify-center text-[10px] font-bold">
-                            +{assignees.length - 4}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                    <span className="flex-1 font-medium">
-                      {event.title}
-                      {!event.isAllDay && event.time && (
-                        <span className="ml-2 text-sm text-muted-foreground">
-                          <Clock className="h-3 w-3 inline mr-1" />
-                          {event.time}
-                          {event.endTime && ` – ${event.endTime}`}
-                        </span>
-                      )}
-                    </span>
-                    {isRecurring && (
-                      <Badge variant="secondary" className="text-xs gap-1">
-                        <Repeat className="h-3 w-3" />
-                        {recurrenceLabels[event.recurrence]}
-                      </Badge>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-muted-foreground hover:text-primary"
-                      onClick={() => setEditingEvent(event)}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                      onClick={() => removeEvent(event.id)}
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          <HourlyDayView
+            members={members}
+            events={eventsForSelectedDate}
+            onEditEvent={setEditingEvent}
+            onDeleteEvent={removeEvent}
+          />
         </CardContent>
       </Card>
 
