@@ -7,7 +7,7 @@ import { Plus, CalendarDays, Repeat, Clock } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
-import { format, isSameDay, addDays, addWeeks, addMonths, addYears, isBefore, isAfter, startOfDay } from "date-fns";
+import { format, isSameDay, addDays, addWeeks, addMonths, addYears, isBefore, isAfter, startOfDay, startOfWeek, endOfWeek } from "date-fns";
 import { MultiMemberSelect } from "./MultiMemberSelect";
 import {
   Select,
@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/select";
 import { EventEditDialog } from "./EventEditDialog";
 import { HourlyDayView } from "./HourlyDayView";
+import { WeeklyView } from "./WeeklyView";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface CalendarTabProps {
   members: FamilyMember[];
@@ -33,14 +35,32 @@ const recurrenceLabels: Record<RecurrenceType, string> = {
   yearly: "Yearly",
 };
 
+export type CalendarViewMode = "day" | "week" | "month";
+
 export function CalendarTab({ members, events, onEventsChange }: CalendarTabProps) {
   const [date, setDate] = useState<Date | undefined>(new Date());
+  const [viewMode, setViewMode] = useState<CalendarViewMode>("day");
   const [newEventTitle, setNewEventTitle] = useState("");
   const [newEventAssignees, setNewEventAssignees] = useState<string[]>([]);
   const [newEventRecurrence, setNewEventRecurrence] = useState<RecurrenceType>("none");
-  const [newEventIsAllDay, setNewEventIsAllDay] = useState(true);
-  const [newEventTime, setNewEventTime] = useState("");
-  const [newEventEndTime, setNewEventEndTime] = useState("");
+  
+  // Default to current time, not all-day
+  const getCurrentTimeRounded = () => {
+    const now = new Date();
+    const minutes = Math.ceil(now.getMinutes() / 15) * 15;
+    const hours = minutes === 60 ? now.getHours() + 1 : now.getHours();
+    return `${(hours % 24).toString().padStart(2, "0")}:${(minutes % 60).toString().padStart(2, "0")}`;
+  };
+  
+  const getEndTimeFromStart = (startTime: string) => {
+    const [hours, minutes] = startTime.split(":").map(Number);
+    const endHours = (hours + 1) % 24;
+    return `${endHours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
+  };
+  
+  const [newEventIsAllDay, setNewEventIsAllDay] = useState(false);
+  const [newEventTime, setNewEventTime] = useState(getCurrentTimeRounded);
+  const [newEventEndTime, setNewEventEndTime] = useState(() => getEndTimeFromStart(getCurrentTimeRounded()));
   const [showAddEvent, setShowAddEvent] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
@@ -88,9 +108,10 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
         setNewEventTitle("");
         setNewEventAssignees([]);
         setNewEventRecurrence("none");
-        setNewEventIsAllDay(true);
-        setNewEventTime("");
-        setNewEventEndTime("");
+        setNewEventIsAllDay(false);
+        const currentTime = getCurrentTimeRounded();
+        setNewEventTime(currentTime);
+        setNewEventEndTime(getEndTimeFromStart(currentTime));
         setShowAddEvent(false);
       }
       
@@ -156,52 +177,77 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
     return events.some((event) => eventOccursOnDate(event, checkDate));
   };
 
+  const getViewTitle = () => {
+    if (!date) return "Select a date";
+    switch (viewMode) {
+      case "day":
+        return format(date, "EEEE, MMMM d, yyyy");
+      case "week":
+        const weekStart = startOfWeek(date, { weekStartsOn: 0 });
+        const weekEnd = addDays(weekStart, 6);
+        return `${format(weekStart, "MMM d")} – ${format(weekEnd, "MMM d, yyyy")}`;
+      case "month":
+        return format(date, "MMMM yyyy");
+    }
+  };
+
   return (
     <div className="animate-fade-in">
-      {/* Calendar as the main focus */}
-      <Card className="card-hover mb-6">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-xl font-semibold">
-            <CalendarDays className="h-6 w-6 text-primary" />
-            Family Calendar
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex justify-center">
-          <Calendar
-            mode="single"
-            selected={date}
-            onSelect={setDate}
-            className="rounded-lg border-0 pointer-events-auto scale-110 origin-top"
-            modifiers={{
-              hasEvent: (day) => hasEventsOnDate(day),
-            }}
-            modifiersStyles={{
-              hasEvent: {
-                backgroundColor: "hsl(var(--primary) / 0.15)",
-                fontWeight: "600",
-              },
-            }}
-          />
-        </CardContent>
-      </Card>
+      {/* Calendar mini-view for month mode */}
+      {viewMode === "month" && (
+        <Card className="card-hover mb-6">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-xl font-semibold">
+              <CalendarDays className="h-6 w-6 text-primary" />
+              Family Calendar
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex justify-center">
+            <Calendar
+              mode="single"
+              selected={date}
+              onSelect={setDate}
+              className="rounded-lg border-0 pointer-events-auto scale-110 origin-top"
+              modifiers={{
+                hasEvent: (day) => hasEventsOnDate(day),
+              }}
+              modifiersStyles={{
+                hasEvent: {
+                  backgroundColor: "hsl(var(--primary) / 0.15)",
+                  fontWeight: "600",
+                },
+              }}
+            />
+          </CardContent>
+        </Card>
+      )}
 
-      {/* Events for selected date */}
+      {/* Events view */}
       <Card className="card-hover">
         <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <CardTitle className="text-lg font-semibold">
-              {date ? format(date, "EEEE, MMMM d, yyyy") : "Select a date"}
+              {getViewTitle()}
             </CardTitle>
-            {!showAddEvent && (
-              <Button
-                size="sm"
-                onClick={() => setShowAddEvent(true)}
-                className="gap-1"
-              >
-                <Plus className="h-4 w-4" />
-                Add Event
-              </Button>
-            )}
+            <div className="flex items-center gap-2">
+              <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as CalendarViewMode)}>
+                <TabsList className="h-8">
+                  <TabsTrigger value="day" className="text-xs px-3">Day</TabsTrigger>
+                  <TabsTrigger value="week" className="text-xs px-3">Week</TabsTrigger>
+                  <TabsTrigger value="month" className="text-xs px-3">Month</TabsTrigger>
+                </TabsList>
+              </Tabs>
+              {!showAddEvent && (
+                <Button
+                  size="sm"
+                  onClick={() => setShowAddEvent(true)}
+                  className="gap-1"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Event
+                </Button>
+              )}
+            </div>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -280,9 +326,10 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                     setShowAddEvent(false);
                     setNewEventAssignees([]);
                     setNewEventRecurrence("none");
-                    setNewEventIsAllDay(true);
-                    setNewEventTime("");
-                    setNewEventEndTime("");
+                    setNewEventIsAllDay(false);
+                    const currentTime = getCurrentTimeRounded();
+                    setNewEventTime(currentTime);
+                    setNewEventEndTime(getEndTimeFromStart(currentTime));
                   }}
                 >
                   Cancel
@@ -291,15 +338,49 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
             </div>
           )}
 
-          <HourlyDayView
-            members={members}
-            events={eventsForSelectedDate}
-            selectedDate={date || new Date()}
-            onEditEvent={setEditingEvent}
-            onDeleteEvent={removeEvent}
-            onUpdateEvent={updateEvent}
-            onCreateEvent={handleQuickCreate}
-          />
+          {/* View content based on mode */}
+          {viewMode === "day" && (
+            <HourlyDayView
+              members={members}
+              events={eventsForSelectedDate}
+              selectedDate={date || new Date()}
+              onEditEvent={setEditingEvent}
+              onDeleteEvent={removeEvent}
+              onUpdateEvent={updateEvent}
+              onCreateEvent={handleQuickCreate}
+            />
+          )}
+
+          {viewMode === "week" && (
+            <WeeklyView
+              members={members}
+              events={events}
+              selectedDate={date || new Date()}
+              onEditEvent={setEditingEvent}
+              onDeleteEvent={removeEvent}
+              onSelectDate={setDate}
+              eventOccursOnDate={eventOccursOnDate}
+            />
+          )}
+
+          {viewMode === "month" && (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">
+                {eventsForSelectedDate.length === 0 
+                  ? "No events for this date. Select a date from the calendar above." 
+                  : `${eventsForSelectedDate.length} event${eventsForSelectedDate.length !== 1 ? "s" : ""} on this day:`}
+              </p>
+              <HourlyDayView
+                members={members}
+                events={eventsForSelectedDate}
+                selectedDate={date || new Date()}
+                onEditEvent={setEditingEvent}
+                onDeleteEvent={removeEvent}
+                onUpdateEvent={updateEvent}
+                onCreateEvent={handleQuickCreate}
+              />
+            </div>
+          )}
         </CardContent>
       </Card>
 
