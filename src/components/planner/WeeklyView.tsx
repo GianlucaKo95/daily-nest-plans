@@ -1,0 +1,222 @@
+import { CalendarEvent, FamilyMember } from "@/types/planner";
+import { format, addDays, startOfWeek, isSameDay } from "date-fns";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { Pencil, X } from "lucide-react";
+
+interface WeeklyViewProps {
+  members: FamilyMember[];
+  events: CalendarEvent[];
+  selectedDate: Date;
+  onEditEvent: (event: CalendarEvent) => void;
+  onDeleteEvent: (id: string) => void;
+  onSelectDate: (date: Date) => void;
+  eventOccursOnDate: (event: CalendarEvent, date: Date) => boolean;
+}
+
+const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const HOUR_HEIGHT = 40;
+
+function formatHour(hour: number): string {
+  if (hour === 0) return "12 AM";
+  if (hour < 12) return `${hour} AM`;
+  if (hour === 12) return "12 PM";
+  return `${hour - 12} PM`;
+}
+
+function parseTime(time: string): number {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours + minutes / 60;
+}
+
+export function WeeklyView({
+  members,
+  events,
+  selectedDate,
+  onEditEvent,
+  onDeleteEvent,
+  onSelectDate,
+  eventOccursOnDate,
+}: WeeklyViewProps) {
+  const weekStart = startOfWeek(selectedDate, { weekStartsOn: 0 });
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+
+  const getEventsForDay = (day: Date) => {
+    return events.filter((e) => eventOccursOnDate(e, day));
+  };
+
+  const isToday = (day: Date) => {
+    const today = new Date();
+    return isSameDay(day, today);
+  };
+
+  const getMemberColor = (event: CalendarEvent) => {
+    if (event.assignedTo.length > 0) {
+      const member = members.find((m) => m.id === event.assignedTo[0]);
+      return member?.color || "hsl(var(--primary))";
+    }
+    return "hsl(var(--primary))";
+  };
+
+  return (
+    <div className="overflow-x-auto">
+      <div className="min-w-[800px]">
+        {/* Header with days */}
+        <div className="grid grid-cols-8 border-b">
+          <div className="w-16" /> {/* Time column spacer */}
+          {weekDays.map((day) => (
+            <div
+              key={day.toISOString()}
+              className={cn(
+                "p-2 text-center border-l cursor-pointer hover:bg-muted/50 transition-colors",
+                isToday(day) && "bg-primary/10",
+                isSameDay(day, selectedDate) && "bg-primary/20"
+              )}
+              onClick={() => onSelectDate(day)}
+            >
+              <div className="text-xs text-muted-foreground">
+                {format(day, "EEE")}
+              </div>
+              <div
+                className={cn(
+                  "text-lg font-semibold",
+                  isToday(day) && "text-primary"
+                )}
+              >
+                {format(day, "d")}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* All-day events row */}
+        <div className="grid grid-cols-8 border-b min-h-[40px]">
+          <div className="w-16 text-xs text-muted-foreground pr-2 text-right py-1">
+            All day
+          </div>
+          {weekDays.map((day) => {
+            const dayEvents = getEventsForDay(day).filter((e) => e.isAllDay);
+            return (
+              <div key={day.toISOString()} className="border-l p-1 space-y-1">
+                {dayEvents.slice(0, 2).map((event) => (
+                  <div
+                    key={event.id}
+                    className="text-xs px-1 py-0.5 rounded truncate text-white group relative"
+                    style={{ backgroundColor: getMemberColor(event) }}
+                  >
+                    <span className="truncate">{event.title}</span>
+                    <div className="absolute right-0 top-0 hidden group-hover:flex gap-0.5 bg-black/20 rounded">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-4 w-4 text-white/80 hover:text-white"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditEvent(event);
+                        }}
+                      >
+                        <Pencil className="h-2 w-2" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-4 w-4 text-white/80 hover:text-white"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteEvent(event.id);
+                        }}
+                      >
+                        <X className="h-2 w-2" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {dayEvents.length > 2 && (
+                  <div className="text-xs text-muted-foreground">
+                    +{dayEvents.length - 2} more
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Hourly grid */}
+        <div className="relative grid grid-cols-8" style={{ height: 24 * HOUR_HEIGHT }}>
+          {/* Time labels */}
+          <div className="w-16">
+            {HOURS.map((hour) => (
+              <div
+                key={hour}
+                className="h-10 text-xs text-muted-foreground pr-2 text-right border-b border-dashed"
+                style={{ lineHeight: "10px" }}
+              >
+                {hour > 0 && formatHour(hour)}
+              </div>
+            ))}
+          </div>
+
+          {/* Day columns */}
+          {weekDays.map((day) => {
+            const timedEvents = getEventsForDay(day).filter(
+              (e) => !e.isAllDay && e.time
+            );
+
+            return (
+              <div
+                key={day.toISOString()}
+                className={cn(
+                  "relative border-l",
+                  isSameDay(day, selectedDate) && "bg-primary/5"
+                )}
+                onClick={() => onSelectDate(day)}
+              >
+                {/* Hour grid lines */}
+                {HOURS.map((hour) => (
+                  <div
+                    key={hour}
+                    className="h-10 border-b border-dashed border-muted hover:bg-muted/30 cursor-pointer"
+                  />
+                ))}
+
+                {/* Events */}
+                {timedEvents.map((event) => {
+                  const startHour = parseTime(event.time!);
+                  const endHour = event.endTime
+                    ? parseTime(event.endTime)
+                    : startHour + 1;
+                  const duration = Math.max(endHour - startHour, 0.5);
+
+                  return (
+                    <div
+                      key={event.id}
+                      className="absolute left-0.5 right-0.5 rounded text-xs text-white overflow-hidden group"
+                      style={{
+                        top: startHour * HOUR_HEIGHT,
+                        height: Math.max(duration * HOUR_HEIGHT - 2, 16),
+                        backgroundColor: getMemberColor(event),
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onEditEvent(event);
+                      }}
+                    >
+                      <div className="px-1 py-0.5 truncate font-medium">
+                        {event.title}
+                      </div>
+                      {duration >= 1 && (
+                        <div className="px-1 text-[10px] opacity-80">
+                          {event.time}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

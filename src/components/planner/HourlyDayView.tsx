@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { CalendarEvent, FamilyMember } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { cn } from "@/lib/utils";
@@ -89,6 +89,9 @@ export function HourlyDayView({
   const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
   const [dragOverMember, setDragOverMember] = useState<string | null>(null);
   const [dragOverHour, setDragOverHour] = useState<number | null>(null);
+  const [resizingEvent, setResizingEvent] = useState<CalendarEvent | null>(null);
+  const [resizeStartY, setResizeStartY] = useState<number>(0);
+  const [resizeStartHeight, setResizeStartHeight] = useState<number>(0);
   const gridRef = useRef<HTMLDivElement>(null);
 
   const isToday = () => {
@@ -176,6 +179,55 @@ export function HourlyDayView({
     const time = formatTimeFromHour(hour);
     onCreateEvent(memberId, time);
   };
+
+  // Resize handlers
+  const handleResizeStart = useCallback((e: React.MouseEvent, event: CalendarEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const position = getEventPosition(event);
+    if (!position) return;
+    
+    setResizingEvent(event);
+    setResizeStartY(e.clientY);
+    setResizeStartHeight(position.height);
+  }, []);
+
+  const handleResizeMove = useCallback((e: MouseEvent) => {
+    if (!resizingEvent) return;
+    
+    const deltaY = e.clientY - resizeStartY;
+    const newHeight = Math.max(HOUR_HEIGHT / 2, resizeStartHeight + deltaY);
+    const duration = newHeight / HOUR_HEIGHT;
+    
+    // Snap to 15-minute increments
+    const snappedDuration = Math.round(duration * 4) / 4;
+    const startHour = parseTime(resizingEvent.time!);
+    const newEndHour = Math.min(24, startHour + snappedDuration);
+    const newEndTime = formatTimeFromHour(newEndHour);
+    
+    // Update event in real-time
+    const updatedEvent: CalendarEvent = {
+      ...resizingEvent,
+      endTime: newEndTime,
+    };
+    onUpdateEvent(updatedEvent);
+    setResizingEvent(updatedEvent);
+  }, [resizingEvent, resizeStartY, resizeStartHeight, onUpdateEvent]);
+
+  const handleResizeEnd = useCallback(() => {
+    setResizingEvent(null);
+  }, []);
+
+  useEffect(() => {
+    if (resizingEvent) {
+      document.addEventListener('mousemove', handleResizeMove);
+      document.addEventListener('mouseup', handleResizeEnd);
+      return () => {
+        document.removeEventListener('mousemove', handleResizeMove);
+        document.removeEventListener('mouseup', handleResizeEnd);
+      };
+    }
+  }, [resizingEvent, handleResizeMove, handleResizeEnd]);
 
   // If no members, show a simple list view
   if (members.length === 0) {
@@ -331,8 +383,10 @@ export function HourlyDayView({
                           onDelete={() => onDeleteEvent(event.id)}
                           onDragStart={(e) => handleDragStart(e, event)}
                           onDragEnd={handleDragEnd}
+                          onResizeStart={(e) => handleResizeStart(e, event)}
                           showTime
                           draggable
+                          resizable
                         />
                       </div>
                     );
@@ -377,9 +431,11 @@ interface EventCardProps {
   onDelete: () => void;
   onDragStart: (e: React.DragEvent) => void;
   onDragEnd: () => void;
+  onResizeStart?: (e: React.MouseEvent) => void;
   compact?: boolean;
   showTime?: boolean;
   draggable?: boolean;
+  resizable?: boolean;
 }
 
 function EventCard({
@@ -389,9 +445,11 @@ function EventCard({
   onDelete,
   onDragStart,
   onDragEnd,
+  onResizeStart,
   compact,
   showTime,
   draggable,
+  resizable,
 }: EventCardProps) {
   const bgColor = member?.color || "hsl(var(--primary))";
 
@@ -446,6 +504,16 @@ function EventCard({
           </Button>
         </div>
       </div>
+      
+      {/* Resize handle */}
+      {resizable && onResizeStart && (
+        <div
+          className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
+          onMouseDown={onResizeStart}
+        >
+          <div className="w-8 h-1 bg-white/60 rounded-full" />
+        </div>
+      )}
     </div>
   );
 }
