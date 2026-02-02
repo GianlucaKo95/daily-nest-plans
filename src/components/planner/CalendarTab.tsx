@@ -62,26 +62,47 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
     });
   };
 
-  const addEvent = () => {
-    if (newEventTitle.trim() && date) {
+  const addEvent = (title?: string, assignees?: string[], time?: string) => {
+    const eventTitle = title || newEventTitle.trim();
+    const eventAssignees = assignees || newEventAssignees;
+    const eventTime = time || (newEventIsAllDay ? undefined : newEventTime || undefined);
+    
+    if (eventTitle && date) {
+      const endTime = eventTime ? 
+        `${(parseInt(eventTime.split(":")[0]) + 1).toString().padStart(2, "0")}:${eventTime.split(":")[1]}` : 
+        undefined;
+      
       const newEvent: CalendarEvent = {
         id: crypto.randomUUID(),
-        title: newEventTitle.trim(),
+        title: eventTitle,
         date: date,
-        assignedTo: newEventAssignees,
-        recurrence: newEventRecurrence,
-        isAllDay: newEventIsAllDay,
-        time: newEventIsAllDay ? undefined : newEventTime || undefined,
-        endTime: newEventIsAllDay ? undefined : newEventEndTime || undefined,
+        assignedTo: eventAssignees,
+        recurrence: title ? "none" : newEventRecurrence,
+        isAllDay: title ? false : newEventIsAllDay,
+        time: eventTime,
+        endTime: title ? endTime : (newEventIsAllDay ? undefined : newEventEndTime || undefined),
       };
       onEventsChange([...events, newEvent]);
-      setNewEventTitle("");
-      setNewEventAssignees([]);
-      setNewEventRecurrence("none");
-      setNewEventIsAllDay(true);
-      setNewEventTime("");
-      setNewEventEndTime("");
-      setShowAddEvent(false);
+      
+      if (!title) {
+        setNewEventTitle("");
+        setNewEventAssignees([]);
+        setNewEventRecurrence("none");
+        setNewEventIsAllDay(true);
+        setNewEventTime("");
+        setNewEventEndTime("");
+        setShowAddEvent(false);
+      }
+      
+      return newEvent;
+    }
+    return null;
+  };
+
+  const handleQuickCreate = (memberId: string, time: string) => {
+    const title = prompt("Event title:");
+    if (title?.trim()) {
+      addEvent(title.trim(), [memberId], time);
     }
   };
 
@@ -248,7 +269,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                 )}
               </div>
               <div className="flex gap-2 justify-end">
-                <Button onClick={addEvent} size="sm">
+                <Button onClick={() => addEvent()} size="sm">
                   <Plus className="h-4 w-4 mr-1" />
                   Add
                 </Button>
@@ -273,8 +294,11 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
           <HourlyDayView
             members={members}
             events={eventsForSelectedDate}
+            selectedDate={date || new Date()}
             onEditEvent={setEditingEvent}
             onDeleteEvent={removeEvent}
+            onUpdateEvent={updateEvent}
+            onCreateEvent={handleQuickCreate}
           />
         </CardContent>
       </Card>

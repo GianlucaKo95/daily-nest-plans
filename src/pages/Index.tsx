@@ -25,6 +25,7 @@ const Index = () => {
             events={events}
             tasks={tasks}
             shoppingItems={shoppingItems}
+            onEventsChange={setEvents}
           />
         );
       case "calendar":
@@ -60,6 +61,7 @@ const Index = () => {
             events={events}
             tasks={tasks}
             shoppingItems={shoppingItems}
+            onEventsChange={setEvents}
           />
         );
     }
