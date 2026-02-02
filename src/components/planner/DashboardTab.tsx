@@ -1,38 +1,36 @@
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays, ListTodo, ShoppingCart, Clock, CheckCircle2 } from "lucide-react";
 import { CalendarEvent, Task, ShoppingItem, FamilyMember } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, isBefore, isSameDay } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { HourlyDayView } from "./HourlyDayView";
+import { EventEditDialog } from "./EventEditDialog";
 
 interface DashboardTabProps {
   members: FamilyMember[];
   events: CalendarEvent[];
   tasks: Task[];
   shoppingItems: ShoppingItem[];
+  onEventsChange: (events: CalendarEvent[]) => void;
 }
 
-export function DashboardTab({ members, events, tasks, shoppingItems }: DashboardTabProps) {
+export function DashboardTab({ members, events, tasks, shoppingItems, onEventsChange }: DashboardTabProps) {
   const today = startOfDay(new Date());
-  const nextWeek = addDays(today, 7);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
-  // Get upcoming events for the next 7 days
-  const getUpcomingEvents = () => {
-    const upcomingEvents: { event: CalendarEvent; date: Date }[] = [];
-    
-    events.forEach((event) => {
-      const eventDate = startOfDay(new Date(event.date));
-      
-      // Check each day in the next week
-      for (let i = 0; i < 7; i++) {
-        const checkDate = addDays(today, i);
-        if (eventOccursOnDate(event, checkDate)) {
-          upcomingEvents.push({ event, date: checkDate });
+  // Get events for today
+  const getTodayEvents = () => {
+    return events.filter((event) => eventOccursOnDate(event, today))
+      .sort((a, b) => {
+        if (a.isAllDay && !b.isAllDay) return -1;
+        if (!a.isAllDay && b.isAllDay) return 1;
+        if (!a.isAllDay && !b.isAllDay) {
+          return (a.time || "00:00").localeCompare(b.time || "00:00");
         }
-      }
-    });
-
-    return upcomingEvents.sort((a, b) => a.date.getTime() - b.date.getTime()).slice(0, 5);
+        return 0;
+      });
   };
 
   const eventOccursOnDate = (event: CalendarEvent, checkDate: Date): boolean => {
@@ -64,11 +62,37 @@ export function DashboardTab({ members, events, tasks, shoppingItems }: Dashboar
     return false;
   };
 
-  const upcomingEvents = getUpcomingEvents();
+  const todayEvents = getTodayEvents();
   const pendingTasks = tasks.filter((t) => !t.completed);
   const uncheckedItems = shoppingItems.filter((i) => !i.checked);
 
   const getMemberById = (id: string) => members.find((m) => m.id === id);
+
+  const removeEvent = (id: string) => {
+    onEventsChange(events.filter((event) => event.id !== id));
+  };
+
+  const updateEvent = (updatedEvent: CalendarEvent) => {
+    onEventsChange(events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
+  };
+
+  const handleQuickCreate = (memberId: string, time: string) => {
+    const title = prompt("Event title:");
+    if (title?.trim()) {
+      const endTime = `${(parseInt(time.split(":")[0]) + 1).toString().padStart(2, "0")}:${time.split(":")[1]}`;
+      const newEvent: CalendarEvent = {
+        id: crypto.randomUUID(),
+        title: title.trim(),
+        date: today,
+        assignedTo: [memberId],
+        recurrence: "none",
+        isAllDay: false,
+        time: time,
+        endTime: endTime,
+      };
+      onEventsChange([...events, newEvent]);
+    }
+  };
 
   // Get stats per member
   const memberStats = members.map((member) => ({
@@ -80,6 +104,27 @@ export function DashboardTab({ members, events, tasks, shoppingItems }: Dashboar
 
   return (
     <div className="animate-fade-in space-y-6">
+      {/* Today's Hourly View - Main Component */}
+      <Card className="card-hover">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-xl font-semibold">
+            <CalendarDays className="h-6 w-6 text-primary" />
+            Today – {format(today, "EEEE, MMMM d, yyyy")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <HourlyDayView
+            members={members}
+            events={todayEvents}
+            selectedDate={today}
+            onEditEvent={setEditingEvent}
+            onDeleteEvent={removeEvent}
+            onUpdateEvent={updateEvent}
+            onCreateEvent={handleQuickCreate}
+          />
+        </CardContent>
+      </Card>
+
       {/* Overview Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="card-hover">
@@ -89,8 +134,8 @@ export function DashboardTab({ members, events, tasks, shoppingItems }: Dashboar
                 <CalendarDays className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <p className="text-2xl font-bold">{upcomingEvents.length}</p>
-                <p className="text-sm text-muted-foreground">Upcoming Events</p>
+                <p className="text-2xl font-bold">{todayEvents.length}</p>
+                <p className="text-sm text-muted-foreground">Today's Events</p>
               </div>
             </div>
           </CardContent>
@@ -126,50 +171,6 @@ export function DashboardTab({ members, events, tasks, shoppingItems }: Dashboar
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Upcoming Events */}
-        <Card className="card-hover">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <Clock className="h-5 w-5 text-primary" />
-              Upcoming Events (Next 7 Days)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {upcomingEvents.length === 0 ? (
-              <p className="text-center text-muted-foreground py-4">No upcoming events</p>
-            ) : (
-              <ul className="space-y-3">
-                {upcomingEvents.map(({ event, date }, index) => {
-                  const assignees = event.assignedTo
-                    .map((id) => getMemberById(id))
-                    .filter(Boolean) as FamilyMember[];
-                  return (
-                    <li
-                      key={`${event.id}-${date.toISOString()}`}
-                      className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
-                      style={{ animationDelay: `${index * 50}ms` }}
-                    >
-                      {assignees.length > 0 && (
-                        <div className="flex -space-x-1">
-                          {assignees.slice(0, 2).map((member) => (
-                            <MemberAvatar key={member.id} member={member} size="sm" />
-                          ))}
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium truncate">{event.title}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {format(date, "EEE, MMM d")}
-                        </p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-
         {/* Pending Tasks */}
         <Card className="card-hover">
           <CardHeader className="pb-3">
@@ -242,6 +243,14 @@ export function DashboardTab({ members, events, tasks, shoppingItems }: Dashboar
           </CardContent>
         </Card>
       )}
+
+      <EventEditDialog
+        event={editingEvent}
+        members={members}
+        open={!!editingEvent}
+        onOpenChange={(open) => !open && setEditingEvent(null)}
+        onSave={updateEvent}
+      />
     </div>
   );
 }

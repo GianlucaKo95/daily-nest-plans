@@ -1,18 +1,22 @@
+import { useState, useEffect, useRef } from "react";
 import { CalendarEvent, FamilyMember } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { cn } from "@/lib/utils";
-import { Clock, Pencil, X } from "lucide-react";
+import { Clock, Pencil, X, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 
 interface HourlyDayViewProps {
   members: FamilyMember[];
   events: CalendarEvent[];
+  selectedDate: Date;
   onEditEvent: (event: CalendarEvent) => void;
   onDeleteEvent: (id: string) => void;
+  onUpdateEvent: (event: CalendarEvent) => void;
+  onCreateEvent: (memberId: string, time: string) => void;
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
+const HOUR_HEIGHT = 48;
 
 function formatHour(hour: number): string {
   if (hour === 0) return "12 AM";
@@ -26,20 +30,76 @@ function parseTime(time: string): number {
   return hours + minutes / 60;
 }
 
+function formatTimeFromHour(hour: number): string {
+  const h = Math.floor(hour);
+  const m = Math.round((hour - h) * 60);
+  return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
+}
+
 function getEventPosition(event: CalendarEvent): { top: number; height: number } | null {
   if (event.isAllDay || !event.time) return null;
   
   const startHour = parseTime(event.time);
   const endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
-  const duration = Math.max(endHour - startHour, 0.5); // Minimum 30 min display
+  const duration = Math.max(endHour - startHour, 0.5);
   
   return {
-    top: startHour * 48, // 48px per hour
-    height: duration * 48,
+    top: startHour * HOUR_HEIGHT,
+    height: duration * HOUR_HEIGHT,
   };
 }
 
-export function HourlyDayView({ members, events, onEditEvent, onDeleteEvent }: HourlyDayViewProps) {
+function CurrentTimeIndicator() {
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 60000); // Update every minute
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const hours = currentTime.getHours();
+  const minutes = currentTime.getMinutes();
+  const position = (hours + minutes / 60) * HOUR_HEIGHT;
+
+  return (
+    <div
+      className="absolute left-0 right-0 z-20 pointer-events-none"
+      style={{ top: position }}
+    >
+      <div className="flex items-center">
+        <div className="w-3 h-3 rounded-full bg-red-500 -ml-1.5" />
+        <div className="flex-1 h-0.5 bg-red-500" />
+      </div>
+    </div>
+  );
+}
+
+export function HourlyDayView({
+  members,
+  events,
+  selectedDate,
+  onEditEvent,
+  onDeleteEvent,
+  onUpdateEvent,
+  onCreateEvent,
+}: HourlyDayViewProps) {
+  const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
+  const [dragOverMember, setDragOverMember] = useState<string | null>(null);
+  const [dragOverHour, setDragOverHour] = useState<number | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  const isToday = () => {
+    const today = new Date();
+    return (
+      selectedDate.getDate() === today.getDate() &&
+      selectedDate.getMonth() === today.getMonth() &&
+      selectedDate.getFullYear() === today.getFullYear()
+    );
+  };
+
   // Separate all-day events from timed events
   const allDayEvents = events.filter((e) => e.isAllDay);
   const timedEvents = events.filter((e) => !e.isAllDay && e.time);
@@ -56,6 +116,66 @@ export function HourlyDayView({ members, events, onEditEvent, onDeleteEvent }: H
 
   const unassignedAllDay = getUnassignedEvents(allDayEvents);
   const unassignedTimed = getUnassignedEvents(timedEvents);
+
+  const handleDragStart = (e: React.DragEvent, event: CalendarEvent) => {
+    setDraggedEvent(event);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", event.id);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedEvent(null);
+    setDragOverMember(null);
+    setDragOverHour(null);
+  };
+
+  const handleDragOver = (e: React.DragEvent, memberId: string) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDragOverMember(memberId);
+
+    // Calculate the hour based on mouse position
+    const rect = e.currentTarget.getBoundingClientRect();
+    const y = e.clientY - rect.top;
+    const hour = Math.floor(y / HOUR_HEIGHT);
+    setDragOverHour(Math.max(0, Math.min(23, hour)));
+  };
+
+  const handleDrop = (e: React.DragEvent, memberId: string) => {
+    e.preventDefault();
+    if (!draggedEvent) return;
+
+    // Calculate new time based on drop position
+    const rect = e.currentTarget.getBoundingClientRect();
+    const y = e.clientY - rect.top;
+    const hour = Math.max(0, Math.min(23, Math.floor(y / HOUR_HEIGHT)));
+    const minutes = Math.round(((y % HOUR_HEIGHT) / HOUR_HEIGHT) * 60 / 15) * 15;
+    const newTime = formatTimeFromHour(hour + minutes / 60);
+
+    // Calculate duration to preserve it
+    let duration = 1;
+    if (draggedEvent.time && draggedEvent.endTime) {
+      duration = parseTime(draggedEvent.endTime) - parseTime(draggedEvent.time);
+    }
+    const newEndHour = hour + minutes / 60 + duration;
+    const newEndTime = formatTimeFromHour(Math.min(24, newEndHour));
+
+    // Update event with new member and time
+    const updatedEvent: CalendarEvent = {
+      ...draggedEvent,
+      assignedTo: [memberId],
+      time: newTime,
+      endTime: newEndTime,
+    };
+    onUpdateEvent(updatedEvent);
+
+    handleDragEnd();
+  };
+
+  const handleSlotClick = (memberId: string, hour: number) => {
+    const time = formatTimeFromHour(hour);
+    onCreateEvent(memberId, time);
+  };
 
   // If no members, show a simple list view
   if (members.length === 0) {
@@ -88,6 +208,8 @@ export function HourlyDayView({ members, events, onEditEvent, onDeleteEvent }: H
                       member={member}
                       onEdit={() => onEditEvent(event)}
                       onDelete={() => onDeleteEvent(event.id)}
+                      onDragStart={(e) => handleDragStart(e, event)}
+                      onDragEnd={handleDragEnd}
                       compact
                     />
                   ))}
@@ -105,6 +227,8 @@ export function HourlyDayView({ members, events, onEditEvent, onDeleteEvent }: H
                     event={event}
                     onEdit={() => onEditEvent(event)}
                     onDelete={() => onDeleteEvent(event.id)}
+                    onDragStart={(e) => handleDragStart(e, event)}
+                    onDragEnd={handleDragEnd}
                     compact
                   />
                 ))}
@@ -115,7 +239,7 @@ export function HourlyDayView({ members, events, onEditEvent, onDeleteEvent }: H
       )}
 
       {/* Hourly grid */}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto" ref={gridRef}>
         <div
           className="grid min-w-[600px]"
           style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
@@ -147,25 +271,44 @@ export function HourlyDayView({ members, events, onEditEvent, onDeleteEvent }: H
                   {formatHour(hour)}
                 </div>
               ))}
+              {isToday() && <CurrentTimeIndicator />}
             </div>
 
             {/* Member columns */}
             {members.map((member) => {
               const memberEvents = getEventsForMember(member.id, timedEvents);
+              const isDragOver = dragOverMember === member.id;
+              
               return (
                 <div
                   key={member.id}
-                  className="relative border-l"
-                  style={{ height: 24 * 48 }} // 24 hours * 48px
+                  className={cn(
+                    "relative border-l transition-colors",
+                    isDragOver && "bg-primary/5"
+                  )}
+                  style={{ height: 24 * HOUR_HEIGHT }}
+                  onDragOver={(e) => handleDragOver(e, member.id)}
+                  onDragLeave={() => {
+                    setDragOverMember(null);
+                    setDragOverHour(null);
+                  }}
+                  onDrop={(e) => handleDrop(e, member.id)}
                 >
-                  {/* Hour grid lines */}
+                  {/* Hour grid lines - clickable for creating events */}
                   {HOURS.map((hour) => (
                     <div
                       key={hour}
-                      className="absolute w-full h-12 border-b border-dashed border-muted"
-                      style={{ top: hour * 48 }}
+                      className={cn(
+                        "absolute w-full h-12 border-b border-dashed border-muted cursor-pointer hover:bg-primary/5 transition-colors",
+                        isDragOver && dragOverHour === hour && "bg-primary/10"
+                      )}
+                      style={{ top: hour * HOUR_HEIGHT }}
+                      onClick={() => handleSlotClick(member.id, hour)}
                     />
                   ))}
+
+                  {/* Current time indicator for member columns */}
+                  {isToday() && <CurrentTimeIndicator />}
 
                   {/* Events */}
                   {memberEvents.map((event) => {
@@ -186,7 +329,10 @@ export function HourlyDayView({ members, events, onEditEvent, onDeleteEvent }: H
                           member={member}
                           onEdit={() => onEditEvent(event)}
                           onDelete={() => onDeleteEvent(event.id)}
+                          onDragStart={(e) => handleDragStart(e, event)}
+                          onDragEnd={handleDragEnd}
                           showTime
+                          draggable
                         />
                       </div>
                     );
@@ -210,7 +356,10 @@ export function HourlyDayView({ members, events, onEditEvent, onDeleteEvent }: H
                   event={event}
                   onEdit={() => onEditEvent(event)}
                   onDelete={() => onDeleteEvent(event.id)}
+                  onDragStart={(e) => handleDragStart(e, event)}
+                  onDragEnd={handleDragEnd}
                   showTime
+                  draggable
                 />
               ))}
             </div>
@@ -226,30 +375,51 @@ interface EventCardProps {
   member?: FamilyMember;
   onEdit: () => void;
   onDelete: () => void;
+  onDragStart: (e: React.DragEvent) => void;
+  onDragEnd: () => void;
   compact?: boolean;
   showTime?: boolean;
+  draggable?: boolean;
 }
 
-function EventCard({ event, member, onEdit, onDelete, compact, showTime }: EventCardProps) {
+function EventCard({
+  event,
+  member,
+  onEdit,
+  onDelete,
+  onDragStart,
+  onDragEnd,
+  compact,
+  showTime,
+  draggable,
+}: EventCardProps) {
   const bgColor = member?.color || "hsl(var(--primary))";
 
   return (
     <div
       className={cn(
-        "rounded-md text-white overflow-hidden group relative",
+        "rounded-md text-white overflow-hidden group relative cursor-grab active:cursor-grabbing",
         compact ? "px-2 py-1 text-xs" : "px-2 py-1.5 text-sm h-full"
       )}
       style={{ backgroundColor: bgColor }}
+      draggable={draggable}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
     >
       <div className="flex items-start justify-between gap-1">
-        <div className="flex-1 min-w-0">
-          <div className="font-medium truncate">{event.title}</div>
-          {showTime && event.time && (
-            <div className="text-xs opacity-80">
-              {event.time}
-              {event.endTime && ` – ${event.endTime}`}
-            </div>
+        <div className="flex items-center gap-1 flex-1 min-w-0">
+          {draggable && (
+            <GripVertical className="h-3 w-3 opacity-50 shrink-0" />
           )}
+          <div className="flex-1 min-w-0">
+            <div className="font-medium truncate">{event.title}</div>
+            {showTime && event.time && (
+              <div className="text-xs opacity-80">
+                {event.time}
+                {event.endTime && ` – ${event.endTime}`}
+              </div>
+            )}
+          </div>
         </div>
         <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
           <Button
