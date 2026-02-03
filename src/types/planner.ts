@@ -33,3 +33,14 @@ export interface ShoppingItem {
   quantity?: number;
   assignedTo?: string; // FamilyMember id
 }
+
+export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
+
+export interface MealPlan {
+  id: string;
+  date: Date;
+  mealType: MealType;
+  title: string;
+  notes?: string;
+  assignedTo?: string; // FamilyMember id (who's cooking)
+}
