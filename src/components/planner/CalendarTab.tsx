@@ -20,6 +20,7 @@ import { EventEditDialog } from "./EventEditDialog";
 import { HourlyDayView } from "./HourlyDayView";
 import { WeeklyView } from "./WeeklyView";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CalendarExportImport } from "./CalendarExportImport";
 
 interface CalendarTabProps {
   members: FamilyMember[];
@@ -229,7 +230,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
             <CardTitle className="text-lg font-semibold">
               {getViewTitle()}
             </CardTitle>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as CalendarViewMode)}>
                 <TabsList className="h-8">
                   <TabsTrigger value="day" className="text-xs px-3">Day</TabsTrigger>
@@ -237,6 +238,11 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                   <TabsTrigger value="month" className="text-xs px-3">Month</TabsTrigger>
                 </TabsList>
               </Tabs>
+              <CalendarExportImport
+                events={events}
+                members={members}
+                onImport={(importedEvents) => onEventsChange([...events, ...importedEvents])}
+              />
               {!showAddEvent && (
                 <Button
                   size="sm"

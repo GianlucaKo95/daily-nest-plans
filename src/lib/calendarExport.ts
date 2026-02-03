@@ -1,0 +1,214 @@
+import { CalendarEvent, FamilyMember } from "@/types/planner";
+import { format } from "date-fns";
+
+interface ExportData {
+  version: "1.0";
+  exportedAt: string;
+  events: CalendarEvent[];
+  members?: FamilyMember[];
+}
+
+// Export calendar data as JSON
+export function exportToJSON(events: CalendarEvent[], members?: FamilyMember[]): string {
+  const data: ExportData = {
+    version: "1.0",
+    exportedAt: new Date().toISOString(),
+    events: events.map(event => ({
+      ...event,
+      date: new Date(event.date).toISOString() as unknown as Date,
+    })),
+    members,
+  };
+  return JSON.stringify(data, null, 2);
+}
+
+// Import calendar data from JSON
+export function importFromJSON(jsonString: string): { events: CalendarEvent[]; members?: FamilyMember[] } {
+  try {
+    const data = JSON.parse(jsonString) as ExportData;
+    
+    // Validate structure
+    if (!data.events || !Array.isArray(data.events)) {
+      throw new Error("Invalid JSON format: missing events array");
+    }
+    
+    // Convert date strings back to Date objects and generate new IDs
+    const events = data.events.map(event => ({
+      ...event,
+      id: crypto.randomUUID(), // Generate new IDs to avoid conflicts
+      date: new Date(event.date),
+      assignedTo: event.assignedTo || [],
+      recurrence: event.recurrence || "none",
+      isAllDay: event.isAllDay ?? true,
+    }));
+    
+    return { events, members: data.members };
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new Error(`Failed to parse JSON: ${error.message}`);
+    }
+    throw new Error("Failed to parse JSON");
+  }
+}
+
+// Format date for iCal (YYYYMMDD or YYYYMMDDTHHmmss)
+function formatICalDate(date: Date, time?: string, isAllDay?: boolean): string {
+  const d = new Date(date);
+  const year = d.getFullYear();
+  const month = (d.getMonth() + 1).toString().padStart(2, "0");
+  const day = d.getDate().toString().padStart(2, "0");
+  
+  if (isAllDay || !time) {
+    return `${year}${month}${day}`;
+  }
+  
+  const [hours, minutes] = time.split(":").map(Number);
+  return `${year}${month}${day}T${hours.toString().padStart(2, "0")}${minutes.toString().padStart(2, "0")}00`;
+}
+
+// Get iCal recurrence rule
+function getRecurrenceRule(recurrence: CalendarEvent["recurrence"]): string | null {
+  switch (recurrence) {
+    case "daily":
+      return "RRULE:FREQ=DAILY";
+    case "weekly":
+      return "RRULE:FREQ=WEEKLY";
+    case "monthly":
+      return "RRULE:FREQ=MONTHLY";
+    case "yearly":
+      return "RRULE:FREQ=YEARLY";
+    default:
+      return null;
+  }
+}
+
+// Export calendar data as iCal
+export function exportToICal(events: CalendarEvent[], calendarName = "Family Planner"): string {
+  const lines: string[] = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Family Planner//EN",
+    `X-WR-CALNAME:${calendarName}`,
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+  ];
+
+  events.forEach((event) => {
+    lines.push("BEGIN:VEVENT");
+    lines.push(`UID:${event.id}@familyplanner`);
+    lines.push(`DTSTAMP:${format(new Date(), "yyyyMMdd'T'HHmmss'Z'")}`);
+    
+    const eventDate = new Date(event.date);
+    
+    if (event.isAllDay) {
+      lines.push(`DTSTART;VALUE=DATE:${formatICalDate(eventDate, undefined, true)}`);
+      // All-day events end the next day in iCal
+      const endDate = new Date(eventDate);
+      endDate.setDate(endDate.getDate() + 1);
+      lines.push(`DTEND;VALUE=DATE:${formatICalDate(endDate, undefined, true)}`);
+    } else {
+      lines.push(`DTSTART:${formatICalDate(eventDate, event.time)}`);
+      const endTime = event.endTime || (event.time ? 
+        `${(parseInt(event.time.split(":")[0]) + 1).toString().padStart(2, "0")}:${event.time.split(":")[1]}` : 
+        undefined);
+      lines.push(`DTEND:${formatICalDate(eventDate, endTime)}`);
+    }
+    
+    lines.push(`SUMMARY:${event.title.replace(/[,;]/g, "\\$&")}`);
+    
+    const rrule = getRecurrenceRule(event.recurrence);
+    if (rrule) {
+      lines.push(rrule);
+    }
+    
+    lines.push("END:VEVENT");
+  });
+
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n");
+}
+
+// Parse iCal format and extract events
+export function importFromICal(icalString: string): CalendarEvent[] {
+  const events: CalendarEvent[] = [];
+  const lines = icalString.replace(/\r\n /g, "").split(/\r?\n/);
+  
+  let currentEvent: Partial<CalendarEvent> | null = null;
+  
+  for (const line of lines) {
+    if (line === "BEGIN:VEVENT") {
+      currentEvent = {
+        id: crypto.randomUUID(),
+        assignedTo: [],
+        recurrence: "none",
+        isAllDay: false,
+      };
+    } else if (line === "END:VEVENT" && currentEvent) {
+      if (currentEvent.title && currentEvent.date) {
+        events.push(currentEvent as CalendarEvent);
+      }
+      currentEvent = null;
+    } else if (currentEvent) {
+      const [key, ...valueParts] = line.split(":");
+      const value = valueParts.join(":");
+      
+      if (key === "SUMMARY") {
+        currentEvent.title = value.replace(/\\([,;])/g, "$1");
+      } else if (key.startsWith("DTSTART")) {
+        const isAllDay = key.includes("VALUE=DATE");
+        currentEvent.isAllDay = isAllDay;
+        currentEvent.date = parseICalDate(value);
+        if (!isAllDay && value.includes("T")) {
+          currentEvent.time = `${value.slice(9, 11)}:${value.slice(11, 13)}`;
+        }
+      } else if (key.startsWith("DTEND") && !key.includes("VALUE=DATE") && value.includes("T")) {
+        currentEvent.endTime = `${value.slice(9, 11)}:${value.slice(11, 13)}`;
+      } else if (key === "RRULE") {
+        if (value.includes("FREQ=DAILY")) currentEvent.recurrence = "daily";
+        else if (value.includes("FREQ=WEEKLY")) currentEvent.recurrence = "weekly";
+        else if (value.includes("FREQ=MONTHLY")) currentEvent.recurrence = "monthly";
+        else if (value.includes("FREQ=YEARLY")) currentEvent.recurrence = "yearly";
+      }
+    }
+  }
+  
+  return events;
+}
+
+function parseICalDate(dateStr: string): Date {
+  // Remove any timezone suffix
+  const cleanDate = dateStr.replace(/Z$/, "");
+  
+  if (cleanDate.length === 8) {
+    // YYYYMMDD format
+    return new Date(
+      parseInt(cleanDate.slice(0, 4)),
+      parseInt(cleanDate.slice(4, 6)) - 1,
+      parseInt(cleanDate.slice(6, 8))
+    );
+  } else if (cleanDate.length >= 15) {
+    // YYYYMMDDTHHmmss format
+    return new Date(
+      parseInt(cleanDate.slice(0, 4)),
+      parseInt(cleanDate.slice(4, 6)) - 1,
+      parseInt(cleanDate.slice(6, 8)),
+      parseInt(cleanDate.slice(9, 11)),
+      parseInt(cleanDate.slice(11, 13))
+    );
+  }
+  
+  return new Date(dateStr);
+}
+
+// Download helper
+export function downloadFile(content: string, filename: string, mimeType: string) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}

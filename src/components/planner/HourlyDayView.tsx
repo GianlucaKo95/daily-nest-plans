@@ -290,18 +290,20 @@ export function HourlyDayView({
         </div>
       )}
 
-      {/* Hourly grid */}
-      <div className="overflow-x-auto" ref={gridRef}>
-        <div
-          className="grid min-w-[600px]"
+      {/* Hourly grid with sticky header */}
+      <div className="relative border rounded-lg overflow-hidden">
+        {/* Sticky header row with member avatars */}
+        <div 
+          className="sticky top-0 bg-background z-20 border-b grid"
           style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
         >
-          {/* Header row with member avatars */}
-          <div className="sticky top-0 bg-background z-10 border-b pb-2" />
+          <div className="py-2 px-2 flex items-center justify-end">
+            <span className="text-xs text-muted-foreground">Time</span>
+          </div>
           {members.map((member) => (
             <div
               key={member.id}
-              className="sticky top-0 bg-background z-10 border-b pb-2 flex flex-col items-center gap-1"
+              className="py-2 border-l flex flex-col items-center gap-1"
             >
               <MemberAvatar member={member} size="md" />
               <span className="text-sm font-medium truncate max-w-full px-1">
@@ -309,9 +311,14 @@ export function HourlyDayView({
               </span>
             </div>
           ))}
+        </div>
 
-          {/* Time slots and events */}
-          <div className="col-span-full grid" style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}>
+        {/* Scrollable time grid */}
+        <div className="overflow-y-auto max-h-[600px]" ref={gridRef}>
+          <div
+            className="grid min-w-[600px]"
+            style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
+          >
             {/* Time labels column */}
             <div className="relative">
               {HOURS.map((hour) => (
@@ -396,30 +403,30 @@ export function HourlyDayView({
             })}
           </div>
         </div>
-
-        {/* Unassigned timed events */}
-        {unassignedTimed.length > 0 && (
-          <div className="mt-4 pt-3 border-t">
-            <div className="text-sm font-medium text-muted-foreground mb-2">
-              Unassigned Events
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {unassignedTimed.map((event) => (
-                <EventCard
-                  key={event.id}
-                  event={event}
-                  onEdit={() => onEditEvent(event)}
-                  onDelete={() => onDeleteEvent(event.id)}
-                  onDragStart={(e) => handleDragStart(e, event)}
-                  onDragEnd={handleDragEnd}
-                  showTime
-                  draggable
-                />
-              ))}
-            </div>
-          </div>
-        )}
       </div>
+
+      {/* Unassigned timed events */}
+      {unassignedTimed.length > 0 && (
+        <div className="mt-4 pt-3 border-t">
+          <div className="text-sm font-medium text-muted-foreground mb-2">
+            Unassigned Events
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {unassignedTimed.map((event) => (
+              <EventCard
+                key={event.id}
+                event={event}
+                onEdit={() => onEditEvent(event)}
+                onDelete={() => onDeleteEvent(event.id)}
+                onDragStart={(e) => handleDragStart(e, event)}
+                onDragEnd={handleDragEnd}
+                showTime
+                draggable
+              />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
