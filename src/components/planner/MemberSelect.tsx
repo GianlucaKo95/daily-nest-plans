@@ -93,9 +93,10 @@ export function MemberAvatar({
   size = "md",
 }: {
   member: FamilyMember;
-  size?: "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg";
 }) {
   const sizeClasses = {
+    xs: "h-4 w-4 text-[8px]",
     sm: "h-5 w-5 text-[10px]",
     md: "h-7 w-7 text-xs",
     lg: "h-10 w-10 text-sm",

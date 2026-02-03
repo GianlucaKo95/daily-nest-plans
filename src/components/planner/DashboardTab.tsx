@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CalendarDays, ListTodo, ShoppingCart, Clock, CheckCircle2 } from "lucide-react";
-import { CalendarEvent, Task, ShoppingItem, FamilyMember } from "@/types/planner";
+import { CalendarDays, ListTodo, ShoppingCart, CheckCircle2, UtensilsCrossed } from "lucide-react";
+import { CalendarEvent, Task, ShoppingItem, FamilyMember, MealPlan } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, isBefore, isSameDay } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -13,10 +13,11 @@ interface DashboardTabProps {
   events: CalendarEvent[];
   tasks: Task[];
   shoppingItems: ShoppingItem[];
+  meals: MealPlan[];
   onEventsChange: (events: CalendarEvent[]) => void;
 }
 
-export function DashboardTab({ members, events, tasks, shoppingItems, onEventsChange }: DashboardTabProps) {
+export function DashboardTab({ members, events, tasks, shoppingItems, meals, onEventsChange }: DashboardTabProps) {
   const today = startOfDay(new Date());
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
@@ -65,8 +66,16 @@ export function DashboardTab({ members, events, tasks, shoppingItems, onEventsCh
   const todayEvents = getTodayEvents();
   const pendingTasks = tasks.filter((t) => !t.completed);
   const uncheckedItems = shoppingItems.filter((i) => !i.checked);
+  const todayMeals = meals.filter((m) => isSameDay(new Date(m.date), today));
 
   const getMemberById = (id: string) => members.find((m) => m.id === id);
+
+  const mealTypeInfo: Record<string, { label: string; emoji: string }> = {
+    breakfast: { label: "Breakfast", emoji: "🍳" },
+    lunch: { label: "Lunch", emoji: "🥗" },
+    dinner: { label: "Dinner", emoji: "🍽️" },
+    snack: { label: "Snack", emoji: "🍎" },
+  };
 
   const removeEvent = (id: string) => {
     onEventsChange(events.filter((event) => event.id !== id));
@@ -171,6 +180,42 @@ export function DashboardTab({ members, events, tasks, shoppingItems, onEventsCh
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Today's Meals */}
+        <Card className="card-hover">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <UtensilsCrossed className="h-5 w-5 text-primary" />
+              Today's Meals
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {todayMeals.length === 0 ? (
+              <p className="text-center text-muted-foreground py-4">No meals planned for today</p>
+            ) : (
+              <ul className="space-y-3">
+                {todayMeals.map((meal, index) => {
+                  const member = meal.assignedTo ? getMemberById(meal.assignedTo) : null;
+                  const info = mealTypeInfo[meal.mealType];
+                  return (
+                    <li
+                      key={meal.id}
+                      className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
+                      style={{ animationDelay: `${index * 50}ms` }}
+                    >
+                      <span className="text-xl">{info.emoji}</span>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium truncate">{meal.title}</p>
+                        <p className="text-xs text-muted-foreground">{info.label}</p>
+                      </div>
+                      {member && <MemberAvatar member={member} size="sm" />}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
         {/* Pending Tasks */}
         <Card className="card-hover">
           <CardHeader className="pb-3">

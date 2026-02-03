@@ -4,8 +4,9 @@ import { DashboardTab } from "@/components/planner/DashboardTab";
 import { CalendarTab } from "@/components/planner/CalendarTab";
 import { TasksTab } from "@/components/planner/TasksTab";
 import { ShoppingTab } from "@/components/planner/ShoppingTab";
+import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
-import { FamilyMember, CalendarEvent, Task, ShoppingItem } from "@/types/planner";
+import { FamilyMember, CalendarEvent, Task, ShoppingItem, MealPlan } from "@/types/planner";
 import { Users } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 
@@ -15,6 +16,7 @@ const Index = () => {
   const [events, setEvents] = useLocalStorage<CalendarEvent[]>("family-planner-events", []);
   const [tasks, setTasks] = useLocalStorage<Task[]>("family-planner-tasks", []);
   const [shoppingItems, setShoppingItems] = useLocalStorage<ShoppingItem[]>("family-planner-shopping", []);
+  const [meals, setMeals] = useLocalStorage<MealPlan[]>("family-planner-meals", []);
 
   const renderActiveTab = () => {
     switch (activeTab) {
@@ -25,6 +27,7 @@ const Index = () => {
             events={events}
             tasks={tasks}
             shoppingItems={shoppingItems}
+            meals={meals}
             onEventsChange={setEvents}
           />
         );
@@ -52,6 +55,14 @@ const Index = () => {
             onItemsChange={setShoppingItems}
           />
         );
+      case "meals":
+        return (
+          <MealsTab
+            members={familyMembers}
+            meals={meals}
+            onMealsChange={setMeals}
+          />
+        );
       case "family":
         return <FamilyTab members={familyMembers} onMembersChange={setFamilyMembers} />;
       default:
@@ -61,6 +72,7 @@ const Index = () => {
             events={events}
             tasks={tasks}
             shoppingItems={shoppingItems}
+            meals={meals}
             onEventsChange={setEvents}
           />
         );
