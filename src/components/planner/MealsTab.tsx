@@ -2,15 +2,17 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, UtensilsCrossed, GripVertical } from "lucide-react";
-import { MealPlan, MealType, FamilyMember } from "@/types/planner";
+import { MealPlan, MealType, FamilyMember, MealIngredient, ShoppingItem } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { MealEditDialog } from "./MealEditDialog";
 import { format, addDays, startOfWeek, isSameDay } from "date-fns";
+import { toast } from "sonner";
 
 interface MealsTabProps {
   members: FamilyMember[];
   meals: MealPlan[];
   onMealsChange: (meals: MealPlan[]) => void;
+  onAddShoppingItems?: (items: ShoppingItem[]) => void;
 }
 
 const mealTypes: { value: MealType; label: string; emoji: string }[] = [
@@ -20,7 +22,7 @@ const mealTypes: { value: MealType; label: string; emoji: string }[] = [
   { value: "snack", label: "Snack", emoji: "🍎" },
 ];
 
-export function MealsTab({ members, meals, onMealsChange }: MealsTabProps) {
+export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: MealsTabProps) {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingMeal, setEditingMeal] = useState<MealPlan | null>(null);
@@ -66,6 +68,20 @@ export function MealsTab({ members, meals, onMealsChange }: MealsTabProps) {
 
   const handleDeleteMeal = (id: string) => {
     onMealsChange(meals.filter((m) => m.id !== id));
+  };
+
+  const handleAddToShoppingList = (ingredients: MealIngredient[]) => {
+    if (!onAddShoppingItems) return;
+    
+    const shoppingItems: ShoppingItem[] = ingredients.map((ing) => ({
+      id: crypto.randomUUID(),
+      name: ing.name,
+      checked: false,
+      quantity: ing.quantity ? parseInt(ing.quantity) || 1 : 1,
+    }));
+    
+    onAddShoppingItems(shoppingItems);
+    toast.success(`Added ${ingredients.length} ingredient${ingredients.length > 1 ? 's' : ''} to shopping list`);
   };
 
   const handleDragStart = (e: React.DragEvent, meal: MealPlan) => {
@@ -205,6 +221,7 @@ export function MealsTab({ members, meals, onMealsChange }: MealsTabProps) {
         members={members}
         onSave={handleSaveMeal}
         onDelete={handleDeleteMeal}
+        onAddToShoppingList={handleAddToShoppingList}
         defaultDate={defaultDate}
         defaultMealType={defaultMealType}
       />
