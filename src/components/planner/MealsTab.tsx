@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Plus, UtensilsCrossed, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, UtensilsCrossed, GripVertical } from "lucide-react";
 import { MealPlan, MealType, FamilyMember } from "@/types/planner";
-import { MemberSelect, MemberAvatar } from "./MemberSelect";
+import { MemberAvatar } from "./MemberSelect";
+import { MealEditDialog } from "./MealEditDialog";
 import { format, addDays, startOfWeek, isSameDay } from "date-fns";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 interface MealsTabProps {
   members: FamilyMember[];
@@ -23,31 +22,13 @@ const mealTypes: { value: MealType; label: string; emoji: string }[] = [
 
 export function MealsTab({ members, meals, onMealsChange }: MealsTabProps) {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
-  const [newMeal, setNewMeal] = useState("");
-  const [selectedMealType, setSelectedMealType] = useState<MealType>("dinner");
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date());
-  const [selectedMember, setSelectedMember] = useState<string>("");
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editingMeal, setEditingMeal] = useState<MealPlan | null>(null);
+  const [defaultDate, setDefaultDate] = useState<Date>(new Date());
+  const [defaultMealType, setDefaultMealType] = useState<MealType>("dinner");
+  const [draggedMeal, setDraggedMeal] = useState<MealPlan | null>(null);
 
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-
-  const addMeal = () => {
-    if (!newMeal.trim()) return;
-
-    const meal: MealPlan = {
-      id: crypto.randomUUID(),
-      date: selectedDate,
-      mealType: selectedMealType,
-      title: newMeal.trim(),
-      assignedTo: selectedMember || undefined,
-    };
-
-    onMealsChange([...meals, meal]);
-    setNewMeal("");
-  };
-
-  const removeMeal = (id: string) => {
-    onMealsChange(meals.filter((m) => m.id !== id));
-  };
 
   const getMealsForDay = (date: Date, type: MealType) => {
     return meals.filter(
@@ -61,55 +42,74 @@ export function MealsTab({ members, meals, onMealsChange }: MealsTabProps) {
     setWeekStart((prev) => addDays(prev, direction * 7));
   };
 
+  const handleMealClick = (meal: MealPlan) => {
+    setEditingMeal(meal);
+    setEditDialogOpen(true);
+  };
+
+  const handleEmptySlotClick = (date: Date, mealType: MealType) => {
+    setEditingMeal(null);
+    setDefaultDate(date);
+    setDefaultMealType(mealType);
+    setEditDialogOpen(true);
+  };
+
+  const handleSaveMeal = (meal: MealPlan) => {
+    if (editingMeal) {
+      // Update existing meal
+      onMealsChange(meals.map((m) => (m.id === meal.id ? meal : m)));
+    } else {
+      // Add new meal
+      onMealsChange([...meals, meal]);
+    }
+  };
+
+  const handleDeleteMeal = (id: string) => {
+    onMealsChange(meals.filter((m) => m.id !== id));
+  };
+
+  const handleDragStart = (e: React.DragEvent, meal: MealPlan) => {
+    setDraggedMeal(meal);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", meal.id);
+  };
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  };
+
+  const handleDrop = (e: React.DragEvent, targetDate: Date, targetMealType: MealType) => {
+    e.preventDefault();
+    if (!draggedMeal) return;
+
+    const updatedMeal: MealPlan = {
+      ...draggedMeal,
+      date: targetDate,
+      mealType: targetMealType,
+    };
+
+    onMealsChange(meals.map((m) => (m.id === draggedMeal.id ? updatedMeal : m)));
+    setDraggedMeal(null);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedMeal(null);
+  };
+
   return (
     <div className="animate-fade-in space-y-6">
-      {/* Add Meal Form */}
+      {/* Header */}
       <Card className="card-hover">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-xl font-semibold">
             <UtensilsCrossed className="h-6 w-6 text-primary" />
-            Plan a Meal
+            Weekly Meal Planner
           </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Click on an empty slot to add a meal, or drag meals to move them
+          </p>
         </CardHeader>
-        <CardContent>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Input
-              placeholder="What's cooking?"
-              value={newMeal}
-              onChange={(e) => setNewMeal(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addMeal()}
-              className="flex-1"
-            />
-            <Select value={selectedMealType} onValueChange={(v) => setSelectedMealType(v as MealType)}>
-              <SelectTrigger className="w-[140px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {mealTypes.map((type) => (
-                  <SelectItem key={type.value} value={type.value}>
-                    {type.emoji} {type.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Input
-              type="date"
-              value={format(selectedDate, "yyyy-MM-dd")}
-              onChange={(e) => setSelectedDate(new Date(e.target.value))}
-              className="w-[160px]"
-            />
-            <MemberSelect
-              members={members}
-              value={selectedMember}
-              onValueChange={(v) => setSelectedMember(v || "")}
-              placeholder="Chef"
-            />
-            <Button onClick={addMeal} className="gap-2">
-              <Plus className="h-4 w-4" />
-              Add
-            </Button>
-          </div>
-        </CardContent>
       </Card>
 
       {/* Week Navigation */}
@@ -127,7 +127,7 @@ export function MealsTab({ members, meals, onMealsChange }: MealsTabProps) {
 
       {/* Weekly Meal Grid */}
       <div className="grid grid-cols-1 md:grid-cols-7 gap-4">
-        {weekDays.map((day, dayIndex) => (
+        {weekDays.map((day) => (
           <Card
             key={day.toISOString()}
             className={`card-hover ${isSameDay(day, new Date()) ? "ring-2 ring-primary" : ""}`}
@@ -142,35 +142,52 @@ export function MealsTab({ members, meals, onMealsChange }: MealsTabProps) {
               {mealTypes.map((type) => {
                 const dayMeals = getMealsForDay(day, type.value);
                 return (
-                  <div key={type.value} className="space-y-1">
+                  <div
+                    key={type.value}
+                    className="space-y-1"
+                    onDragOver={handleDragOver}
+                    onDrop={(e) => handleDrop(e, day, type.value)}
+                  >
                     <div className="text-xs text-muted-foreground font-medium flex items-center gap-1">
                       <span>{type.emoji}</span>
                       <span>{type.label}</span>
                     </div>
                     {dayMeals.length === 0 ? (
-                      <div className="text-xs text-muted-foreground/50 italic px-1">—</div>
+                      <div
+                        className="text-xs text-muted-foreground/50 italic px-1 py-2 rounded border-2 border-dashed border-transparent hover:border-primary/30 hover:bg-muted/50 cursor-pointer transition-colors text-center"
+                        onClick={() => handleEmptySlotClick(day, type.value)}
+                      >
+                        + Add meal
+                      </div>
                     ) : (
-                      dayMeals.map((meal, index) => {
-                        const member = meal.assignedTo ? getMemberById(meal.assignedTo) : null;
-                        return (
-                          <div
-                            key={meal.id}
-                            className="group flex items-center gap-1 p-1.5 bg-muted rounded text-xs animate-slide-in"
-                            style={{ animationDelay: `${index * 30}ms` }}
-                          >
-                            {member && <MemberAvatar member={member} size="xs" />}
-                            <span className="flex-1 truncate font-medium">{meal.title}</span>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-5 w-5 opacity-0 group-hover:opacity-100 transition-opacity"
-                              onClick={() => removeMeal(meal.id)}
+                      <>
+                        {dayMeals.map((meal, index) => {
+                          const member = meal.assignedTo ? getMemberById(meal.assignedTo) : null;
+                          return (
+                            <div
+                              key={meal.id}
+                              draggable
+                              onDragStart={(e) => handleDragStart(e, meal)}
+                              onDragEnd={handleDragEnd}
+                              onClick={() => handleMealClick(meal)}
+                              className={`group flex items-center gap-1 p-1.5 bg-muted rounded text-xs animate-slide-in cursor-pointer hover:bg-muted/80 transition-colors ${
+                                draggedMeal?.id === meal.id ? "opacity-50" : ""
+                              }`}
+                              style={{ animationDelay: `${index * 30}ms` }}
                             >
-                              <Trash2 className="h-3 w-3 text-destructive" />
-                            </Button>
-                          </div>
-                        );
-                      })
+                              <GripVertical className="h-3 w-3 text-muted-foreground/50 cursor-grab active:cursor-grabbing" />
+                              {member && <MemberAvatar member={member} size="xs" />}
+                              <span className="flex-1 truncate font-medium">{meal.title}</span>
+                            </div>
+                          );
+                        })}
+                        <div
+                          className="text-xs text-muted-foreground/30 italic px-1 py-1 rounded border-2 border-dashed border-transparent hover:border-primary/30 hover:bg-muted/50 cursor-pointer transition-colors text-center"
+                          onClick={() => handleEmptySlotClick(day, type.value)}
+                        >
+                          +
+                        </div>
+                      </>
                     )}
                   </div>
                 );
@@ -179,6 +196,18 @@ export function MealsTab({ members, meals, onMealsChange }: MealsTabProps) {
           </Card>
         ))}
       </div>
+
+      {/* Edit Dialog */}
+      <MealEditDialog
+        open={editDialogOpen}
+        onOpenChange={setEditDialogOpen}
+        meal={editingMeal}
+        members={members}
+        onSave={handleSaveMeal}
+        onDelete={handleDeleteMeal}
+        defaultDate={defaultDate}
+        defaultMealType={defaultMealType}
+      />
     </div>
   );
 }
