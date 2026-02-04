@@ -36,6 +36,12 @@ export interface ShoppingItem {
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
 
+export interface MealIngredient {
+  id: string;
+  name: string;
+  quantity?: string;
+}
+
 export interface MealPlan {
   id: string;
   date: Date;
@@ -43,4 +49,5 @@ export interface MealPlan {
   title: string;
   notes?: string;
   assignedTo?: string; // FamilyMember id (who's cooking)
+  ingredients?: MealIngredient[];
 }
