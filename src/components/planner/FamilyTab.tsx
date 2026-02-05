@@ -7,14 +7,14 @@ import { FamilyMember } from "@/types/planner";
 import { cn } from "@/lib/utils";
 
 const AVATAR_COLORS = [
-  "hsl(6, 78%, 57%)",    // coral (primary)
-  "hsl(145, 50%, 45%)",  // green
-  "hsl(200, 70%, 50%)",  // blue
-  "hsl(280, 60%, 55%)",  // purple
-  "hsl(45, 90%, 50%)",   // yellow
-  "hsl(340, 70%, 55%)",  // pink
-  "hsl(25, 80%, 55%)",   // orange
-  "hsl(180, 60%, 45%)",  // teal
+  "hsl(340, 40%, 65%)",  // pastel pink
+  "hsl(150, 35%, 60%)",  // pastel mint
+  "hsl(260, 35%, 65%)",  // pastel lavender
+  "hsl(20, 50%, 65%)",   // pastel peach
+  "hsl(200, 40%, 60%)",  // pastel sky
+  "hsl(35, 45%, 55%)",   // warm beige
+  "hsl(180, 35%, 55%)",  // teal
+  "hsl(45, 60%, 60%)",   // golden
 ];
 
 interface FamilyTabProps {

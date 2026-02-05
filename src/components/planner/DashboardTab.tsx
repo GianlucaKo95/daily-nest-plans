@@ -7,6 +7,14 @@ import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, is
 import { Badge } from "@/components/ui/badge";
 import { HourlyDayView } from "./HourlyDayView";
 import { EventEditDialog } from "./EventEditDialog";
+import { MealType } from "@/types/planner";
+
+const mealTypeStyles: Record<MealType, { bg: string; text: string }> = {
+  breakfast: { bg: "bg-pastel-peach", text: "text-orange-700 dark:text-orange-300" },
+  lunch: { bg: "bg-pastel-mint", text: "text-emerald-700 dark:text-emerald-300" },
+  dinner: { bg: "bg-pastel-lavender", text: "text-purple-700 dark:text-purple-300" },
+  snack: { bg: "bg-pastel-sky", text: "text-sky-700 dark:text-sky-300" },
+};
 
 interface DashboardTabProps {
   members: FamilyMember[];
@@ -139,7 +147,7 @@ export function DashboardTab({ members, events, tasks, shoppingItems, meals, onE
         <Card className="card-hover">
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center">
+              <div className="h-12 w-12 rounded-xl bg-pastel-lavender flex items-center justify-center">
                 <CalendarDays className="h-6 w-6 text-primary" />
               </div>
               <div>
@@ -153,8 +161,8 @@ export function DashboardTab({ members, events, tasks, shoppingItems, meals, onE
         <Card className="card-hover">
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-xl bg-orange-500/10 flex items-center justify-center">
-                <ListTodo className="h-6 w-6 text-orange-500" />
+              <div className="h-12 w-12 rounded-xl bg-pastel-peach flex items-center justify-center">
+                <ListTodo className="h-6 w-6 text-orange-600 dark:text-orange-400" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{pendingTasks.length}</p>
@@ -167,8 +175,8 @@ export function DashboardTab({ members, events, tasks, shoppingItems, meals, onE
         <Card className="card-hover">
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-xl bg-green-500/10 flex items-center justify-center">
-                <ShoppingCart className="h-6 w-6 text-green-500" />
+              <div className="h-12 w-12 rounded-xl bg-pastel-mint flex items-center justify-center">
+                <ShoppingCart className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{uncheckedItems.length}</p>
@@ -196,16 +204,17 @@ export function DashboardTab({ members, events, tasks, shoppingItems, meals, onE
                 {todayMeals.map((meal, index) => {
                   const member = meal.assignedTo ? getMemberById(meal.assignedTo) : null;
                   const info = mealTypeInfo[meal.mealType];
+                  const mealStyle = mealTypeStyles[meal.mealType];
                   return (
                     <li
                       key={meal.id}
-                      className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
+                      className={`flex items-center gap-3 p-3 rounded-lg animate-slide-in ${mealStyle.bg}`}
                       style={{ animationDelay: `${index * 50}ms` }}
                     >
                       <span className="text-xl">{info.emoji}</span>
                       <div className="flex-1 min-w-0">
                         <p className="font-medium truncate">{meal.title}</p>
-                        <p className="text-xs text-muted-foreground">{info.label}</p>
+                        <p className={`text-xs font-medium ${mealStyle.text}`}>{info.label}</p>
                       </div>
                       {member && <MemberAvatar member={member} size="sm" />}
                     </li>
@@ -220,7 +229,7 @@ export function DashboardTab({ members, events, tasks, shoppingItems, meals, onE
         <Card className="card-hover">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
-              <CheckCircle2 className="h-5 w-5 text-orange-500" />
+              <CheckCircle2 className="h-5 w-5 text-orange-600 dark:text-orange-400" />
               Pending Tasks
             </CardTitle>
           </CardHeader>
