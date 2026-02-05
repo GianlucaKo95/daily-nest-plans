@@ -207,7 +207,12 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
             <Calendar
               mode="single"
               selected={date}
-              onSelect={setDate}
+              onSelect={(newDate) => {
+                setDate(newDate);
+                if (newDate) {
+                  setViewMode("day");
+                }
+              }}
               className="rounded-lg border-0 pointer-events-auto scale-110 origin-top"
               modifiers={{
                 hasEvent: (day) => hasEventsOnDate(day),
@@ -241,7 +246,13 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
               <CalendarExportImport
                 events={events}
                 members={members}
-                onImport={(importedEvents) => onEventsChange([...events, ...importedEvents])}
+                onImport={(importedEvents) => {
+                  const eventsWithDates = importedEvents.map(e => ({
+                    ...e,
+                    date: new Date(e.date),
+                  }));
+                  onEventsChange([...events, ...eventsWithDates]);
+                }}
               />
               {!showAddEvent && (
                 <Button
