@@ -8,6 +8,13 @@ import { MealEditDialog } from "./MealEditDialog";
 import { format, addDays, startOfWeek, isSameDay } from "date-fns";
 import { toast } from "sonner";
 
+const mealTypeStyles: Record<MealType, { bg: string; border: string; text: string }> = {
+  breakfast: { bg: "bg-pastel-peach/50", border: "border-pastel-peach", text: "text-orange-700 dark:text-orange-300" },
+  lunch: { bg: "bg-pastel-mint/50", border: "border-pastel-mint", text: "text-emerald-700 dark:text-emerald-300" },
+  dinner: { bg: "bg-pastel-lavender/50", border: "border-pastel-lavender", text: "text-purple-700 dark:text-purple-300" },
+  snack: { bg: "bg-pastel-sky/50", border: "border-pastel-sky", text: "text-sky-700 dark:text-sky-300" },
+};
+
 interface MealsTabProps {
   members: FamilyMember[];
   meals: MealPlan[];
@@ -164,7 +171,7 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: 
                     onDragOver={handleDragOver}
                     onDrop={(e) => handleDrop(e, day, type.value)}
                   >
-                    <div className="text-xs text-muted-foreground font-medium flex items-center gap-1">
+                    <div className={`text-xs font-medium flex items-center gap-1 px-1.5 py-0.5 rounded ${mealTypeStyles[type.value].bg} ${mealTypeStyles[type.value].text}`}>
                       <span>{type.emoji}</span>
                       <span>{type.label}</span>
                     </div>
