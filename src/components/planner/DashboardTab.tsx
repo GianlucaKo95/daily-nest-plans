@@ -143,21 +143,7 @@ export function DashboardTab({ members, events, tasks, shoppingItems, meals, onE
       </Card>
 
       {/* Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="card-hover">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-xl bg-pastel-lavender flex items-center justify-center">
-                <CalendarDays className="h-6 w-6 text-primary" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{todayEvents.length}</p>
-                <p className="text-sm text-muted-foreground">Today's Events</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card className="card-hover">
           <CardContent className="pt-6">
             <div className="flex items-center gap-4">
