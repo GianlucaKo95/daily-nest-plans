@@ -1,7 +1,7 @@
-import { CalendarDays, ListTodo, ShoppingCart, Users, LayoutDashboard, UtensilsCrossed } from "lucide-react";
+import { CalendarDays, Sun, ShoppingCart, Users, LayoutDashboard, UtensilsCrossed } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type TabType = "dashboard" | "calendar" | "tasks" | "shopping" | "meals" | "family";
+export type TabType = "dashboard" | "calendar" | "routines" | "shopping" | "meals" | "family";
 
 interface TabNavigationProps {
   activeTab: TabType;
@@ -11,7 +11,7 @@ interface TabNavigationProps {
 const tabs = [
   { id: "dashboard" as const, label: "Dashboard", icon: LayoutDashboard },
   { id: "calendar" as const, label: "Calendar", icon: CalendarDays },
-  { id: "tasks" as const, label: "Tasks", icon: ListTodo },
+  { id: "routines" as const, label: "Routines", icon: Sun },
   { id: "shopping" as const, label: "Shopping", icon: ShoppingCart },
   { id: "meals" as const, label: "Meals", icon: UtensilsCrossed },
   { id: "family" as const, label: "Family", icon: Users },

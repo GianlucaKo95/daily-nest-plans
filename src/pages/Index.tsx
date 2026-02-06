@@ -2,11 +2,11 @@ import { useState } from "react";
 import { TabNavigation, TabType } from "@/components/planner/TabNavigation";
 import { DashboardTab } from "@/components/planner/DashboardTab";
 import { CalendarTab } from "@/components/planner/CalendarTab";
-import { TasksTab } from "@/components/planner/TasksTab";
+import { RoutinesTab } from "@/components/planner/RoutinesTab";
 import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
-import { FamilyMember, CalendarEvent, Task, ShoppingItem, MealPlan } from "@/types/planner";
+import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan } from "@/types/planner";
 import { Users } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 
@@ -14,7 +14,7 @@ const Index = () => {
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
   const [familyMembers, setFamilyMembers] = useLocalStorage<FamilyMember[]>("family-planner-members", []);
   const [events, setEvents] = useLocalStorage<CalendarEvent[]>("family-planner-events", []);
-  const [tasks, setTasks] = useLocalStorage<Task[]>("family-planner-tasks", []);
+  const [routines, setRoutines] = useLocalStorage<Routine[]>("family-planner-tasks", []);
   const [shoppingItems, setShoppingItems] = useLocalStorage<ShoppingItem[]>("family-planner-shopping", []);
   const [meals, setMeals] = useLocalStorage<MealPlan[]>("family-planner-meals", []);
 
@@ -25,7 +25,7 @@ const Index = () => {
           <DashboardTab
             members={familyMembers}
             events={events}
-            tasks={tasks}
+            routines={routines}
             shoppingItems={shoppingItems}
             meals={meals}
             onEventsChange={setEvents}
@@ -39,12 +39,12 @@ const Index = () => {
             onEventsChange={setEvents}
           />
         );
-      case "tasks":
+      case "routines":
         return (
-          <TasksTab
+          <RoutinesTab
             members={familyMembers}
-            tasks={tasks}
-            onTasksChange={setTasks}
+            routines={routines}
+            onRoutinesChange={setRoutines}
           />
         );
       case "shopping":
@@ -71,7 +71,7 @@ const Index = () => {
           <DashboardTab
             members={familyMembers}
             events={events}
-            tasks={tasks}
+            routines={routines}
             shoppingItems={shoppingItems}
             meals={meals}
             onEventsChange={setEvents}

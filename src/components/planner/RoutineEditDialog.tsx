@@ -9,40 +9,45 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Task, FamilyMember } from "@/types/planner";
+import { Routine, FamilyMember, RoutineTime } from "@/types/planner";
 import { MemberSelect } from "./MemberSelect";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Sun, Moon } from "lucide-react";
 
-interface TaskEditDialogProps {
-  task: Task | null;
+interface RoutineEditDialogProps {
+  routine: Routine | null;
   members: FamilyMember[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSave: (task: Task) => void;
+  onSave: (routine: Routine) => void;
 }
 
-export function TaskEditDialog({
-  task,
+export function RoutineEditDialog({
+  routine,
   members,
   open,
   onOpenChange,
   onSave,
-}: TaskEditDialogProps) {
+}: RoutineEditDialogProps) {
   const [title, setTitle] = useState("");
   const [assignee, setAssignee] = useState<string | undefined>();
+  const [routineTime, setRoutineTime] = useState<RoutineTime>("morning");
 
   useEffect(() => {
-    if (task) {
-      setTitle(task.title);
-      setAssignee(task.assignedTo);
+    if (routine) {
+      setTitle(routine.title);
+      setAssignee(routine.assignedTo);
+      setRoutineTime(routine.routineTime);
     }
-  }, [task]);
+  }, [routine]);
 
   const handleSave = () => {
-    if (task && title.trim()) {
+    if (routine && title.trim()) {
       onSave({
-        ...task,
+        ...routine,
         title: title.trim(),
         assignedTo: assignee,
+        routineTime,
       });
       onOpenChange(false);
     }
@@ -52,27 +57,43 @@ export function TaskEditDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edit Task</DialogTitle>
+          <DialogTitle>Edit Routine</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="title">Task Title</Label>
+            <Label htmlFor="title">Routine Title</Label>
             <Input
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter task title..."
+              placeholder="Enter routine title..."
             />
           </div>
 
           <div className="space-y-2">
-            <Label>Assigned To</Label>
+            <Label>Assigned To (Child)</Label>
             <MemberSelect
               members={members}
               value={assignee}
               onValueChange={setAssignee}
-              placeholder="Assign to member..."
+              placeholder="Assign to child..."
             />
+          </div>
+
+          <div className="space-y-2">
+            <Label>Time of Day</Label>
+            <Tabs value={routineTime} onValueChange={(v) => setRoutineTime(v as RoutineTime)} className="w-full">
+              <TabsList className="w-full grid grid-cols-2">
+                <TabsTrigger value="morning" className="gap-2">
+                  <Sun className="h-4 w-4" />
+                  Morning
+                </TabsTrigger>
+                <TabsTrigger value="evening" className="gap-2">
+                  <Moon className="h-4 w-4" />
+                  Evening
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
           </div>
         </div>
         <DialogFooter>

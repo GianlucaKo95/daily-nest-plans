@@ -3,9 +3,12 @@ export interface FamilyMember {
   name: string;
   color: string;
   avatar?: string;
+  isChild?: boolean; // Distinguishes children from adults for routines
 }
 
 export type RecurrenceType = "none" | "daily" | "weekly" | "monthly" | "yearly";
+
+export type RoutineTime = "morning" | "evening";
 
 export interface CalendarEvent {
   id: string;
@@ -18,13 +21,17 @@ export interface CalendarEvent {
   endTime?: string; // HH:mm format, only used when isAllDay is false
 }
 
-export interface Task {
+export interface Routine {
   id: string;
   title: string;
   completed: boolean;
   createdAt: Date;
-  assignedTo?: string; // FamilyMember id
+  assignedTo?: string; // FamilyMember id (child)
+  routineTime: RoutineTime; // morning or evening
 }
+
+// Keep Task as alias for backward compatibility with localStorage
+export type Task = Routine;
 
 export interface ShoppingItem {
   id: string;
