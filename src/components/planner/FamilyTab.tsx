@@ -2,9 +2,11 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Trash2, Users, User } from "lucide-react";
+import { Plus, Trash2, Users, User, Baby } from "lucide-react";
 import { FamilyMember } from "@/types/planner";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 
 const AVATAR_COLORS = [
   "hsl(340, 40%, 65%)",  // pastel pink
@@ -24,6 +26,7 @@ interface FamilyTabProps {
 
 export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
   const [newMemberName, setNewMemberName] = useState("");
+  const [isNewMemberChild, setIsNewMemberChild] = useState(false);
 
   const getNextColor = () => {
     const usedColors = members.map((m) => m.color);
@@ -37,9 +40,11 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
         id: crypto.randomUUID(),
         name: newMemberName.trim(),
         color: getNextColor(),
+        isChild: isNewMemberChild,
       };
       onMembersChange([...members, newMember]);
       setNewMemberName("");
+      setIsNewMemberChild(false);
     }
   };
 
@@ -53,6 +58,12 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
     );
   };
 
+  const toggleMemberIsChild = (id: string) => {
+    onMembersChange(
+      members.map((m) => (m.id === id ? { ...m, isChild: !m.isChild } : m))
+    );
+  };
+
   const getInitials = (name: string) => {
     return name
       .split(" ")
@@ -61,6 +72,74 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
       .toUpperCase()
       .slice(0, 2);
   };
+
+  const adults = members.filter((m) => !m.isChild);
+  const children = members.filter((m) => m.isChild);
+
+  const renderMemberList = (memberList: FamilyMember[], title: string, icon: React.ReactNode) => (
+    <div className="space-y-3">
+      <h3 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
+        {icon}
+        {title} ({memberList.length})
+      </h3>
+      {memberList.length === 0 ? (
+        <p className="text-sm text-muted-foreground/60 pl-6">None added yet</p>
+      ) : (
+        <ul className="space-y-3">
+          {memberList.map((member, index) => (
+            <li
+              key={member.id}
+              className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
+              style={{ animationDelay: `${index * 30}ms` }}
+            >
+              <div
+                className="h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"
+                style={{ backgroundColor: member.color }}
+              >
+                {getInitials(member.name)}
+              </div>
+              <span className="flex-1 font-semibold">{member.name}</span>
+              
+              <div className="flex items-center gap-2">
+                <Label htmlFor={`child-${member.id}`} className="text-xs text-muted-foreground">
+                  Child
+                </Label>
+                <Switch
+                  id={`child-${member.id}`}
+                  checked={member.isChild || false}
+                  onCheckedChange={() => toggleMemberIsChild(member.id)}
+                />
+              </div>
+              
+              <div className="flex gap-1">
+                {AVATAR_COLORS.map((color) => (
+                  <button
+                    key={color}
+                    onClick={() => updateMemberColor(member.id, color)}
+                    className={cn(
+                      "h-6 w-6 rounded-full transition-transform hover:scale-110",
+                      member.color === color && "ring-2 ring-offset-2 ring-foreground"
+                    )}
+                    style={{ backgroundColor: color }}
+                    title="Change color"
+                  />
+                ))}
+              </div>
+              
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                onClick={() => removeMember(member.id)}
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -72,14 +151,24 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2 items-center">
             <Input
               placeholder="Add a family member..."
               value={newMemberName}
               onChange={(e) => setNewMemberName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addMember()}
-              className="flex-1"
+              className="flex-1 min-w-[200px]"
             />
+            <div className="flex items-center gap-2 px-3 py-2 bg-muted rounded-lg">
+              <Label htmlFor="new-member-child" className="text-sm text-muted-foreground whitespace-nowrap">
+                Is Child
+              </Label>
+              <Switch
+                id="new-member-child"
+                checked={isNewMemberChild}
+                onCheckedChange={setIsNewMemberChild}
+              />
+            </div>
             <Button onClick={addMember} className="gap-1">
               <Plus className="h-4 w-4" />
               Add
@@ -94,47 +183,10 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
               </p>
             </div>
           ) : (
-            <ul className="space-y-3">
-              {members.map((member, index) => (
-                <li
-                  key={member.id}
-                  className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
-                  style={{ animationDelay: `${index * 30}ms` }}
-                >
-                  <div
-                    className="h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"
-                    style={{ backgroundColor: member.color }}
-                  >
-                    {getInitials(member.name)}
-                  </div>
-                  <span className="flex-1 font-semibold">{member.name}</span>
-                  
-                  <div className="flex gap-1">
-                    {AVATAR_COLORS.map((color) => (
-                      <button
-                        key={color}
-                        onClick={() => updateMemberColor(member.id, color)}
-                        className={cn(
-                          "h-6 w-6 rounded-full transition-transform hover:scale-110",
-                          member.color === color && "ring-2 ring-offset-2 ring-foreground"
-                        )}
-                        style={{ backgroundColor: color }}
-                        title="Change color"
-                      />
-                    ))}
-                  </div>
-                  
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    onClick={() => removeMember(member.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
+            <div className="space-y-6">
+              {renderMemberList(adults, "Adults", <User className="h-4 w-4" />)}
+              {renderMemberList(children, "Children", <Baby className="h-4 w-4" />)}
+            </div>
           )}
         </CardContent>
       </Card>
