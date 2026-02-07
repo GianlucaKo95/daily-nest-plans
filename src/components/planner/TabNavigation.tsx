@@ -9,12 +9,12 @@ interface TabNavigationProps {
 }
 
 const tabs = [
-  { id: "dashboard" as const, label: "Dashboard", icon: LayoutDashboard },
-  { id: "calendar" as const, label: "Calendar", icon: CalendarDays },
-  { id: "routines" as const, label: "Routines", icon: Sun },
-  { id: "shopping" as const, label: "Shopping", icon: ShoppingCart },
-  { id: "meals" as const, label: "Meals", icon: UtensilsCrossed },
-  { id: "family" as const, label: "Family", icon: Users },
+  { id: "dashboard" as const, label: "Übersicht", icon: LayoutDashboard },
+  { id: "calendar" as const, label: "Kalender", icon: CalendarDays },
+  { id: "routines" as const, label: "Routinen", icon: Sun },
+  { id: "shopping" as const, label: "Einkaufen", icon: ShoppingCart },
+  { id: "meals" as const, label: "Mahlzeiten", icon: UtensilsCrossed },
+  { id: "family" as const, label: "Familie", icon: Users },
 ];
 
 export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {

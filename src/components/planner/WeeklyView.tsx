@@ -1,5 +1,6 @@
 import { CalendarEvent, FamilyMember } from "@/types/planner";
 import { format, addDays, startOfWeek, isSameDay } from "date-fns";
+import { de } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Pencil, X } from "lucide-react";
@@ -18,10 +19,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const HOUR_HEIGHT = 40;
 
 function formatHour(hour: number): string {
-  if (hour === 0) return "12 AM";
-  if (hour < 12) return `${hour} AM`;
-  if (hour === 12) return "12 PM";
-  return `${hour - 12} PM`;
+  return `${hour.toString().padStart(2, "0")}:00`;
 }
 
 function parseTime(time: string): number {
@@ -38,7 +36,7 @@ export function WeeklyView({
   onSelectDate,
   eventOccursOnDate,
 }: WeeklyViewProps) {
-  const weekStart = startOfWeek(selectedDate, { weekStartsOn: 0 });
+  const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
   const getEventsForDay = (day: Date) => {
@@ -75,7 +73,7 @@ export function WeeklyView({
               onClick={() => onSelectDate(day)}
             >
               <div className="text-xs text-muted-foreground">
-                {format(day, "EEE")}
+                {format(day, "EEE", { locale: de })}
               </div>
               <div
                 className={cn(
@@ -92,7 +90,7 @@ export function WeeklyView({
         {/* All-day events row */}
         <div className="grid grid-cols-8 border-b min-h-[40px]">
           <div className="w-16 text-xs text-muted-foreground pr-2 text-right py-1">
-            All day
+            Ganztägig
           </div>
           {weekDays.map((day) => {
             const dayEvents = getEventsForDay(day).filter((e) => e.isAllDay);
@@ -133,7 +131,7 @@ export function WeeklyView({
                 ))}
                 {dayEvents.length > 2 && (
                   <div className="text-xs text-muted-foreground">
-                    +{dayEvents.length - 2} more
+                    +{dayEvents.length - 2} weitere
                   </div>
                 )}
               </div>

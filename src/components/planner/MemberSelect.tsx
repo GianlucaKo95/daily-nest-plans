@@ -19,7 +19,7 @@ export function MemberSelect({
   members,
   value,
   onValueChange,
-  placeholder = "Assign to...",
+  placeholder = "Zuweisen an...",
 }: MemberSelectProps) {
   const getInitials = (name: string) => {
     return name
@@ -67,7 +67,7 @@ export function MemberSelect({
         <SelectItem value="unassigned">
           <div className="flex items-center gap-2">
             <User className="h-4 w-4 text-muted-foreground" />
-            <span>Unassigned</span>
+            <span>Nicht zugewiesen</span>
           </div>
         </SelectItem>
         {members.map((member) => (

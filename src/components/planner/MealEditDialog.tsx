@@ -29,9 +29,9 @@ interface MealEditDialogProps {
 }
 
 const mealTypes: { value: MealType; label: string; emoji: string }[] = [
-  { value: "breakfast", label: "Breakfast", emoji: "🍳" },
-  { value: "lunch", label: "Lunch", emoji: "🥗" },
-  { value: "dinner", label: "Dinner", emoji: "🍽️" },
+  { value: "breakfast", label: "Frühstück", emoji: "🍳" },
+  { value: "lunch", label: "Mittagessen", emoji: "🥗" },
+  { value: "dinner", label: "Abendessen", emoji: "🍽️" },
   { value: "snack", label: "Snack", emoji: "🍎" },
 ];
 
@@ -127,14 +127,14 @@ export function MealEditDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[500px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit Meal" : "Add Meal"}</DialogTitle>
+          <DialogTitle>{isEditing ? "Mahlzeit bearbeiten" : "Mahlzeit hinzufügen"}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="grid gap-2">
-            <Label htmlFor="title">Meal Name</Label>
+            <Label htmlFor="title">Name der Mahlzeit</Label>
             <Input
               id="title"
-              placeholder="What's cooking?"
+              placeholder="Was wird gekocht?"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
@@ -142,7 +142,7 @@ export function MealEditDialog({
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
-              <Label>Meal Type</Label>
+              <Label>Mahlzeitentyp</Label>
               <Select value={mealType} onValueChange={(v) => setMealType(v as MealType)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -157,7 +157,7 @@ export function MealEditDialog({
               </Select>
             </div>
             <div className="grid gap-2">
-              <Label>Date</Label>
+              <Label>Datum</Label>
               <Input
                 type="date"
                 value={format(date, "yyyy-MM-dd")}
@@ -166,19 +166,19 @@ export function MealEditDialog({
             </div>
           </div>
           <div className="grid gap-2">
-            <Label>Chef</Label>
+            <Label>Koch</Label>
             <MemberSelect
               members={members}
               value={assignedTo}
               onValueChange={(v) => setAssignedTo(v || "")}
-              placeholder="Who's cooking?"
+              placeholder="Wer kocht?"
             />
           </div>
 
           {/* Ingredients Section */}
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
-              <Label>Ingredients</Label>
+              <Label>Zutaten</Label>
               {ingredients.length > 0 && onAddToShoppingList && (
                 <Button
                   type="button"
@@ -188,7 +188,7 @@ export function MealEditDialog({
                   className="h-7 text-xs gap-1"
                 >
                   <ShoppingCart className="h-3 w-3" />
-                  Add to Shopping List
+                  Zur Einkaufsliste
                 </Button>
               )}
             </div>
@@ -217,14 +217,14 @@ export function MealEditDialog({
               ))}
               <div className="flex gap-2">
                 <Input
-                  placeholder="Ingredient name"
+                  placeholder="Zutatname"
                   value={newIngredientName}
                   onChange={(e) => setNewIngredientName(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addIngredient())}
                   className="flex-1"
                 />
                 <Input
-                  placeholder="Qty"
+                  placeholder="Menge"
                   value={newIngredientQty}
                   onChange={(e) => setNewIngredientQty(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addIngredient())}
@@ -238,10 +238,10 @@ export function MealEditDialog({
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="notes">Notes</Label>
+            <Label htmlFor="notes">Notizen</Label>
             <Textarea
               id="notes"
-              placeholder="Recipe notes, cooking instructions, etc."
+              placeholder="Rezeptnotizen, Kochanweisungen, etc."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
@@ -251,15 +251,15 @@ export function MealEditDialog({
         <DialogFooter className="flex justify-between">
           {isEditing && onDelete && (
             <Button variant="destructive" onClick={handleDelete}>
-              Delete
+              Löschen
             </Button>
           )}
           <div className="flex gap-2 ml-auto">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Cancel
+              Abbrechen
             </Button>
             <Button onClick={handleSave} disabled={!title.trim()}>
-              {isEditing ? "Save" : "Add"}
+              {isEditing ? "Speichern" : "Hinzufügen"}
             </Button>
           </div>
         </DialogFooter>

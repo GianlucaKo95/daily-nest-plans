@@ -91,10 +91,10 @@ const Index = () => {
               </div>
               <div>
                 <h1 className="text-xl font-bold text-foreground">
-                  Family Planner
+                  Familienplaner
                 </h1>
                 <p className="text-sm text-muted-foreground">
-                  Organize your family life together
+                  Organisiert euer Familienleben gemeinsam
                 </p>
               </div>
             </div>

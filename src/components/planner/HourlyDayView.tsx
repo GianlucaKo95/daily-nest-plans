@@ -19,10 +19,7 @@ const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const HOUR_HEIGHT = 48;
 
 function formatHour(hour: number): string {
-  if (hour === 0) return "12 AM";
-  if (hour < 12) return `${hour} AM`;
-  if (hour === 12) return "12 PM";
-  return `${hour - 12} PM`;
+  return `${hour.toString().padStart(2, "0")}:00`;
 }
 
 function parseTime(time: string): number {
@@ -233,7 +230,7 @@ export function HourlyDayView({
   if (members.length === 0) {
     return (
       <div className="text-center text-muted-foreground py-8">
-        <p>Add family members to see their daily schedules</p>
+        <p>Füge Familienmitglieder hinzu, um deren Tagesplan zu sehen</p>
       </div>
     );
   }
@@ -245,7 +242,7 @@ export function HourlyDayView({
         <div className="border-b pb-3">
           <div className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-2">
             <Clock className="h-4 w-4" />
-            All Day
+            Ganztägig
           </div>
           <div className="grid gap-2" style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}>
             <div /> {/* Empty cell for time column */}
@@ -271,7 +268,7 @@ export function HourlyDayView({
           </div>
           {unassignedAllDay.length > 0 && (
             <div className="mt-2 pl-[80px]">
-              <div className="text-xs text-muted-foreground mb-1">Unassigned</div>
+              <div className="text-xs text-muted-foreground mb-1">Nicht zugewiesen</div>
               <div className="flex flex-wrap gap-1">
                 {unassignedAllDay.map((event) => (
                   <EventCard
@@ -298,7 +295,7 @@ export function HourlyDayView({
           style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
         >
           <div className="py-2 px-2 flex items-center justify-end">
-            <span className="text-xs text-muted-foreground">Time</span>
+            <span className="text-xs text-muted-foreground">Zeit</span>
           </div>
           {members.map((member) => (
             <div
@@ -409,7 +406,7 @@ export function HourlyDayView({
       {unassignedTimed.length > 0 && (
         <div className="mt-4 pt-3 border-t">
           <div className="text-sm font-medium text-muted-foreground mb-2">
-            Unassigned Events
+            Nicht zugewiesene Termine
           </div>
           <div className="flex flex-wrap gap-2">
             {unassignedTimed.map((event) => (

@@ -55,47 +55,47 @@ export function ShoppingItemEditDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edit Shopping Item</DialogTitle>
+          <DialogTitle>Artikel bearbeiten</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Item Name</Label>
+            <Label htmlFor="name">Artikelname</Label>
             <Input
               id="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Enter item name..."
+              placeholder="Artikelname eingeben..."
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="quantity">Quantity (optional)</Label>
+            <Label htmlFor="quantity">Menge (optional)</Label>
             <Input
               id="quantity"
               type="number"
               min="1"
               value={quantity ?? ""}
               onChange={(e) => setQuantity(e.target.value ? parseInt(e.target.value) : undefined)}
-              placeholder="Enter quantity..."
+              placeholder="Menge eingeben..."
             />
           </div>
 
           <div className="space-y-2">
-            <Label>Assigned To</Label>
+            <Label>Zugewiesen an</Label>
             <MemberSelect
               members={members}
               value={assignee}
               onValueChange={setAssignee}
-              placeholder="Assign to member..."
+              placeholder="Mitglied zuweisen..."
             />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            Abbrechen
           </Button>
           <Button onClick={handleSave} disabled={!name.trim()}>
-            Save Changes
+            Speichern
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -34,14 +34,14 @@ export function CalendarExportImport({
 
   const handleExportJSON = () => {
     const content = exportToJSON(events, members);
-    downloadFile(content, "family-calendar.json", "application/json");
-    toast.success("Calendar exported as JSON");
+    downloadFile(content, "familienkalender.json", "application/json");
+    toast.success("Kalender als JSON exportiert");
   };
 
   const handleExportICal = () => {
     const content = exportToICal(events);
-    downloadFile(content, "family-calendar.ics", "text/calendar");
-    toast.success("Calendar exported as iCal");
+    downloadFile(content, "familienkalender.ics", "text/calendar");
+    toast.success("Kalender als iCal exportiert");
   };
 
   const handleImportClick = (format: "json" | "ical") => {
@@ -65,14 +65,14 @@ export function CalendarExportImport({
       }
 
       if (importedEvents.length === 0) {
-        toast.error("No events found in the file");
+        toast.error("Keine Termine in der Datei gefunden");
         return;
       }
 
       onImport(importedEvents);
-      toast.success(`Imported ${importedEvents.length} event${importedEvents.length !== 1 ? "s" : ""}`);
+      toast.success(`${importedEvents.length} Termin${importedEvents.length !== 1 ? "e" : ""} importiert`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to import file");
+      toast.error(error instanceof Error ? error.message : "Import fehlgeschlagen");
     }
 
     // Reset file input
@@ -98,20 +98,20 @@ export function CalendarExportImport({
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuItem onClick={handleExportJSON}>
             <FileJson className="h-4 w-4 mr-2" />
-            Export as JSON
+            Als JSON exportieren
           </DropdownMenuItem>
           <DropdownMenuItem onClick={handleExportICal}>
             <CalendarDays className="h-4 w-4 mr-2" />
-            Export as iCal
+            Als iCal exportieren
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem onClick={() => handleImportClick("json")}>
             <Upload className="h-4 w-4 mr-2" />
-            Import JSON
+            JSON importieren
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => handleImportClick("ical")}>
             <Upload className="h-4 w-4 mr-2" />
-            Import iCal
+            iCal importieren
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

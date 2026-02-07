@@ -16,6 +16,25 @@ interface RoutinesTabProps {
   onRoutinesChange: (routines: Routine[]) => void;
 }
 
+const ROUTINE_TEMPLATES = {
+  morning: [
+    "Zähne putzen",
+    "Anziehen",
+    "Frühstücken",
+    "Schultasche packen",
+    "Bett machen",
+    "Haare kämmen",
+  ],
+  evening: [
+    "Zähne putzen",
+    "Schlafanzug anziehen",
+    "Schultasche für morgen packen",
+    "Zimmer aufräumen",
+    "Buch lesen",
+    "Gute Nacht sagen",
+  ],
+};
+
 export function RoutinesTab({ members, routines, onRoutinesChange }: RoutinesTabProps) {
   const [newRoutineTitle, setNewRoutineTitle] = useState("");
   const [newRoutineAssignee, setNewRoutineAssignee] = useState<string | undefined>();
@@ -25,19 +44,22 @@ export function RoutinesTab({ members, routines, onRoutinesChange }: RoutinesTab
   // Only show children in the member select for routines
   const childMembers = members.filter((m) => m.isChild);
 
-  const addRoutine = () => {
-    if (newRoutineTitle.trim()) {
+  const addRoutine = (title?: string) => {
+    const routineTitle = title || newRoutineTitle.trim();
+    if (routineTitle) {
       const newRoutine: Routine = {
         id: crypto.randomUUID(),
-        title: newRoutineTitle.trim(),
+        title: routineTitle,
         completed: false,
         createdAt: new Date(),
         assignedTo: newRoutineAssignee,
         routineTime: newRoutineTime,
       };
       onRoutinesChange([newRoutine, ...routines]);
-      setNewRoutineTitle("");
-      setNewRoutineAssignee(undefined);
+      if (!title) {
+        setNewRoutineTitle("");
+        setNewRoutineAssignee(undefined);
+      }
     }
   };
 
@@ -78,16 +100,45 @@ export function RoutinesTab({ members, routines, onRoutinesChange }: RoutinesTab
     return members.find((m) => m.id === id);
   };
 
-  const renderRoutineList = (items: Routine[], emptyMessage: string) => {
+  const getTemplatesForTime = (time: RoutineTime) => ROUTINE_TEMPLATES[time];
+
+  const renderRoutineList = (items: Routine[], emptyMessage: string, time: RoutineTime) => {
     const completedCount = items.filter((r) => r.completed).length;
     const pendingCount = items.length - completedCount;
+    const templates = getTemplatesForTime(time);
 
     return (
       <div className="space-y-4">
+        {/* Quick add templates */}
+        <div className="flex flex-wrap gap-2">
+          {templates.map((template) => (
+            <Button
+              key={template}
+              variant="outline"
+              size="sm"
+              className="text-xs"
+              onClick={() => {
+                const newRoutine: Routine = {
+                  id: crypto.randomUUID(),
+                  title: template,
+                  completed: false,
+                  createdAt: new Date(),
+                  assignedTo: newRoutineAssignee,
+                  routineTime: time,
+                };
+                onRoutinesChange([newRoutine, ...routines]);
+              }}
+            >
+              <Plus className="h-3 w-3 mr-1" />
+              {template}
+            </Button>
+          ))}
+        </div>
+
         {items.length > 0 && (
           <div className="flex items-center justify-between text-sm text-muted-foreground border-b pb-3">
             <span>
-              {pendingCount} pending, {completedCount} completed
+              {pendingCount} ausstehend, {completedCount} erledigt
             </span>
             {completedCount > 0 && (
               <Button
@@ -96,7 +147,7 @@ export function RoutinesTab({ members, routines, onRoutinesChange }: RoutinesTab
                 onClick={clearCompleted}
                 className="text-muted-foreground hover:text-destructive"
               >
-                Clear completed
+                Erledigte löschen
               </Button>
             )}
           </div>
@@ -142,7 +193,7 @@ export function RoutinesTab({ members, routines, onRoutinesChange }: RoutinesTab
                       members={childMembers}
                       value={routine.assignedTo}
                       onValueChange={(v) => updateRoutineAssignee(routine.id, v)}
-                      placeholder="Assign child..."
+                      placeholder="Kind zuweisen..."
                     />
                   )}
                   <Button
@@ -176,21 +227,21 @@ export function RoutinesTab({ members, routines, onRoutinesChange }: RoutinesTab
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg font-semibold">
             <Sun className="h-5 w-5 text-primary" />
-            Children's Routines
+            Kinder-Routinen
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           {childMembers.length === 0 ? (
             <div className="text-center py-8 bg-muted/50 rounded-lg">
               <p className="text-muted-foreground">
-                No children added yet. Go to Family tab and mark family members as children to create routines for them.
+                Noch keine Kinder hinzugefügt. Gehe zum Familie-Tab und markiere Familienmitglieder als Kinder, um Routinen für sie zu erstellen.
               </p>
             </div>
           ) : (
             <>
               <div className="flex flex-wrap gap-2">
                 <Input
-                  placeholder="Add a new routine..."
+                  placeholder="Neue Routine hinzufügen..."
                   value={newRoutineTitle}
                   onChange={(e) => setNewRoutineTitle(e.target.value)}
                   onKeyDown={(e) => e.key === "Enter" && addRoutine()}
@@ -200,23 +251,23 @@ export function RoutinesTab({ members, routines, onRoutinesChange }: RoutinesTab
                   members={childMembers}
                   value={newRoutineAssignee}
                   onValueChange={setNewRoutineAssignee}
-                  placeholder="Assign child..."
+                  placeholder="Kind zuweisen..."
                 />
                 <Tabs value={newRoutineTime} onValueChange={(v) => setNewRoutineTime(v as RoutineTime)} className="w-auto">
                   <TabsList className="h-10">
                     <TabsTrigger value="morning" className="gap-1 px-3">
                       <Sun className="h-4 w-4" />
-                      <span className="hidden sm:inline">Morning</span>
+                      <span className="hidden sm:inline">Morgens</span>
                     </TabsTrigger>
                     <TabsTrigger value="evening" className="gap-1 px-3">
                       <Moon className="h-4 w-4" />
-                      <span className="hidden sm:inline">Evening</span>
+                      <span className="hidden sm:inline">Abends</span>
                     </TabsTrigger>
                   </TabsList>
                 </Tabs>
-                <Button onClick={addRoutine} className="gap-1">
+                <Button onClick={() => addRoutine()} className="gap-1">
                   <Plus className="h-4 w-4" />
-                  Add
+                  Hinzufügen
                 </Button>
               </div>
 
@@ -224,18 +275,18 @@ export function RoutinesTab({ members, routines, onRoutinesChange }: RoutinesTab
                 <TabsList className="w-full grid grid-cols-2">
                   <TabsTrigger value="morning" className="gap-2">
                     <Sun className="h-4 w-4" />
-                    Morning ({morningRoutines.length})
+                    Morgens ({morningRoutines.length})
                   </TabsTrigger>
                   <TabsTrigger value="evening" className="gap-2">
                     <Moon className="h-4 w-4" />
-                    Evening ({eveningRoutines.length})
+                    Abends ({eveningRoutines.length})
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="morning" className="mt-4">
-                  {renderRoutineList(morningRoutines, "No morning routines yet. Add one above!")}
+                  {renderRoutineList(morningRoutines, "Noch keine Morgenroutinen. Füge oben eine hinzu!", "morning")}
                 </TabsContent>
                 <TabsContent value="evening" className="mt-4">
-                  {renderRoutineList(eveningRoutines, "No evening routines yet. Add one above!")}
+                  {renderRoutineList(eveningRoutines, "Noch keine Abendroutinen. Füge oben eine hinzu!", "evening")}
                 </TabsContent>
               </Tabs>
             </>

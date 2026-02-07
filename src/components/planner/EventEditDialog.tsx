@@ -30,11 +30,11 @@ interface EventEditDialogProps {
 }
 
 const recurrenceLabels: Record<RecurrenceType, string> = {
-  none: "Does not repeat",
-  daily: "Daily",
-  weekly: "Weekly",
-  monthly: "Monthly",
-  yearly: "Yearly",
+  none: "Keine Wiederholung",
+  daily: "Täglich",
+  weekly: "Wöchentlich",
+  monthly: "Monatlich",
+  yearly: "Jährlich",
 };
 
 export function EventEditDialog({
@@ -81,31 +81,31 @@ export function EventEditDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edit Event</DialogTitle>
+          <DialogTitle>Termin bearbeiten</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="title">Event Title</Label>
+            <Label htmlFor="title">Termin-Titel</Label>
             <Input
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter event title..."
+              placeholder="Termin-Titel eingeben..."
             />
           </div>
 
           <div className="space-y-2">
-            <Label>Assigned Members</Label>
+            <Label>Zugewiesene Mitglieder</Label>
             <MultiMemberSelect
               members={members}
               value={assignees}
               onValueChange={setAssignees}
-              placeholder="Assign members..."
+              placeholder="Mitglieder zuweisen..."
             />
           </div>
 
           <div className="space-y-2">
-            <Label>Recurrence</Label>
+            <Label>Wiederholung</Label>
             <Select
               value={recurrence}
               onValueChange={(v) => setRecurrence(v as RecurrenceType)}
@@ -131,7 +131,7 @@ export function EventEditDialog({
                 checked={isAllDay}
                 onCheckedChange={setIsAllDay}
               />
-              <Label htmlFor="all-day-edit">All day</Label>
+              <Label htmlFor="all-day-edit">Ganztägig</Label>
             </div>
             {!isAllDay && (
               <div className="flex items-center gap-2">
@@ -149,7 +149,7 @@ export function EventEditDialog({
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
                   className="w-[120px]"
-                  placeholder="End"
+                  placeholder="Ende"
                 />
               </div>
             )}
@@ -157,10 +157,10 @@ export function EventEditDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            Abbrechen
           </Button>
           <Button onClick={handleSave} disabled={!title.trim()}>
-            Save Changes
+            Speichern
           </Button>
         </DialogFooter>
       </DialogContent>

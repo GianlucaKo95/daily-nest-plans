@@ -6,6 +6,7 @@ import { MealPlan, MealType, FamilyMember, MealIngredient, ShoppingItem } from "
 import { MemberAvatar } from "./MemberSelect";
 import { MealEditDialog } from "./MealEditDialog";
 import { format, addDays, startOfWeek, isSameDay } from "date-fns";
+import { de } from "date-fns/locale";
 import { toast } from "sonner";
 
 const mealTypeStyles: Record<MealType, { bg: string; border: string; text: string }> = {
@@ -23,9 +24,9 @@ interface MealsTabProps {
 }
 
 const mealTypes: { value: MealType; label: string; emoji: string }[] = [
-  { value: "breakfast", label: "Breakfast", emoji: "🍳" },
-  { value: "lunch", label: "Lunch", emoji: "🥗" },
-  { value: "dinner", label: "Dinner", emoji: "🍽️" },
+  { value: "breakfast", label: "Frühstück", emoji: "🍳" },
+  { value: "lunch", label: "Mittagessen", emoji: "🥗" },
+  { value: "dinner", label: "Abendessen", emoji: "🍽️" },
   { value: "snack", label: "Snack", emoji: "🍎" },
 ];
 
@@ -88,7 +89,7 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: 
     }));
     
     onAddShoppingItems(shoppingItems);
-    toast.success(`Added ${ingredients.length} ingredient${ingredients.length > 1 ? 's' : ''} to shopping list`);
+    toast.success(`${ingredients.length} Zutat${ingredients.length > 1 ? 'en' : ''} zur Einkaufsliste hinzugefügt`);
   };
 
   const handleDragStart = (e: React.DragEvent, meal: MealPlan) => {
@@ -127,10 +128,10 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: 
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-xl font-semibold">
             <UtensilsCrossed className="h-6 w-6 text-primary" />
-            Weekly Meal Planner
+            Wöchentlicher Mahlzeitenplaner
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Click on an empty slot to add a meal, or drag meals to move them
+            Klicke auf ein leeres Feld, um eine Mahlzeit hinzuzufügen, oder ziehe Mahlzeiten, um sie zu verschieben
           </p>
         </CardHeader>
       </Card>
@@ -141,7 +142,7 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: 
           <ChevronLeft className="h-4 w-4" />
         </Button>
         <h2 className="text-lg font-semibold">
-          {format(weekStart, "MMM d")} - {format(addDays(weekStart, 6), "MMM d, yyyy")}
+          {format(weekStart, "d. MMM", { locale: de })} - {format(addDays(weekStart, 6), "d. MMM yyyy", { locale: de })}
         </h2>
         <Button variant="outline" size="icon" onClick={() => navigateWeek(1)}>
           <ChevronRight className="h-4 w-4" />
@@ -157,7 +158,7 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: 
           >
             <CardHeader className="pb-2 pt-4 px-3">
               <CardTitle className="text-sm font-semibold text-center">
-                <div>{format(day, "EEE")}</div>
+                <div>{format(day, "EEE", { locale: de })}</div>
                 <div className="text-lg">{format(day, "d")}</div>
               </CardTitle>
             </CardHeader>
@@ -180,7 +181,7 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: 
                         className="text-xs text-muted-foreground/50 italic px-1 py-2 rounded border-2 border-dashed border-transparent hover:border-primary/30 hover:bg-muted/50 cursor-pointer transition-colors text-center"
                         onClick={() => handleEmptySlotClick(day, type.value)}
                       >
-                        + Add meal
+                        + Mahlzeit hinzufügen
                       </div>
                     ) : (
                       <>
