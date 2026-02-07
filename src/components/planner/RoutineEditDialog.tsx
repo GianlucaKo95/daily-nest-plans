@@ -57,40 +57,40 @@ export function RoutineEditDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edit Routine</DialogTitle>
+          <DialogTitle>Routine bearbeiten</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="title">Routine Title</Label>
+            <Label htmlFor="title">Routinen-Titel</Label>
             <Input
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Enter routine title..."
+              placeholder="Routinen-Titel eingeben..."
             />
           </div>
 
           <div className="space-y-2">
-            <Label>Assigned To (Child)</Label>
+            <Label>Zugewiesen an (Kind)</Label>
             <MemberSelect
               members={members}
               value={assignee}
               onValueChange={setAssignee}
-              placeholder="Assign to child..."
+              placeholder="Kind zuweisen..."
             />
           </div>
 
           <div className="space-y-2">
-            <Label>Time of Day</Label>
+            <Label>Tageszeit</Label>
             <Tabs value={routineTime} onValueChange={(v) => setRoutineTime(v as RoutineTime)} className="w-full">
               <TabsList className="w-full grid grid-cols-2">
                 <TabsTrigger value="morning" className="gap-2">
                   <Sun className="h-4 w-4" />
-                  Morning
+                  Morgens
                 </TabsTrigger>
                 <TabsTrigger value="evening" className="gap-2">
                   <Moon className="h-4 w-4" />
-                  Evening
+                  Abends
                 </TabsTrigger>
               </TabsList>
             </Tabs>
@@ -98,10 +98,10 @@ export function RoutineEditDialog({
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
+            Abbrechen
           </Button>
           <Button onClick={handleSave} disabled={!title.trim()}>
-            Save Changes
+            Speichern
           </Button>
         </DialogFooter>
       </DialogContent>

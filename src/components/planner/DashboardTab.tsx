@@ -4,6 +4,7 @@ import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed } from "lucide-r
 import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, isBefore, isSameDay } from "date-fns";
+import { de } from "date-fns/locale";
 import { HourlyDayView } from "./HourlyDayView";
 import { EventEditDialog } from "./EventEditDialog";
 import { MealType } from "@/types/planner";
@@ -76,9 +77,9 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
   const getMemberById = (id: string) => members.find((m) => m.id === id);
 
   const mealTypeInfo: Record<string, { label: string; emoji: string }> = {
-    breakfast: { label: "Breakfast", emoji: "🍳" },
-    lunch: { label: "Lunch", emoji: "🥗" },
-    dinner: { label: "Dinner", emoji: "🍽️" },
+    breakfast: { label: "Frühstück", emoji: "🍳" },
+    lunch: { label: "Mittagessen", emoji: "🥗" },
+    dinner: { label: "Abendessen", emoji: "🍽️" },
     snack: { label: "Snack", emoji: "🍎" },
   };
 
@@ -91,7 +92,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
   };
 
   const handleQuickCreate = (memberId: string, time: string) => {
-    const title = prompt("Event title:");
+    const title = prompt("Termin-Titel:");
     if (title?.trim()) {
       const endTime = `${(parseInt(time.split(":")[0]) + 1).toString().padStart(2, "0")}:${time.split(":")[1]}`;
       const newEvent: CalendarEvent = {
@@ -115,7 +116,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-xl font-semibold">
             <CalendarDays className="h-6 w-6 text-primary" />
-            Today – {format(today, "EEEE, MMMM d, yyyy")}
+            Heute – {format(today, "EEEE, d. MMMM yyyy", { locale: de })}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -141,7 +142,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
               </div>
               <div>
                 <p className="text-2xl font-bold">{morningRoutines.length}</p>
-                <p className="text-sm text-muted-foreground">Morning Routines</p>
+                <p className="text-sm text-muted-foreground">Morgenroutinen</p>
               </div>
             </div>
           </CardContent>
@@ -155,7 +156,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
               </div>
               <div>
                 <p className="text-2xl font-bold">{eveningRoutines.length}</p>
-                <p className="text-sm text-muted-foreground">Evening Routines</p>
+                <p className="text-sm text-muted-foreground">Abendroutinen</p>
               </div>
             </div>
           </CardContent>
@@ -168,12 +169,12 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
               <UtensilsCrossed className="h-5 w-5 text-primary" />
-              Today's Meals
+              Heutige Mahlzeiten
             </CardTitle>
           </CardHeader>
           <CardContent>
             {todayMeals.length === 0 ? (
-              <p className="text-center text-muted-foreground py-4">No meals planned for today</p>
+              <p className="text-center text-muted-foreground py-4">Keine Mahlzeiten für heute geplant</p>
             ) : (
               <ul className="space-y-3">
                 {todayMeals.map((meal, index) => {
@@ -205,12 +206,12 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
               <ShoppingCart className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
-              Shopping Items
+              Einkaufsliste
             </CardTitle>
           </CardHeader>
           <CardContent>
             {uncheckedItems.length === 0 ? (
-              <p className="text-center text-muted-foreground py-4">No items on shopping list</p>
+              <p className="text-center text-muted-foreground py-4">Keine Artikel auf der Einkaufsliste</p>
             ) : (
               <ul className="space-y-3">
                 {uncheckedItems.slice(0, 5).map((item, index) => {
@@ -233,7 +234,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
                 })}
                 {uncheckedItems.length > 5 && (
                   <p className="text-sm text-muted-foreground text-center">
-                    +{uncheckedItems.length - 5} more items
+                    +{uncheckedItems.length - 5} weitere Artikel
                   </p>
                 )}
               </ul>

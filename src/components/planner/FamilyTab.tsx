@@ -83,7 +83,7 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
         {title} ({memberList.length})
       </h3>
       {memberList.length === 0 ? (
-        <p className="text-sm text-muted-foreground/60 pl-6">None added yet</p>
+        <p className="text-sm text-muted-foreground/60 pl-6">Noch keine hinzugefügt</p>
       ) : (
         <ul className="space-y-3">
           {memberList.map((member, index) => (
@@ -102,7 +102,7 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
               
               <div className="flex items-center gap-2">
                 <Label htmlFor={`child-${member.id}`} className="text-xs text-muted-foreground">
-                  Child
+                  Kind
                 </Label>
                 <Switch
                   id={`child-${member.id}`}
@@ -121,7 +121,7 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
                       member.color === color && "ring-2 ring-offset-2 ring-foreground"
                     )}
                     style={{ backgroundColor: color }}
-                    title="Change color"
+                    title="Farbe ändern"
                   />
                 ))}
               </div>
@@ -147,13 +147,13 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg font-semibold">
             <Users className="h-5 w-5 text-primary" />
-            Family Members
+            Familienmitglieder
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2 items-center">
             <Input
-              placeholder="Add a family member..."
+              placeholder="Familienmitglied hinzufügen..."
               value={newMemberName}
               onChange={(e) => setNewMemberName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addMember()}
@@ -161,7 +161,7 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
             />
             <div className="flex items-center gap-2 px-3 py-2 bg-muted rounded-lg">
               <Label htmlFor="new-member-child" className="text-sm text-muted-foreground whitespace-nowrap">
-                Is Child
+                Ist Kind
               </Label>
               <Switch
                 id="new-member-child"
@@ -171,7 +171,7 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
             </div>
             <Button onClick={addMember} className="gap-1">
               <Plus className="h-4 w-4" />
-              Add
+              Hinzufügen
             </Button>
           </div>
 
@@ -179,13 +179,13 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
             <div className="text-center py-12">
               <User className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
               <p className="text-muted-foreground">
-                No family members yet. Add someone above!
+                Noch keine Familienmitglieder. Füge jemanden oben hinzu!
               </p>
             </div>
           ) : (
             <div className="space-y-6">
-              {renderMemberList(adults, "Adults", <User className="h-4 w-4" />)}
-              {renderMemberList(children, "Children", <Baby className="h-4 w-4" />)}
+              {renderMemberList(adults, "Erwachsene", <User className="h-4 w-4" />)}
+              {renderMemberList(children, "Kinder", <Baby className="h-4 w-4" />)}
             </div>
           )}
         </CardContent>

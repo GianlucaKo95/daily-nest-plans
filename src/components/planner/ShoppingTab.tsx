@@ -74,13 +74,13 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg font-semibold">
             <ShoppingCart className="h-5 w-5 text-primary" />
-            Shopping List
+            Einkaufsliste
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
             <Input
-              placeholder="Add an item..."
+              placeholder="Artikel hinzufügen..."
               value={newItemName}
               onChange={(e) => setNewItemName(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addItem()}
@@ -93,14 +93,14 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
             />
             <Button onClick={addItem} className="gap-1">
               <Plus className="h-4 w-4" />
-              Add
+              Hinzufügen
             </Button>
           </div>
 
           {items.length > 0 && (
             <div className="flex items-center justify-between text-sm text-muted-foreground border-b pb-3">
               <span>
-                {items.length - checkedCount} to buy, {checkedCount} in cart
+                {items.length - checkedCount} zu kaufen, {checkedCount} im Warenkorb
               </span>
               <div className="flex gap-2">
                 {checkedCount > 0 && (
@@ -110,7 +110,7 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
                     onClick={clearChecked}
                     className="text-muted-foreground"
                   >
-                    Clear checked
+                    Erledigte löschen
                   </Button>
                 )}
                 <Button
@@ -119,7 +119,7 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
                   onClick={clearAll}
                   className="text-muted-foreground hover:text-destructive"
                 >
-                  Clear all
+                  Alles löschen
                 </Button>
               </div>
             </div>
@@ -129,7 +129,7 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
             <div className="text-center py-12">
               <Package className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
               <p className="text-muted-foreground">
-                Your shopping list is empty
+                Deine Einkaufsliste ist leer
               </p>
             </div>
           ) : (
@@ -184,7 +184,7 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
                 <div className="space-y-2">
                   <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                     <ShoppingCart className="h-4 w-4" />
-                    In Cart
+                    Im Warenkorb
                   </p>
                   <ul className="space-y-2">
                     {checkedItems.map((item, index) => {

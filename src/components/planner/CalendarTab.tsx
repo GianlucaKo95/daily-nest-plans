@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
 import { format, isSameDay, addDays, addWeeks, addMonths, addYears, isBefore, isAfter, startOfDay, startOfWeek, endOfWeek } from "date-fns";
+import { de } from "date-fns/locale";
 import { MultiMemberSelect } from "./MultiMemberSelect";
 import {
   Select,
@@ -29,11 +30,11 @@ interface CalendarTabProps {
 }
 
 const recurrenceLabels: Record<RecurrenceType, string> = {
-  none: "Does not repeat",
-  daily: "Daily",
-  weekly: "Weekly",
-  monthly: "Monthly",
-  yearly: "Yearly",
+  none: "Keine Wiederholung",
+  daily: "Täglich",
+  weekly: "Wöchentlich",
+  monthly: "Monatlich",
+  yearly: "Jährlich",
 };
 
 export type CalendarViewMode = "day" | "week" | "month";
@@ -122,7 +123,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   };
 
   const handleQuickCreate = (memberId: string, time: string) => {
-    const title = prompt("Event title:");
+    const title = prompt("Termin-Titel:");
     if (title?.trim()) {
       addEvent(title.trim(), [memberId], time);
     }
@@ -179,16 +180,16 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   };
 
   const getViewTitle = () => {
-    if (!date) return "Select a date";
+    if (!date) return "Datum auswählen";
     switch (viewMode) {
       case "day":
-        return format(date, "EEEE, MMMM d, yyyy");
+        return format(date, "EEEE, d. MMMM yyyy", { locale: de });
       case "week":
-        const weekStart = startOfWeek(date, { weekStartsOn: 0 });
+        const weekStart = startOfWeek(date, { weekStartsOn: 1 });
         const weekEnd = addDays(weekStart, 6);
-        return `${format(weekStart, "MMM d")} – ${format(weekEnd, "MMM d, yyyy")}`;
+        return `${format(weekStart, "d. MMM", { locale: de })} – ${format(weekEnd, "d. MMM yyyy", { locale: de })}`;
       case "month":
-        return format(date, "MMMM yyyy");
+        return format(date, "MMMM yyyy", { locale: de });
     }
   };
 
@@ -200,7 +201,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-xl font-semibold">
               <CalendarDays className="h-6 w-6 text-primary" />
-              Family Calendar
+              Familienkalender
             </CardTitle>
           </CardHeader>
           <CardContent className="flex justify-center">
@@ -213,6 +214,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                   setViewMode("day");
                 }
               }}
+              locale={de}
               className="rounded-lg border-0 pointer-events-auto scale-110 origin-top"
               modifiers={{
                 hasEvent: (day) => hasEventsOnDate(day),
@@ -238,9 +240,9 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
             <div className="flex flex-wrap items-center gap-2">
               <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as CalendarViewMode)}>
                 <TabsList className="h-8">
-                  <TabsTrigger value="day" className="text-xs px-3">Day</TabsTrigger>
-                  <TabsTrigger value="week" className="text-xs px-3">Week</TabsTrigger>
-                  <TabsTrigger value="month" className="text-xs px-3">Month</TabsTrigger>
+                  <TabsTrigger value="day" className="text-xs px-3">Tag</TabsTrigger>
+                  <TabsTrigger value="week" className="text-xs px-3">Woche</TabsTrigger>
+                  <TabsTrigger value="month" className="text-xs px-3">Monat</TabsTrigger>
                 </TabsList>
               </Tabs>
               <CalendarExportImport
@@ -261,7 +263,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                   className="gap-1"
                 >
                   <Plus className="h-4 w-4" />
-                  Add Event
+                  Termin hinzufügen
                 </Button>
               )}
             </div>
@@ -271,7 +273,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
           {showAddEvent && (
             <div className="space-y-3 animate-fade-in p-4 bg-muted rounded-lg">
               <Input
-                placeholder="Event title..."
+                placeholder="Termin-Titel..."
                 value={newEventTitle}
                 onChange={(e) => setNewEventTitle(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && addEvent()}
@@ -282,13 +284,13 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                   members={members}
                   value={newEventAssignees}
                   onValueChange={setNewEventAssignees}
-                  placeholder="Assign members..."
+                  placeholder="Mitglieder zuweisen..."
                 />
                 <Select
                   value={newEventRecurrence}
                   onValueChange={(v) => setNewEventRecurrence(v as RecurrenceType)}
                 >
-                  <SelectTrigger className="w-[160px]">
+                  <SelectTrigger className="w-[180px]">
                     <Repeat className="h-4 w-4 mr-2 text-muted-foreground" />
                     <SelectValue />
                   </SelectTrigger>
@@ -308,7 +310,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                     checked={newEventIsAllDay}
                     onCheckedChange={setNewEventIsAllDay}
                   />
-                  <Label htmlFor="all-day">All day</Label>
+                  <Label htmlFor="all-day">Ganztägig</Label>
                 </div>
                 {!newEventIsAllDay && (
                   <div className="flex items-center gap-2">
@@ -326,7 +328,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                       value={newEventEndTime}
                       onChange={(e) => setNewEventEndTime(e.target.value)}
                       className="w-[120px]"
-                      placeholder="End"
+                      placeholder="Ende"
                     />
                   </div>
                 )}
@@ -334,7 +336,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
               <div className="flex gap-2 justify-end">
                 <Button onClick={() => addEvent()} size="sm">
                   <Plus className="h-4 w-4 mr-1" />
-                  Add
+                  Hinzufügen
                 </Button>
                 <Button
                   variant="outline"
@@ -349,7 +351,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                     setNewEventEndTime(getEndTimeFromStart(currentTime));
                   }}
                 >
-                  Cancel
+                  Abbrechen
                 </Button>
               </div>
             </div>
@@ -384,8 +386,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
             <div className="space-y-2">
               <p className="text-sm text-muted-foreground">
                 {eventsForSelectedDate.length === 0 
-                  ? "No events for this date. Select a date from the calendar above." 
-                  : `${eventsForSelectedDate.length} event${eventsForSelectedDate.length !== 1 ? "s" : ""} on this day:`}
+                  ? "Keine Termine für dieses Datum. Wähle ein Datum aus dem Kalender oben." 
+                  : `${eventsForSelectedDate.length} Termin${eventsForSelectedDate.length !== 1 ? "e" : ""} an diesem Tag:`}
               </p>
               <HourlyDayView
                 members={members}

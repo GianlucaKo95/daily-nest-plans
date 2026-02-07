@@ -20,12 +20,12 @@ export function MultiMemberSelect({
   members,
   value,
   onValueChange,
-  placeholder = "Assign members...",
+  placeholder = "Mitglieder zuweisen...",
 }: MultiMemberSelectProps) {
   if (members.length === 0) {
     return (
       <div className="text-sm text-muted-foreground px-3 py-2 border rounded-md bg-muted/50">
-        Add family members first
+        Füge zuerst Familienmitglieder hinzu
       </div>
     );
   }
@@ -59,7 +59,7 @@ export function MultiMemberSelect({
               <span className="text-sm ml-1 truncate max-w-[80px]">
                 {selectedMembers.length === 1
                   ? selectedMembers[0].name
-                  : `${selectedMembers.length} members`}
+                  : `${selectedMembers.length} Mitglieder`}
               </span>
             </div>
           ) : (
@@ -93,7 +93,7 @@ export function MultiMemberSelect({
             className="w-full mt-2 text-muted-foreground"
             onClick={() => onValueChange([])}
           >
-            Clear all
+            Alle löschen
           </Button>
         )}
       </PopoverContent>
