@@ -179,10 +179,28 @@ export function WeeklyView({
 
                 {/* Events */}
                 {timedEvents.map((event) => {
-                  const startHour = parseTime(event.time!);
-                  const endHour = event.endTime
-                    ? parseTime(event.endTime)
-                    : startHour + 1;
+                  const eventStartDay = new Date(event.date).toDateString();
+                  const eventEndDay = event.endDate ? new Date(event.endDate).toDateString() : eventStartDay;
+                  const currentDay = day.toDateString();
+                  
+                  let startHour: number;
+                  let endHour: number;
+                  
+                  if (eventStartDay === currentDay && eventEndDay === currentDay) {
+                    startHour = parseTime(event.time!);
+                    endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
+                    if (endHour <= startHour && !event.endDate) endHour = 24;
+                  } else if (eventStartDay === currentDay) {
+                    startHour = parseTime(event.time!);
+                    endHour = 24;
+                  } else if (eventEndDay === currentDay) {
+                    startHour = 0;
+                    endHour = event.endTime ? parseTime(event.endTime) : 24;
+                  } else {
+                    startHour = 0;
+                    endHour = 24;
+                  }
+                  
                   const duration = Math.max(endHour - startHour, 0.5);
 
                   return (

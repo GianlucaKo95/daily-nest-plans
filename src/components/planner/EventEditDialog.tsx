@@ -19,7 +19,12 @@ import {
 } from "@/components/ui/select";
 import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
 import { MultiMemberSelect } from "./MultiMemberSelect";
-import { Repeat, Clock } from "lucide-react";
+import { Repeat, CalendarDays } from "lucide-react";
+import { format } from "date-fns";
+import { de } from "date-fns/locale";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 
 interface EventEditDialogProps {
   event: CalendarEvent | null;
@@ -50,6 +55,8 @@ export function EventEditDialog({
   const [isAllDay, setIsAllDay] = useState(true);
   const [time, setTime] = useState("");
   const [endTime, setEndTime] = useState("");
+  const [startDate, setStartDate] = useState<Date>(new Date());
+  const [endDate, setEndDate] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
     if (event) {
@@ -59,6 +66,8 @@ export function EventEditDialog({
       setIsAllDay(event.isAllDay);
       setTime(event.time || "");
       setEndTime(event.endTime || "");
+      setStartDate(new Date(event.date));
+      setEndDate(event.endDate ? new Date(event.endDate) : undefined);
     }
   }, [event]);
 
@@ -67,6 +76,8 @@ export function EventEditDialog({
       onSave({
         ...event,
         title: title.trim(),
+        date: startDate,
+        endDate: endDate,
         assignedTo: assignees,
         recurrence,
         isAllDay,
@@ -133,26 +144,64 @@ export function EventEditDialog({
               />
               <Label htmlFor="all-day-edit">Ganztägig</Label>
             </div>
-            {!isAllDay && (
-              <div className="flex items-center gap-2">
-                <Clock className="h-4 w-4 text-muted-foreground" />
+
+            {/* Start date */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <Label className="w-16 shrink-0">Start:</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal")}>
+                    <CalendarDays className="mr-2 h-4 w-4" />
+                    {format(startDate, "dd.MM.yyyy", { locale: de })}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={startDate}
+                    onSelect={(d) => d && setStartDate(d)}
+                    locale={de}
+                  />
+                </PopoverContent>
+              </Popover>
+              {!isAllDay && (
                 <Input
                   type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
-                  className="w-[120px]"
-                  placeholder="Start"
+                  className="w-[110px]"
                 />
-                <span className="text-muted-foreground">–</span>
+              )}
+            </div>
+
+            {/* End date */}
+            <div className="flex items-center gap-2 flex-wrap">
+              <Label className="w-16 shrink-0">Ende:</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal")}>
+                    <CalendarDays className="mr-2 h-4 w-4" />
+                    {endDate ? format(endDate, "dd.MM.yyyy", { locale: de }) : format(startDate, "dd.MM.yyyy", { locale: de })}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0" align="start">
+                  <Calendar
+                    mode="single"
+                    selected={endDate || startDate}
+                    onSelect={(d) => d && setEndDate(d)}
+                    locale={de}
+                  />
+                </PopoverContent>
+              </Popover>
+              {!isAllDay && (
                 <Input
                   type="time"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="w-[120px]"
-                  placeholder="Ende"
+                  className="w-[110px]"
                 />
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
         <DialogFooter>

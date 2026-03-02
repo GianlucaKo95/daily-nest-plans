@@ -10,6 +10,8 @@ import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
 import { format, isSameDay, addDays, addWeeks, addMonths, addYears, subDays, subWeeks, subMonths, isBefore, isAfter, startOfDay, startOfWeek, endOfWeek } from "date-fns";
 import { de } from "date-fns/locale";
 import { MultiMemberSelect } from "./MultiMemberSelect";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -63,6 +65,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   const [newEventIsAllDay, setNewEventIsAllDay] = useState(false);
   const [newEventTime, setNewEventTime] = useState(getCurrentTimeRounded);
   const [newEventEndTime, setNewEventEndTime] = useState(() => getEndTimeFromStart(getCurrentTimeRounded()));
+  const [newEventEndDate, setNewEventEndDate] = useState<Date | undefined>(undefined);
   const [showAddEvent, setShowAddEvent] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
@@ -98,6 +101,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
         id: crypto.randomUUID(),
         title: eventTitle,
         date: date,
+        endDate: newEventEndDate || undefined,
         assignedTo: eventAssignees,
         recurrence: title ? "none" : newEventRecurrence,
         isAllDay: title ? false : newEventIsAllDay,
@@ -111,6 +115,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
         setNewEventAssignees([]);
         setNewEventRecurrence("none");
         setNewEventIsAllDay(false);
+        setNewEventEndDate(undefined);
         const currentTime = getCurrentTimeRounded();
         setNewEventTime(currentTime);
         setNewEventEndTime(getEndTimeFromStart(currentTime));
@@ -137,21 +142,34 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
     onEventsChange(events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
   };
 
-  // Check if an event occurs on a specific date (including recurrences)
+  // Check if an event occurs on a specific date (including recurrences and multi-day spans)
   const eventOccursOnDate = (event: CalendarEvent, checkDate: Date): boolean => {
-    const eventDate = startOfDay(new Date(event.date));
+    const eventStartDate = startOfDay(new Date(event.date));
     const targetDate = startOfDay(checkDate);
     
-    if (isBefore(targetDate, eventDate)) return false;
-    if (isSameDay(eventDate, targetDate)) return true;
+    // Determine the effective end date
+    const eventEndDate = event.endDate 
+      ? startOfDay(new Date(event.endDate)) 
+      : (!event.isAllDay && event.time && event.endTime && event.endTime < event.time)
+        ? startOfDay(addDays(new Date(event.date), 1)) // overnight event
+        : eventStartDate;
+    
+    // Check if target falls within the date range (start to end inclusive)
+    const isInRange = (start: Date) => {
+      const end = addDays(start, Math.round((eventEndDate.getTime() - eventStartDate.getTime()) / (1000 * 60 * 60 * 24)));
+      return (isSameDay(targetDate, start) || isAfter(targetDate, start)) && 
+             (isSameDay(targetDate, end) || isBefore(targetDate, end));
+    };
+    
+    if (isInRange(eventStartDate)) return true;
     
     if (event.recurrence === "none") return false;
     
     // Check recurrence (limit to 2 years ahead for performance)
-    const maxDate = addYears(eventDate, 2);
+    const maxDate = addYears(eventStartDate, 2);
     if (isAfter(targetDate, maxDate)) return false;
     
-    let current = eventDate;
+    let current = eventStartDate;
     const addFn = {
       daily: (d: Date) => addDays(d, 1),
       weekly: (d: Date) => addWeeks(d, 1),
@@ -159,8 +177,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
       yearly: (d: Date) => addYears(d, 1),
     }[event.recurrence];
     
-    while (isBefore(current, targetDate) || isSameDay(current, targetDate)) {
-      if (isSameDay(current, targetDate)) return true;
+    while (isBefore(current, addDays(targetDate, 1))) {
+      if (isInRange(current)) return true;
       current = addFn(current);
       if (isAfter(current, maxDate)) break;
     }
@@ -333,26 +351,62 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                   />
                   <Label htmlFor="all-day">Ganztägig</Label>
                 </div>
-                {!newEventIsAllDay && (
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
+              </div>
+              <div className="flex flex-wrap gap-4 items-center">
+                <div className="flex items-center gap-2">
+                  <Label className="w-16 shrink-0">Start:</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal")}>
+                        <CalendarDays className="mr-2 h-4 w-4" />
+                        {date ? format(date, "dd.MM.yyyy", { locale: de }) : "Datum"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={date}
+                        onSelect={setDate}
+                        locale={de}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  {!newEventIsAllDay && (
                     <Input
                       type="time"
                       value={newEventTime}
                       onChange={(e) => setNewEventTime(e.target.value)}
-                      className="w-[120px]"
-                      placeholder="Start"
+                      className="w-[110px]"
                     />
-                    <span className="text-muted-foreground">–</span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Label className="w-16 shrink-0">Ende:</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal")}>
+                        <CalendarDays className="mr-2 h-4 w-4" />
+                        {newEventEndDate ? format(newEventEndDate, "dd.MM.yyyy", { locale: de }) : (date ? format(date, "dd.MM.yyyy", { locale: de }) : "Datum")}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={newEventEndDate || date}
+                        onSelect={(d) => d && setNewEventEndDate(d)}
+                        locale={de}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  {!newEventIsAllDay && (
                     <Input
                       type="time"
                       value={newEventEndTime}
                       onChange={(e) => setNewEventEndTime(e.target.value)}
-                      className="w-[120px]"
-                      placeholder="Ende"
+                      className="w-[110px]"
                     />
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
               <div className="flex gap-2 justify-end">
                 <Button onClick={() => addEvent()} size="sm">
@@ -367,6 +421,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                     setNewEventAssignees([]);
                     setNewEventRecurrence("none");
                     setNewEventIsAllDay(false);
+                    setNewEventEndDate(undefined);
                     const currentTime = getCurrentTimeRounded();
                     setNewEventTime(currentTime);
                     setNewEventEndTime(getEndTimeFromStart(currentTime));

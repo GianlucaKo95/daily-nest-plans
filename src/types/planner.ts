@@ -14,6 +14,7 @@ export interface CalendarEvent {
   id: string;
   title: string;
   date: Date;
+  endDate?: Date; // For multi-day events or overnight events
   assignedTo: string[]; // FamilyMember ids (multiple)
   recurrence: RecurrenceType;
   isAllDay: boolean;

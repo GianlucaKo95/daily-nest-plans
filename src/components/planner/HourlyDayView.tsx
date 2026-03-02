@@ -33,11 +33,38 @@ function formatTimeFromHour(hour: number): string {
   return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
 }
 
-function getEventPosition(event: CalendarEvent): { top: number; height: number } | null {
+function getEventPosition(event: CalendarEvent, selectedDate: Date): { top: number; height: number } | null {
   if (event.isAllDay || !event.time) return null;
   
-  const startHour = parseTime(event.time);
-  const endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
+  const eventStartDay = new Date(event.date).toDateString();
+  const eventEndDay = event.endDate ? new Date(event.endDate).toDateString() : eventStartDay;
+  const currentDay = selectedDate.toDateString();
+  
+  let startHour: number;
+  let endHour: number;
+  
+  if (eventStartDay === currentDay && eventEndDay === currentDay) {
+    // Single-day event
+    startHour = parseTime(event.time);
+    endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
+    // Handle overnight on same date (endTime < startTime, no endDate)
+    if (endHour <= startHour && !event.endDate) {
+      endHour = 24; // Show until end of day on start date
+    }
+  } else if (eventStartDay === currentDay) {
+    // First day of multi-day event
+    startHour = parseTime(event.time);
+    endHour = 24;
+  } else if (eventEndDay === currentDay) {
+    // Last day of multi-day event
+    startHour = 0;
+    endHour = event.endTime ? parseTime(event.endTime) : 24;
+  } else {
+    // Middle day of multi-day event
+    startHour = 0;
+    endHour = 24;
+  }
+  
   const duration = Math.max(endHour - startHour, 0.5);
   
   return {
@@ -181,7 +208,7 @@ export function HourlyDayView({
   const handleResizeStart = useCallback((e: React.MouseEvent, event: CalendarEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const position = getEventPosition(event);
+    const position = getEventPosition(event, selectedDate);
     if (!position) return;
     
     setResizingEvent(event);
@@ -368,7 +395,7 @@ export function HourlyDayView({
 
                   {/* Events */}
                   {memberEvents.map((event) => {
-                    const position = getEventPosition(event);
+                    const position = getEventPosition(event, selectedDate);
                     if (!position) return null;
 
                     return (
