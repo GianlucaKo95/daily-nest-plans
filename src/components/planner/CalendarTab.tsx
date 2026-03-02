@@ -3,11 +3,11 @@ import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, CalendarDays, Repeat, Clock } from "lucide-react";
+import { Plus, CalendarDays, Repeat, Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
-import { format, isSameDay, addDays, addWeeks, addMonths, addYears, isBefore, isAfter, startOfDay, startOfWeek, endOfWeek } from "date-fns";
+import { format, isSameDay, addDays, addWeeks, addMonths, addYears, subDays, subWeeks, subMonths, isBefore, isAfter, startOfDay, startOfWeek, endOfWeek } from "date-fns";
 import { de } from "date-fns/locale";
 import { MultiMemberSelect } from "./MultiMemberSelect";
 import {
@@ -179,6 +179,16 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
     return events.some((event) => eventOccursOnDate(event, checkDate));
   };
 
+  const navigateDate = (direction: "prev" | "next") => {
+    if (!date) return;
+    const fn = direction === "prev" 
+      ? { day: subDays, week: subWeeks, month: subMonths }
+      : { day: addDays, week: addWeeks, month: addMonths };
+    setDate(fn[viewMode](date, 1));
+  };
+
+  const goToToday = () => setDate(new Date());
+
   const getViewTitle = () => {
     if (!date) return "Datum auswählen";
     switch (viewMode) {
@@ -234,9 +244,20 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
       <Card className="card-hover">
         <CardHeader className="pb-3">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <CardTitle className="text-lg font-semibold">
-              {getViewTitle()}
-            </CardTitle>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => navigateDate("prev")}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={goToToday}>
+                Heute
+              </Button>
+              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => navigateDate("next")}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+              <CardTitle className="text-lg font-semibold ml-2">
+                {getViewTitle()}
+              </CardTitle>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as CalendarViewMode)}>
                 <TabsList className="h-8">
