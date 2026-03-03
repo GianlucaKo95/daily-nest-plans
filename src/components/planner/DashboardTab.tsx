@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed } from "lucide-react";
+import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, CheckCircle2 } from "lucide-react";
 import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
+import { Checkbox } from "@/components/ui/checkbox";
+import { cn } from "@/lib/utils";
 import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, isBefore, isSameDay } from "date-fns";
 import { de } from "date-fns/locale";
 import { HourlyDayView } from "./HourlyDayView";
@@ -23,9 +25,10 @@ interface DashboardTabProps {
   shoppingItems: ShoppingItem[];
   meals: MealPlan[];
   onEventsChange: (events: CalendarEvent[]) => void;
+  onRoutinesChange: (routines: Routine[]) => void;
 }
 
-export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange }: DashboardTabProps) {
+export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange }: DashboardTabProps) {
   const today = startOfDay(new Date());
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
@@ -68,9 +71,22 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
       return 0;
     });
 
-  const pendingRoutines = routines.filter((r) => !r.completed);
-  const morningRoutines = pendingRoutines.filter((r) => r.routineTime === "morning");
-  const eveningRoutines = pendingRoutines.filter((r) => r.routineTime === "evening");
+  const currentHour = new Date().getHours();
+  const isMorningTime = currentHour >= 7 && currentHour < 11;
+  const isEveningTime = currentHour >= 17 && currentHour < 21;
+
+  const morningRoutines = routines.filter((r) => r.routineTime === "morning");
+  const eveningRoutines = routines.filter((r) => r.routineTime === "evening");
+
+  const activeRoutines = isMorningTime ? morningRoutines : isEveningTime ? eveningRoutines : null;
+  const activeLabel = isMorningTime ? "Morgenroutine" : "Abendroutine";
+  const ActiveIcon = isMorningTime ? Sun : Moon;
+
+  const toggleRoutine = (id: string) => {
+    onRoutinesChange(
+      routines.map((r) => r.id === id ? { ...r, completed: !r.completed } : r)
+    );
+  };
   const uncheckedItems = shoppingItems.filter((i) => !i.checked);
   const todayMeals = meals.filter((m) => isSameDay(new Date(m.date), today));
 
@@ -132,37 +148,77 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
         </CardContent>
       </Card>
 
-      {/* Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* Active Routines Checklist */}
+      {activeRoutines && activeRoutines.length > 0 && (
         <Card className="card-hover">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-xl bg-pastel-peach flex items-center justify-center">
-                <Sun className="h-6 w-6 text-orange-600 dark:text-orange-400" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{morningRoutines.length}</p>
-                <p className="text-sm text-muted-foreground">Morgenroutinen</p>
-              </div>
-            </div>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+              <ActiveIcon className="h-5 w-5 text-primary" />
+              {activeLabel} ({activeRoutines.filter(r => r.completed).length}/{activeRoutines.length})
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="space-y-2">
+              {activeRoutines.map((routine, index) => {
+                const assignee = routine.assignedTo ? getMemberById(routine.assignedTo) : null;
+                return (
+                  <li
+                    key={routine.id}
+                    className={cn(
+                      "flex items-center gap-3 p-3 rounded-lg transition-all animate-slide-in cursor-pointer",
+                      routine.completed ? "bg-secondary/50" : "bg-muted"
+                    )}
+                    style={{ animationDelay: `${index * 30}ms` }}
+                    onClick={() => toggleRoutine(routine.id)}
+                  >
+                    <Checkbox
+                      checked={routine.completed}
+                      onCheckedChange={() => toggleRoutine(routine.id)}
+                      className={cn("h-5 w-5", routine.completed && "animate-check-bounce")}
+                    />
+                    {assignee && <MemberAvatar member={assignee} size="sm" />}
+                    <span className={cn("flex-1 font-medium transition-all", routine.completed && "list-item-done")}>
+                      {routine.title}
+                    </span>
+                    {routine.completed && <CheckCircle2 className="h-4 w-4 text-primary" />}
+                  </li>
+                );
+              })}
+            </ul>
           </CardContent>
         </Card>
+      )}
 
-        <Card className="card-hover">
-          <CardContent className="pt-6">
-            <div className="flex items-center gap-4">
-              <div className="h-12 w-12 rounded-xl bg-pastel-lavender flex items-center justify-center">
-                <Moon className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+      {!activeRoutines && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Card className="card-hover">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="h-12 w-12 rounded-xl bg-pastel-peach flex items-center justify-center">
+                  <Sun className="h-6 w-6 text-orange-600 dark:text-orange-400" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{morningRoutines.filter(r => !r.completed).length}</p>
+                  <p className="text-sm text-muted-foreground">Morgenroutinen (07:00–11:00)</p>
+                </div>
               </div>
-              <div>
-                <p className="text-2xl font-bold">{eveningRoutines.length}</p>
-                <p className="text-sm text-muted-foreground">Abendroutinen</p>
+            </CardContent>
+          </Card>
+          <Card className="card-hover">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="h-12 w-12 rounded-xl bg-pastel-lavender flex items-center justify-center">
+                  <Moon className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold">{eveningRoutines.filter(r => !r.completed).length}</p>
+                  <p className="text-sm text-muted-foreground">Abendroutinen (17:00–21:00)</p>
+                </div>
               </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
+            </CardContent>
+          </Card>
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Today's Meals */}
         <Card className="card-hover">
