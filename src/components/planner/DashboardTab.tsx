@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, CheckCircle2 } from "lucide-react";
+import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, Star } from "lucide-react";
 import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
-import { Checkbox } from "@/components/ui/checkbox";
 import { cn } from "@/lib/utils";
 import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, isBefore, isSameDay } from "date-fns";
 import { de } from "date-fns/locale";
@@ -82,6 +81,20 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
   const activeLabel = isMorningTime ? "Morgenroutine" : "Abendroutine";
   const ActiveIcon = isMorningTime ? Sun : Moon;
 
+  const childMembers = members.filter((m) => m.isChild);
+
+  // Group active routines by child
+  const routinesByChild = activeRoutines
+    ? childMembers
+        .map((child) => ({
+          child,
+          routines: activeRoutines.filter((r) => r.assignedTo === child.id),
+        }))
+        .filter((group) => group.routines.length > 0)
+    : [];
+
+  const unassignedRoutines = activeRoutines?.filter((r) => !r.assignedTo) || [];
+
   const toggleRoutine = (id: string) => {
     onRoutinesChange(
       routines.map((r) => r.id === id ? { ...r, completed: !r.completed } : r)
@@ -148,45 +161,102 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
         </CardContent>
       </Card>
 
-      {/* Active Routines Checklist */}
+      {/* Active Routines Checklist - separated per child */}
       {activeRoutines && activeRoutines.length > 0 && (
-        <Card className="card-hover">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-              <ActiveIcon className="h-5 w-5 text-primary" />
-              {activeLabel} ({activeRoutines.filter(r => r.completed).length}/{activeRoutines.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-2">
-              {activeRoutines.map((routine, index) => {
-                const assignee = routine.assignedTo ? getMemberById(routine.assignedTo) : null;
-                return (
-                  <li
-                    key={routine.id}
-                    className={cn(
-                      "flex items-center gap-3 p-3 rounded-lg transition-all animate-slide-in cursor-pointer",
-                      routine.completed ? "bg-secondary/50" : "bg-muted"
-                    )}
-                    style={{ animationDelay: `${index * 30}ms` }}
-                    onClick={() => toggleRoutine(routine.id)}
-                  >
-                    <Checkbox
-                      checked={routine.completed}
-                      onCheckedChange={() => toggleRoutine(routine.id)}
-                      className={cn("h-5 w-5", routine.completed && "animate-check-bounce")}
-                    />
-                    {assignee && <MemberAvatar member={assignee} size="sm" />}
-                    <span className={cn("flex-1 font-medium transition-all", routine.completed && "list-item-done")}>
-                      {routine.title}
-                    </span>
-                    {routine.completed && <CheckCircle2 className="h-4 w-4 text-primary" />}
-                  </li>
-                );
-              })}
-            </ul>
-          </CardContent>
-        </Card>
+        <div className="space-y-4">
+          <div className="flex items-center gap-2 text-lg font-semibold">
+            <ActiveIcon className="h-5 w-5 text-primary" />
+            {activeLabel}
+          </div>
+
+          {routinesByChild.map(({ child, routines: childRoutines }) => (
+            <Card key={child.id} className="card-hover">
+              <CardHeader className="pb-2 pt-4 px-4">
+                <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                  <MemberAvatar member={child} size="sm" />
+                  {child.name}
+                  <span className="text-sm font-normal text-muted-foreground ml-auto">
+                    {childRoutines.filter((r) => r.completed).length}/{childRoutines.length} ⭐
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-4 pb-4">
+                <ul className="space-y-2">
+                  {childRoutines.map((routine, index) => (
+                    <li
+                      key={routine.id}
+                      className={cn(
+                        "flex items-center gap-3 p-3 rounded-lg transition-all animate-slide-in cursor-pointer",
+                        routine.completed ? "bg-secondary/50" : "bg-muted"
+                      )}
+                      style={{ animationDelay: `${index * 30}ms` }}
+                      onClick={() => toggleRoutine(routine.id)}
+                    >
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleRoutine(routine.id); }}
+                        className="shrink-0 transition-transform hover:scale-110"
+                      >
+                        <Star
+                          className={cn(
+                            "h-7 w-7 transition-colors",
+                            routine.completed
+                              ? "text-yellow-400 fill-yellow-400 animate-check-bounce"
+                              : "text-muted-foreground"
+                          )}
+                        />
+                      </button>
+                      <span className={cn("flex-1 font-medium text-base transition-all", routine.completed && "list-item-done")}>
+                        {routine.title}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+
+          {unassignedRoutines.length > 0 && (
+            <Card className="card-hover">
+              <CardHeader className="pb-2 pt-4 px-4">
+                <CardTitle className="text-base font-semibold text-muted-foreground">
+                  Nicht zugewiesen
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-4 pb-4">
+                <ul className="space-y-2">
+                  {unassignedRoutines.map((routine, index) => (
+                    <li
+                      key={routine.id}
+                      className={cn(
+                        "flex items-center gap-3 p-3 rounded-lg transition-all animate-slide-in cursor-pointer",
+                        routine.completed ? "bg-secondary/50" : "bg-muted"
+                      )}
+                      style={{ animationDelay: `${index * 30}ms` }}
+                      onClick={() => toggleRoutine(routine.id)}
+                    >
+                      <button
+                        onClick={(e) => { e.stopPropagation(); toggleRoutine(routine.id); }}
+                        className="shrink-0 transition-transform hover:scale-110"
+                      >
+                        <Star
+                          className={cn(
+                            "h-7 w-7 transition-colors",
+                            routine.completed
+                              ? "text-yellow-400 fill-yellow-400 animate-check-bounce"
+                              : "text-muted-foreground"
+                          )}
+                        />
+                      </button>
+                      <span className={cn("flex-1 font-medium text-base transition-all", routine.completed && "list-item-done")}>
+                        {routine.title}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
+        </div>
       )}
 
       {!activeRoutines && (
