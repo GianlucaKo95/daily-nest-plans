@@ -3,10 +3,10 @@ import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, CalendarDays, Repeat, Clock, ChevronLeft, ChevronRight } from "lucide-react";
+import { Plus, CalendarDays, Repeat, Clock, ChevronLeft, ChevronRight, Cake } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
+import { CalendarEvent, FamilyMember, RecurrenceType, EventType } from "@/types/planner";
 import { format, isSameDay, addDays, addWeeks, addMonths, addYears, subDays, subWeeks, subMonths, isBefore, isAfter, startOfDay, startOfWeek, endOfWeek } from "date-fns";
 import { de } from "date-fns/locale";
 import { MultiMemberSelect } from "./MultiMemberSelect";
@@ -47,6 +47,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   const [newEventTitle, setNewEventTitle] = useState("");
   const [newEventAssignees, setNewEventAssignees] = useState<string[]>([]);
   const [newEventRecurrence, setNewEventRecurrence] = useState<RecurrenceType>("none");
+  const [newEventType, setNewEventType] = useState<EventType>("default");
+  const [newEventBirthYear, setNewEventBirthYear] = useState<string>("");
   
   // Default to current time, not all-day
   const getCurrentTimeRounded = () => {
@@ -97,16 +99,19 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
         `${(parseInt(eventTime.split(":")[0]) + 1).toString().padStart(2, "0")}:${eventTime.split(":")[1]}` : 
         undefined;
       
+      const isBirthday = title ? false : newEventType === "birthday";
       const newEvent: CalendarEvent = {
         id: crypto.randomUUID(),
         title: eventTitle,
         date: date,
-        endDate: newEventEndDate || undefined,
+        endDate: isBirthday ? undefined : (newEventEndDate || undefined),
         assignedTo: eventAssignees,
-        recurrence: title ? "none" : newEventRecurrence,
-        isAllDay: title ? false : newEventIsAllDay,
-        time: eventTime,
-        endTime: title ? endTime : (newEventIsAllDay ? undefined : newEventEndTime || undefined),
+        recurrence: isBirthday ? "yearly" : (title ? "none" : newEventRecurrence),
+        isAllDay: isBirthday ? true : (title ? false : newEventIsAllDay),
+        time: isBirthday ? undefined : eventTime,
+        endTime: isBirthday ? undefined : (title ? endTime : (newEventIsAllDay ? undefined : newEventEndTime || undefined)),
+        eventType: isBirthday ? "birthday" : "default",
+        birthYear: isBirthday && newEventBirthYear ? parseInt(newEventBirthYear) : undefined,
       };
       onEventsChange([...events, newEvent]);
       
@@ -116,6 +121,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
         setNewEventRecurrence("none");
         setNewEventIsAllDay(false);
         setNewEventEndDate(undefined);
+        setNewEventType("default");
+        setNewEventBirthYear("");
         const currentTime = getCurrentTimeRounded();
         setNewEventTime(currentTime);
         setNewEventEndTime(getEndTimeFromStart(currentTime));
@@ -319,46 +326,85 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                 autoFocus
               />
               <div className="flex flex-wrap gap-2 items-center">
+                <Select
+                  value={newEventType}
+                  onValueChange={(v) => {
+                    setNewEventType(v as EventType);
+                    if (v === "birthday") {
+                      setNewEventIsAllDay(true);
+                      setNewEventRecurrence("yearly");
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-[160px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="default">Termin</SelectItem>
+                    <SelectItem value="birthday">
+                      <span className="flex items-center gap-1">🎂 Geburtstag</span>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
                 <MultiMemberSelect
                   members={members}
                   value={newEventAssignees}
                   onValueChange={setNewEventAssignees}
                   placeholder="Mitglieder zuweisen..."
                 />
-                <Select
-                  value={newEventRecurrence}
-                  onValueChange={(v) => setNewEventRecurrence(v as RecurrenceType)}
-                >
-                  <SelectTrigger className="w-[180px]">
-                    <Repeat className="h-4 w-4 mr-2 text-muted-foreground" />
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(Object.keys(recurrenceLabels) as RecurrenceType[]).map((key) => (
-                      <SelectItem key={key} value={key}>
-                        {recurrenceLabels[key]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {newEventType !== "birthday" && (
+                  <Select
+                    value={newEventRecurrence}
+                    onValueChange={(v) => setNewEventRecurrence(v as RecurrenceType)}
+                  >
+                    <SelectTrigger className="w-[180px]">
+                      <Repeat className="h-4 w-4 mr-2 text-muted-foreground" />
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.keys(recurrenceLabels) as RecurrenceType[]).map((key) => (
+                        <SelectItem key={key} value={key}>
+                          {recurrenceLabels[key]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
               </div>
-              <div className="flex flex-wrap gap-4 items-center">
-                <div className="flex items-center space-x-2">
-                  <Switch
-                    id="all-day"
-                    checked={newEventIsAllDay}
-                    onCheckedChange={setNewEventIsAllDay}
-                  />
-                  <Label htmlFor="all-day">Ganztägig</Label>
-                </div>
-              </div>
-              <div className="flex flex-wrap gap-4 items-center">
+              {newEventType === "birthday" && (
                 <div className="flex items-center gap-2">
-                  <Label className="w-16 shrink-0">Start:</Label>
+                  <Label className="shrink-0">Geburtsjahr:</Label>
+                  <Input
+                    type="number"
+                    placeholder="z.B. 1990"
+                    value={newEventBirthYear}
+                    onChange={(e) => setNewEventBirthYear(e.target.value)}
+                    className="w-[120px]"
+                    min="1900"
+                    max={new Date().getFullYear()}
+                  />
+                  <span className="text-sm text-muted-foreground">(optional, für Altersberechnung)</span>
+                </div>
+              )}
+              {newEventType !== "birthday" && (
+                <div className="flex flex-wrap gap-4 items-center">
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="all-day"
+                      checked={newEventIsAllDay}
+                      onCheckedChange={setNewEventIsAllDay}
+                    />
+                    <Label htmlFor="all-day">Ganztägig</Label>
+                  </div>
+                </div>
+              )}
+              {newEventType === "birthday" ? (
+                <div className="flex items-center gap-2">
+                  <Label className="w-16 shrink-0">Datum:</Label>
                   <Popover>
                     <PopoverTrigger asChild>
                       <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal")}>
-                        <CalendarDays className="mr-2 h-4 w-4" />
+                        <Cake className="mr-2 h-4 w-4" />
                         {date ? format(date, "dd.MM.yyyy", { locale: de }) : "Datum"}
                       </Button>
                     </PopoverTrigger>
@@ -368,46 +414,69 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                         selected={date}
                         onSelect={setDate}
                         locale={de}
+                        className="pointer-events-auto"
                       />
                     </PopoverContent>
                   </Popover>
-                  {!newEventIsAllDay && (
-                    <Input
-                      type="time"
-                      value={newEventTime}
-                      onChange={(e) => setNewEventTime(e.target.value)}
-                      className="w-[110px]"
-                    />
-                  )}
                 </div>
-                <div className="flex items-center gap-2">
-                  <Label className="w-16 shrink-0">Ende:</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal")}>
-                        <CalendarDays className="mr-2 h-4 w-4" />
-                        {newEventEndDate ? format(newEventEndDate, "dd.MM.yyyy", { locale: de }) : (date ? format(date, "dd.MM.yyyy", { locale: de }) : "Datum")}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <Calendar
-                        mode="single"
-                        selected={newEventEndDate || date}
-                        onSelect={(d) => d && setNewEventEndDate(d)}
-                        locale={de}
+              ) : (
+                <div className="flex flex-wrap gap-4 items-center">
+                  <div className="flex items-center gap-2">
+                    <Label className="w-16 shrink-0">Start:</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal")}>
+                          <CalendarDays className="mr-2 h-4 w-4" />
+                          {date ? format(date, "dd.MM.yyyy", { locale: de }) : "Datum"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={date}
+                          onSelect={setDate}
+                          locale={de}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {!newEventIsAllDay && (
+                      <Input
+                        type="time"
+                        value={newEventTime}
+                        onChange={(e) => setNewEventTime(e.target.value)}
+                        className="w-[110px]"
                       />
-                    </PopoverContent>
-                  </Popover>
-                  {!newEventIsAllDay && (
-                    <Input
-                      type="time"
-                      value={newEventEndTime}
-                      onChange={(e) => setNewEventEndTime(e.target.value)}
-                      className="w-[110px]"
-                    />
-                  )}
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Label className="w-16 shrink-0">Ende:</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal")}>
+                          <CalendarDays className="mr-2 h-4 w-4" />
+                          {newEventEndDate ? format(newEventEndDate, "dd.MM.yyyy", { locale: de }) : (date ? format(date, "dd.MM.yyyy", { locale: de }) : "Datum")}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={newEventEndDate || date}
+                          onSelect={(d) => d && setNewEventEndDate(d)}
+                          locale={de}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {!newEventIsAllDay && (
+                      <Input
+                        type="time"
+                        value={newEventEndTime}
+                        onChange={(e) => setNewEventEndTime(e.target.value)}
+                        className="w-[110px]"
+                      />
+                    )}
+                  </div>
                 </div>
-              </div>
+              )}
               <div className="flex gap-2 justify-end">
                 <Button onClick={() => addEvent()} size="sm">
                   <Plus className="h-4 w-4 mr-1" />
@@ -422,6 +491,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                     setNewEventRecurrence("none");
                     setNewEventIsAllDay(false);
                     setNewEventEndDate(undefined);
+                    setNewEventType("default");
+                    setNewEventBirthYear("");
                     const currentTime = getCurrentTimeRounded();
                     setNewEventTime(currentTime);
                     setNewEventEndTime(getEndTimeFromStart(currentTime));

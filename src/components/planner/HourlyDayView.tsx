@@ -3,6 +3,7 @@ import { CalendarEvent, FamilyMember } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { cn } from "@/lib/utils";
 import { Clock, Pencil, X, GripVertical } from "lucide-react";
+import { getEventDisplayTitle } from "@/lib/eventUtils";
 import { Button } from "@/components/ui/button";
 
 interface HourlyDayViewProps {
@@ -501,7 +502,7 @@ function EventCard({
             <GripVertical className="h-3 w-3 opacity-50 shrink-0" />
           )}
           <div className="flex-1 min-w-0">
-            <div className="font-medium truncate">{event.title}</div>
+            <div className="font-medium truncate">{getEventDisplayTitle(event)}</div>
             {showTime && event.time && (
               <div className="text-xs opacity-80">
                 {event.time}

@@ -2,6 +2,7 @@ import { CalendarEvent, FamilyMember } from "@/types/planner";
 import { format, addDays, startOfWeek, isSameDay } from "date-fns";
 import { de } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+import { getEventDisplayTitle } from "@/lib/eventUtils";
 import { Button } from "@/components/ui/button";
 import { Pencil, X } from "lucide-react";
 
@@ -102,7 +103,7 @@ export function WeeklyView({
                     className="text-xs px-1 py-0.5 rounded truncate text-white group relative"
                     style={{ backgroundColor: getMemberColor(event) }}
                   >
-                    <span className="truncate">{event.title}</span>
+                    <span className="truncate">{getEventDisplayTitle(event, day.getFullYear())}</span>
                     <div className="absolute right-0 top-0 hidden group-hover:flex gap-0.5 bg-black/20 rounded">
                       <Button
                         variant="ghost"
@@ -218,7 +219,7 @@ export function WeeklyView({
                       }}
                     >
                       <div className="px-1 py-0.5 truncate font-medium">
-                        {event.title}
+                        {getEventDisplayTitle(event, day.getFullYear())}
                       </div>
                       {duration >= 1 && (
                         <div className="px-1 text-[10px] opacity-80">
