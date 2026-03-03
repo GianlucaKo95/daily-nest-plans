@@ -17,9 +17,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
+import { CalendarEvent, FamilyMember, RecurrenceType, EventType } from "@/types/planner";
 import { MultiMemberSelect } from "./MultiMemberSelect";
-import { Repeat, CalendarDays } from "lucide-react";
+import { Repeat, CalendarDays, Cake } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
@@ -57,6 +57,8 @@ export function EventEditDialog({
   const [endTime, setEndTime] = useState("");
   const [startDate, setStartDate] = useState<Date>(new Date());
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
+  const [eventType, setEventType] = useState<EventType>("default");
+  const [birthYear, setBirthYear] = useState<string>("");
 
   useEffect(() => {
     if (event) {
@@ -68,21 +70,26 @@ export function EventEditDialog({
       setEndTime(event.endTime || "");
       setStartDate(new Date(event.date));
       setEndDate(event.endDate ? new Date(event.endDate) : undefined);
+      setEventType(event.eventType || "default");
+      setBirthYear(event.birthYear ? String(event.birthYear) : "");
     }
   }, [event]);
 
   const handleSave = () => {
     if (event && title.trim()) {
+      const isBirthday = eventType === "birthday";
       onSave({
         ...event,
         title: title.trim(),
         date: startDate,
-        endDate: endDate,
+        endDate: isBirthday ? undefined : endDate,
         assignedTo: assignees,
-        recurrence,
-        isAllDay,
-        time: isAllDay ? undefined : time || undefined,
-        endTime: isAllDay ? undefined : endTime || undefined,
+        recurrence: isBirthday ? "yearly" : recurrence,
+        isAllDay: isBirthday ? true : isAllDay,
+        time: isBirthday ? undefined : (isAllDay ? undefined : time || undefined),
+        endTime: isBirthday ? undefined : (isAllDay ? undefined : endTime || undefined),
+        eventType,
+        birthYear: isBirthday && birthYear ? parseInt(birthYear) : undefined,
       });
       onOpenChange(false);
     }
@@ -116,34 +123,75 @@ export function EventEditDialog({
           </div>
 
           <div className="space-y-2">
-            <Label>Wiederholung</Label>
+            <Label>Typ</Label>
             <Select
-              value={recurrence}
-              onValueChange={(v) => setRecurrence(v as RecurrenceType)}
+              value={eventType}
+              onValueChange={(v) => {
+                setEventType(v as EventType);
+                if (v === "birthday") {
+                  setIsAllDay(true);
+                  setRecurrence("yearly");
+                }
+              }}
             >
               <SelectTrigger>
-                <Repeat className="h-4 w-4 mr-2 text-muted-foreground" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(Object.keys(recurrenceLabels) as RecurrenceType[]).map((key) => (
-                  <SelectItem key={key} value={key}>
-                    {recurrenceLabels[key]}
-                  </SelectItem>
-                ))}
+                <SelectItem value="default">Termin</SelectItem>
+                <SelectItem value="birthday">🎂 Geburtstag</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
-          <div className="space-y-3">
-            <div className="flex items-center space-x-2">
-              <Switch
-                id="all-day-edit"
-                checked={isAllDay}
-                onCheckedChange={setIsAllDay}
+          {eventType === "birthday" && (
+            <div className="space-y-2">
+              <Label>Geburtsjahr</Label>
+              <Input
+                type="number"
+                placeholder="z.B. 1990"
+                value={birthYear}
+                onChange={(e) => setBirthYear(e.target.value)}
+                min={1900}
+                max={new Date().getFullYear()}
               />
-              <Label htmlFor="all-day-edit">Ganztägig</Label>
+              <p className="text-xs text-muted-foreground">Optional – für die Berechnung des Alters</p>
             </div>
+          )}
+
+          {eventType !== "birthday" && (
+            <div className="space-y-2">
+              <Label>Wiederholung</Label>
+              <Select
+                value={recurrence}
+                onValueChange={(v) => setRecurrence(v as RecurrenceType)}
+              >
+                <SelectTrigger>
+                  <Repeat className="h-4 w-4 mr-2 text-muted-foreground" />
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {(Object.keys(recurrenceLabels) as RecurrenceType[]).map((key) => (
+                    <SelectItem key={key} value={key}>
+                      {recurrenceLabels[key]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+
+          <div className="space-y-3">
+            {eventType !== "birthday" && (
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="all-day-edit"
+                  checked={isAllDay}
+                  onCheckedChange={setIsAllDay}
+                />
+                <Label htmlFor="all-day-edit">Ganztägig</Label>
+              </div>
+            )}
 
             {/* Start date */}
             <div className="flex items-center gap-2 flex-wrap">

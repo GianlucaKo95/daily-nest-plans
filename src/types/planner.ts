@@ -8,6 +8,8 @@ export interface FamilyMember {
 
 export type RecurrenceType = "none" | "daily" | "weekly" | "monthly" | "yearly";
 
+export type EventType = "default" | "birthday";
+
 export type RoutineTime = "morning" | "evening";
 
 export interface CalendarEvent {
@@ -20,6 +22,8 @@ export interface CalendarEvent {
   isAllDay: boolean;
   time?: string; // HH:mm format, only used when isAllDay is false
   endTime?: string; // HH:mm format, only used when isAllDay is false
+  eventType?: EventType; // default or birthday
+  birthYear?: number; // Year of birth, used for birthday events to calculate age
 }
 
 export interface Routine {
