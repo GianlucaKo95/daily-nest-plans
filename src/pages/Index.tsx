@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { TabNavigation, TabType } from "@/components/planner/TabNavigation";
 import { DashboardTab } from "@/components/planner/DashboardTab";
 import { CalendarTab } from "@/components/planner/CalendarTab";
@@ -9,6 +9,7 @@ import { FamilyTab } from "@/components/planner/FamilyTab";
 import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan } from "@/types/planner";
 import { Users } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { format, startOfDay } from "date-fns";
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
@@ -17,6 +18,16 @@ const Index = () => {
   const [routines, setRoutines] = useLocalStorage<Routine[]>("family-planner-tasks", []);
   const [shoppingItems, setShoppingItems] = useLocalStorage<ShoppingItem[]>("family-planner-shopping", []);
   const [meals, setMeals] = useLocalStorage<MealPlan[]>("family-planner-meals", []);
+  const [lastResetDate, setLastResetDate] = useLocalStorage<string>("family-planner-routine-reset", "");
+
+  // Reset routines daily
+  useEffect(() => {
+    const todayStr = format(startOfDay(new Date()), "yyyy-MM-dd");
+    if (lastResetDate !== todayStr) {
+      setRoutines((prev) => prev.map((r) => ({ ...r, completed: false })));
+      setLastResetDate(todayStr);
+    }
+  }, [lastResetDate, setLastResetDate, setRoutines]);
 
   const renderActiveTab = () => {
     switch (activeTab) {
