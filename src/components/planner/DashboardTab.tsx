@@ -169,6 +169,8 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
             {activeLabel}
           </div>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
           {routinesByChild.map(({ child, routines: childRoutines }) => (
             <Card key={child.id} className="card-hover">
               <CardHeader className="pb-2 pt-4 px-4">
@@ -214,6 +216,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
               </CardContent>
             </Card>
           ))}
+          </div>
 
           {unassignedRoutines.length > 0 && (
             <Card className="card-hover">
