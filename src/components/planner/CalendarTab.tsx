@@ -22,6 +22,7 @@ import {
 import { EventEditDialog } from "./EventEditDialog";
 import { HourlyDayView } from "./HourlyDayView";
 import { WeeklyView } from "./WeeklyView";
+import { MonthlyView } from "./MonthlyView";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CalendarExportImport } from "./CalendarExportImport";
 
@@ -230,40 +231,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
 
   return (
     <div className="animate-fade-in">
-      {/* Calendar mini-view for month mode */}
-      {viewMode === "month" && (
-        <Card className="card-hover mb-6">
-          <CardHeader className="pb-3">
-            <CardTitle className="flex items-center gap-2 text-xl font-semibold">
-              <CalendarDays className="h-6 w-6 text-primary" />
-              Familienkalender
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex justify-center">
-            <Calendar
-              mode="single"
-              selected={date}
-              onSelect={(newDate) => {
-                setDate(newDate);
-                if (newDate) {
-                  setViewMode("day");
-                }
-              }}
-              locale={de}
-              className="rounded-lg border-0 pointer-events-auto scale-110 origin-top"
-              modifiers={{
-                hasEvent: (day) => hasEventsOnDate(day),
-              }}
-              modifiersStyles={{
-                hasEvent: {
-                  backgroundColor: "hsl(var(--primary) / 0.15)",
-                  fontWeight: "600",
-                },
-              }}
-            />
-          </CardContent>
-        </Card>
-      )}
+
+
 
       {/* Events view */}
       <Card className="card-hover">
@@ -530,22 +499,17 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
           )}
 
           {viewMode === "month" && (
-            <div className="space-y-2">
-              <p className="text-sm text-muted-foreground">
-                {eventsForSelectedDate.length === 0 
-                  ? "Keine Termine für dieses Datum. Wähle ein Datum aus dem Kalender oben." 
-                  : `${eventsForSelectedDate.length} Termin${eventsForSelectedDate.length !== 1 ? "e" : ""} an diesem Tag:`}
-              </p>
-              <HourlyDayView
-                members={members}
-                events={eventsForSelectedDate}
-                selectedDate={date || new Date()}
-                onEditEvent={setEditingEvent}
-                onDeleteEvent={removeEvent}
-                onUpdateEvent={updateEvent}
-                onCreateEvent={handleQuickCreate}
-              />
-            </div>
+            <MonthlyView
+              members={members}
+              events={events}
+              selectedDate={date || new Date()}
+              onSelectDate={(d) => {
+                setDate(d);
+                setViewMode("day");
+              }}
+              onEditEvent={setEditingEvent}
+              eventOccursOnDate={eventOccursOnDate}
+            />
           )}
         </CardContent>
       </Card>
