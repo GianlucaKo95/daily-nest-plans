@@ -169,7 +169,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
             {activeLabel}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${routinesByChild.length}, 1fr)` }}>
 
           {routinesByChild.map(({ child, routines: childRoutines }) => (
             <Card key={child.id} className="card-hover">
