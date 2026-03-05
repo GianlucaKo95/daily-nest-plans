@@ -78,12 +78,21 @@ export function EventEditDialog({
   const handleSave = () => {
     if (event && title.trim()) {
       const isBirthday = eventType === "birthday";
+      
+      // Auto-fix: if endTime is before startTime on the same day, move endDate to next day
+      let finalEndDate = isBirthday ? undefined : endDate;
+      if (!isBirthday && !isAllDay && time && endTime && endTime <= time) {
+        const nextDay = new Date(startDate);
+        nextDay.setDate(nextDay.getDate() + 1);
+        finalEndDate = finalEndDate || nextDay;
+      }
+      
       onSave({
         ...event,
         title: title.trim(),
         date: startDate,
-        endDate: isBirthday ? undefined : endDate,
-        assignedTo: assignees,
+        endDate: finalEndDate,
+        assignedTo: isBirthday ? [] : assignees,
         recurrence: isBirthday ? "yearly" : recurrence,
         isAllDay: isBirthday ? true : isAllDay,
         time: isBirthday ? undefined : (isAllDay ? undefined : time || undefined),
@@ -112,15 +121,17 @@ export function EventEditDialog({
             />
           </div>
 
-          <div className="space-y-2">
-            <Label>Zugewiesene Mitglieder</Label>
-            <MultiMemberSelect
-              members={members}
-              value={assignees}
-              onValueChange={setAssignees}
-              placeholder="Mitglieder zuweisen..."
-            />
-          </div>
+          {eventType !== "birthday" && (
+            <div className="space-y-2">
+              <Label>Zugewiesene Mitglieder</Label>
+              <MultiMemberSelect
+                members={members}
+                value={assignees}
+                onValueChange={setAssignees}
+                placeholder="Mitglieder zuweisen..."
+              />
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label>Typ</Label>
@@ -131,6 +142,7 @@ export function EventEditDialog({
                 if (v === "birthday") {
                   setIsAllDay(true);
                   setRecurrence("yearly");
+                  setAssignees([]);
                 }
               }}
             >

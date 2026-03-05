@@ -35,8 +35,9 @@ export function importFromJSON(jsonString: string): { events: CalendarEvent[]; m
     // Convert date strings back to Date objects and generate new IDs
     const events = data.events.map(event => ({
       ...event,
-      id: crypto.randomUUID(), // Generate new IDs to avoid conflicts
+      id: crypto.randomUUID(),
       date: new Date(event.date),
+      endDate: event.endDate ? new Date(event.endDate) : undefined,
       assignedTo: event.assignedTo || [],
       recurrence: event.recurrence || "none",
       isAllDay: event.isAllDay ?? true,
@@ -108,10 +109,11 @@ export function exportToICal(events: CalendarEvent[], calendarName = "Family Pla
       lines.push(`DTEND;VALUE=DATE:${formatICalDate(endDate, undefined, true)}`);
     } else {
       lines.push(`DTSTART:${formatICalDate(eventDate, event.time)}`);
+      const endDate = event.endDate ? new Date(event.endDate) : eventDate;
       const endTime = event.endTime || (event.time ? 
         `${(parseInt(event.time.split(":")[0]) + 1).toString().padStart(2, "0")}:${event.time.split(":")[1]}` : 
         undefined);
-      lines.push(`DTEND:${formatICalDate(eventDate, endTime)}`);
+      lines.push(`DTEND:${formatICalDate(endDate, endTime)}`);
     }
     
     lines.push(`SUMMARY:${event.title.replace(/[,;]/g, "\\$&")}`);
@@ -161,8 +163,24 @@ export function importFromICal(icalString: string): CalendarEvent[] {
         if (!isAllDay && value.includes("T")) {
           currentEvent.time = `${value.slice(9, 11)}:${value.slice(11, 13)}`;
         }
-      } else if (key.startsWith("DTEND") && !key.includes("VALUE=DATE") && value.includes("T")) {
-        currentEvent.endTime = `${value.slice(9, 11)}:${value.slice(11, 13)}`;
+      } else if (key.startsWith("DTEND")) {
+        const isAllDayEnd = key.includes("VALUE=DATE");
+        if (isAllDayEnd) {
+          // For all-day events, iCal DTEND is exclusive, so subtract one day
+          const endDate = parseICalDate(value);
+          endDate.setDate(endDate.getDate() - 1);
+          // Only set endDate if it differs from start date
+          if (currentEvent.date && endDate.toDateString() !== currentEvent.date.toDateString()) {
+            currentEvent.endDate = endDate;
+          }
+        } else if (value.includes("T")) {
+          const endDate = parseICalDate(value);
+          currentEvent.endTime = `${value.slice(9, 11)}:${value.slice(11, 13)}`;
+          // Set endDate if it differs from start date
+          if (currentEvent.date && endDate.toDateString() !== currentEvent.date.toDateString()) {
+            currentEvent.endDate = endDate;
+          }
+        }
       } else if (key === "RRULE") {
         if (value.includes("FREQ=DAILY")) currentEvent.recurrence = "daily";
         else if (value.includes("FREQ=WEEKLY")) currentEvent.recurrence = "weekly";
