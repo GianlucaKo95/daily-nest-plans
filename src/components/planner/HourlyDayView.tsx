@@ -137,12 +137,19 @@ export function HourlyDayView({
     return eventsList.filter((e) => e.assignedTo.includes(memberId));
   };
 
-  // Get unassigned events
-  const getUnassignedEvents = (eventsList: CalendarEvent[]) => {
-    return eventsList.filter((e) => e.assignedTo.length === 0);
+  // Get birthday events
+  const getBirthdayEvents = (eventsList: CalendarEvent[]) => {
+    return eventsList.filter((e) => e.eventType === "birthday");
   };
 
+  // Get unassigned events (excluding birthdays)
+  const getUnassignedEvents = (eventsList: CalendarEvent[]) => {
+    return eventsList.filter((e) => e.assignedTo.length === 0 && e.eventType !== "birthday");
+  };
+
+  const birthdayAllDay = getBirthdayEvents(allDayEvents);
   const unassignedAllDay = getUnassignedEvents(allDayEvents);
+  const birthdayTimed = getBirthdayEvents(timedEvents);
   const unassignedTimed = getUnassignedEvents(timedEvents);
 
   const handleDragStart = (e: React.DragEvent, event: CalendarEvent) => {
@@ -265,6 +272,29 @@ export function HourlyDayView({
 
   return (
     <div className="space-y-4">
+      {/* Birthday events section */}
+      {birthdayAllDay.length > 0 && (
+        <div className="border-b pb-3">
+          <div className="text-sm font-medium text-muted-foreground mb-2 flex items-center gap-2">
+            <span className="text-lg">🎂</span>
+            Geburtstage
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {birthdayAllDay.map((event) => (
+              <EventCard
+                key={event.id}
+                event={event}
+                onEdit={() => onEditEvent(event)}
+                onDelete={() => onDeleteEvent(event.id)}
+                onDragStart={(e) => handleDragStart(e, event)}
+                onDragEnd={handleDragEnd}
+                compact
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* All-day events section */}
       {allDayEvents.length > 0 && (
         <div className="border-b pb-3">
@@ -429,6 +459,29 @@ export function HourlyDayView({
           </div>
         </div>
       </div>
+
+      {/* Unassigned birthday events */}
+      {birthdayTimed.length > 0 && (
+        <div className="mt-4 pt-3 border-t">
+          <div className="text-sm font-medium text-muted-foreground mb-2">
+            🎂 Geburtstage
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {birthdayTimed.map((event) => (
+              <EventCard
+                key={event.id}
+                event={event}
+                onEdit={() => onEditEvent(event)}
+                onDelete={() => onDeleteEvent(event.id)}
+                onDragStart={(e) => handleDragStart(e, event)}
+                onDragEnd={handleDragEnd}
+                showTime
+                draggable
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Unassigned timed events */}
       {unassignedTimed.length > 0 && (
