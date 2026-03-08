@@ -42,19 +42,24 @@ export function MemberSelect({
       <SelectTrigger className="w-[140px]">
         <SelectValue placeholder={placeholder}>
           {value ? (
-            <div className="flex items-center gap-2">
-              <div
-                className="h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
-                style={{
-                  backgroundColor: members.find((m) => m.id === value)?.color,
-                }}
-              >
-                {getInitials(members.find((m) => m.id === value)?.name || "")}
-              </div>
-              <span className="truncate text-sm">
-                {members.find((m) => m.id === value)?.name}
-              </span>
-            </div>
+            (() => {
+              const member = members.find((m) => m.id === value);
+              return (
+                <div className="flex items-center gap-2">
+                  {member?.avatar ? (
+                    <img src={member.avatar} alt={member.name} className="h-5 w-5 rounded-full object-cover" />
+                  ) : (
+                    <div
+                      className="h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
+                      style={{ backgroundColor: member?.color }}
+                    >
+                      {getInitials(member?.name || "")}
+                    </div>
+                  )}
+                  <span className="truncate text-sm">{member?.name}</span>
+                </div>
+              );
+            })()
           ) : (
             <div className="flex items-center gap-2 text-muted-foreground">
               <User className="h-4 w-4" />
@@ -73,12 +78,16 @@ export function MemberSelect({
         {members.map((member) => (
           <SelectItem key={member.id} value={member.id}>
             <div className="flex items-center gap-2">
-              <div
-                className="h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
-                style={{ backgroundColor: member.color }}
-              >
-                {getInitials(member.name)}
-              </div>
+              {member.avatar ? (
+                <img src={member.avatar} alt={member.name} className="h-5 w-5 rounded-full object-cover" />
+              ) : (
+                <div
+                  className="h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
+                  style={{ backgroundColor: member.color }}
+                >
+                  {getInitials(member.name)}
+                </div>
+              )}
               <span>{member.name}</span>
             </div>
           </SelectItem>
@@ -110,6 +119,17 @@ export function MemberAvatar({
       .toUpperCase()
       .slice(0, 2);
   };
+
+  if (member.avatar) {
+    return (
+      <img
+        src={member.avatar}
+        alt={member.name}
+        title={member.name}
+        className={`${sizeClasses[size]} rounded-full object-cover shrink-0`}
+      />
+    );
+  }
 
   return (
     <div

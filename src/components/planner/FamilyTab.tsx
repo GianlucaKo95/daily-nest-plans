@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Trash2, Users, User, Baby } from "lucide-react";
+import { Plus, Trash2, Users, User, Baby, Camera } from "lucide-react";
 import { FamilyMember } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
@@ -64,6 +64,26 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
     );
   };
 
+  const handleAvatarUpload = (id: string, file: File) => {
+    if (file.size > 2 * 1024 * 1024) {
+      return; // Max 2MB
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64 = reader.result as string;
+      onMembersChange(
+        members.map((m) => (m.id === id ? { ...m, avatar: base64 } : m))
+      );
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeAvatar = (id: string) => {
+    onMembersChange(
+      members.map((m) => (m.id === id ? { ...m, avatar: undefined } : m))
+    );
+  };
+
   const getInitials = (name: string) => {
     return name
       .split(" ")
@@ -92,11 +112,45 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
               className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
               style={{ animationDelay: `${index * 30}ms` }}
             >
-              <div
-                className="h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold text-white shrink-0"
-                style={{ backgroundColor: member.color }}
-              >
-                {getInitials(member.name)}
+              <div className="relative group shrink-0">
+                {member.avatar ? (
+                  <img
+                    src={member.avatar}
+                    alt={member.name}
+                    className="h-10 w-10 rounded-full object-cover"
+                  />
+                ) : (
+                  <div
+                    className="h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold text-white"
+                    style={{ backgroundColor: member.color }}
+                  >
+                    {getInitials(member.name)}
+                  </div>
+                )}
+                <label
+                  className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                  title="Foto ändern"
+                >
+                  <Camera className="h-4 w-4 text-white" />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleAvatarUpload(member.id, file);
+                    }}
+                  />
+                </label>
+                {member.avatar && (
+                  <button
+                    className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-destructive text-destructive-foreground text-[8px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={() => removeAvatar(member.id)}
+                    title="Foto entfernen"
+                  >
+                    ×
+                  </button>
+                )}
               </div>
               <span className="flex-1 font-semibold">{member.name}</span>
               
