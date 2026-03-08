@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Trash2, Users, User, Baby, Camera } from "lucide-react";
+import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check } from "lucide-react";
 import { FamilyMember } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
@@ -27,6 +27,23 @@ interface FamilyTabProps {
 export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
   const [newMemberName, setNewMemberName] = useState("");
   const [isNewMemberChild, setIsNewMemberChild] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState("");
+
+  const startEditing = (member: FamilyMember) => {
+    setEditingId(member.id);
+    setEditingName(member.name);
+  };
+
+  const confirmEditing = () => {
+    if (editingId && editingName.trim()) {
+      onMembersChange(
+        members.map((m) => (m.id === editingId ? { ...m, name: editingName.trim() } : m))
+      );
+    }
+    setEditingId(null);
+    setEditingName("");
+  };
 
   const getNextColor = () => {
     const usedColors = members.map((m) => m.color);
@@ -152,7 +169,32 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
                   </button>
                 )}
               </div>
-              <span className="flex-1 font-semibold">{member.name}</span>
+              {editingId === member.id ? (
+                <div className="flex-1 flex items-center gap-1">
+                  <Input
+                    value={editingName}
+                    onChange={(e) => setEditingName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") confirmEditing();
+                      if (e.key === "Escape") { setEditingId(null); setEditingName(""); }
+                    }}
+                    className="h-8 text-sm"
+                    autoFocus
+                  />
+                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={confirmEditing}>
+                    <Check className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <span
+                  className="flex-1 font-semibold cursor-pointer hover:text-primary transition-colors flex items-center gap-1 group/name"
+                  onClick={() => startEditing(member)}
+                  title="Klicken zum Bearbeiten"
+                >
+                  {member.name}
+                  <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover/name:opacity-100 transition-opacity" />
+                </span>
+              )}
               
               <div className="flex items-center gap-2">
                 <Label htmlFor={`child-${member.id}`} className="text-xs text-muted-foreground">
