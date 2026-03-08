@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, Star } from "lucide-react";
 import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan } from "@/types/planner";
@@ -112,8 +113,17 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
     snack: { label: "Snack", emoji: "🍎" },
   };
 
+  const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
+
   const removeEvent = (id: string) => {
-    onEventsChange(events.filter((event) => event.id !== id));
+    setDeletingEventId(id);
+  };
+
+  const confirmDeleteEvent = () => {
+    if (deletingEventId) {
+      onEventsChange(events.filter((event) => event.id !== deletingEventId));
+      setDeletingEventId(null);
+    }
   };
 
   const updateEvent = (updatedEvent: CalendarEvent) => {
@@ -378,6 +388,14 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
         open={!!editingEvent}
         onOpenChange={(open) => !open && setEditingEvent(null)}
         onSave={updateEvent}
+      />
+
+      <DeleteConfirmDialog
+        open={!!deletingEventId}
+        onOpenChange={(open) => { if (!open) setDeletingEventId(null); }}
+        onConfirm={confirmDeleteEvent}
+        title="Termin löschen"
+        description="Möchtest du diesen Termin wirklich löschen?"
       />
     </div>
   );

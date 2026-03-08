@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, useCallback } from "react";
+import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -142,8 +143,17 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
     }
   };
 
+  const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
+
   const removeEvent = (id: string) => {
-    onEventsChange(events.filter((event) => event.id !== id));
+    setDeletingEventId(id);
+  };
+
+  const confirmDeleteEvent = () => {
+    if (deletingEventId) {
+      onEventsChange(events.filter((event) => event.id !== deletingEventId));
+      setDeletingEventId(null);
+    }
   };
 
   const updateEvent = (updatedEvent: CalendarEvent) => {
@@ -520,6 +530,14 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
         open={!!editingEvent}
         onOpenChange={(open) => !open && setEditingEvent(null)}
         onSave={updateEvent}
+      />
+
+      <DeleteConfirmDialog
+        open={!!deletingEventId}
+        onOpenChange={(open) => { if (!open) setDeletingEventId(null); }}
+        onConfirm={confirmDeleteEvent}
+        title="Termin löschen"
+        description="Möchtest du diesen Termin wirklich löschen?"
       />
     </div>
   );

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -29,6 +30,7 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
   const [isNewMemberChild, setIsNewMemberChild] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
 
   const startEditing = (member: FamilyMember) => {
     setEditingId(member.id);
@@ -226,7 +228,7 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
                 variant="ghost"
                 size="icon"
                 className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                onClick={() => removeMember(member.id)}
+                onClick={() => setDeletingMemberId(member.id)}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -286,6 +288,17 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
           )}
         </CardContent>
       </Card>
+
+      <DeleteConfirmDialog
+        open={!!deletingMemberId}
+        onOpenChange={(open) => { if (!open) setDeletingMemberId(null); }}
+        onConfirm={() => {
+          if (deletingMemberId) removeMember(deletingMemberId);
+          setDeletingMemberId(null);
+        }}
+        title="Familienmitglied löschen"
+        description={`Möchtest du „${members.find(m => m.id === deletingMemberId)?.name}" wirklich löschen? Alle Zuweisungen gehen verloren.`}
+      />
     </div>
   );
 }
