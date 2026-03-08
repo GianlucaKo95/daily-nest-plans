@@ -78,12 +78,16 @@ export function MemberSelect({
         {members.map((member) => (
           <SelectItem key={member.id} value={member.id}>
             <div className="flex items-center gap-2">
-              <div
-                className="h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
-                style={{ backgroundColor: member.color }}
-              >
-                {getInitials(member.name)}
-              </div>
+              {member.avatar ? (
+                <img src={member.avatar} alt={member.name} className="h-5 w-5 rounded-full object-cover" />
+              ) : (
+                <div
+                  className="h-5 w-5 rounded-full flex items-center justify-center text-[10px] font-bold text-white"
+                  style={{ backgroundColor: member.color }}
+                >
+                  {getInitials(member.name)}
+                </div>
+              )}
               <span>{member.name}</span>
             </div>
           </SelectItem>
