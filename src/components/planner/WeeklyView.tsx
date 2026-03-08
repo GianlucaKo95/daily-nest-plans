@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { getEventDisplayTitle } from "@/lib/eventUtils";
 import { Button } from "@/components/ui/button";
 import { Pencil, X } from "lucide-react";
+import { MemberAvatar } from "./MemberSelect";
 
 interface WeeklyViewProps {
   members: FamilyMember[];
