@@ -288,6 +288,17 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
           )}
         </CardContent>
       </Card>
+
+      <DeleteConfirmDialog
+        open={!!deletingMemberId}
+        onOpenChange={(open) => { if (!open) setDeletingMemberId(null); }}
+        onConfirm={() => {
+          if (deletingMemberId) removeMember(deletingMemberId);
+          setDeletingMemberId(null);
+        }}
+        title="Familienmitglied löschen"
+        description={`Möchtest du „${members.find(m => m.id === deletingMemberId)?.name}" wirklich löschen? Alle Zuweisungen gehen verloren.`}
+      />
     </div>
   );
 }

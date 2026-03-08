@@ -113,8 +113,17 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
     snack: { label: "Snack", emoji: "🍎" },
   };
 
+  const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
+
   const removeEvent = (id: string) => {
-    onEventsChange(events.filter((event) => event.id !== id));
+    setDeletingEventId(id);
+  };
+
+  const confirmDeleteEvent = () => {
+    if (deletingEventId) {
+      onEventsChange(events.filter((event) => event.id !== deletingEventId));
+      setDeletingEventId(null);
+    }
   };
 
   const updateEvent = (updatedEvent: CalendarEvent) => {
