@@ -389,6 +389,14 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
         onOpenChange={(open) => !open && setEditingEvent(null)}
         onSave={updateEvent}
       />
+
+      <DeleteConfirmDialog
+        open={!!deletingEventId}
+        onOpenChange={(open) => { if (!open) setDeletingEventId(null); }}
+        onConfirm={confirmDeleteEvent}
+        title="Termin löschen"
+        description="Möchtest du diesen Termin wirklich löschen?"
+      />
     </div>
   );
 }

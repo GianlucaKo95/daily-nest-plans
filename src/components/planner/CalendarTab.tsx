@@ -531,6 +531,14 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
         onOpenChange={(open) => !open && setEditingEvent(null)}
         onSave={updateEvent}
       />
+
+      <DeleteConfirmDialog
+        open={!!deletingEventId}
+        onOpenChange={(open) => { if (!open) setDeletingEventId(null); }}
+        onConfirm={confirmDeleteEvent}
+        title="Termin löschen"
+        description="Möchtest du diesen Termin wirklich löschen?"
+      />
     </div>
   );
 }
