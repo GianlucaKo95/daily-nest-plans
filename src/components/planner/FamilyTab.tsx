@@ -30,6 +30,7 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
   const [isNewMemberChild, setIsNewMemberChild] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
+  const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
 
   const startEditing = (member: FamilyMember) => {
     setEditingId(member.id);
