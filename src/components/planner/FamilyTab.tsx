@@ -27,6 +27,23 @@ interface FamilyTabProps {
 export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
   const [newMemberName, setNewMemberName] = useState("");
   const [isNewMemberChild, setIsNewMemberChild] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingName, setEditingName] = useState("");
+
+  const startEditing = (member: FamilyMember) => {
+    setEditingId(member.id);
+    setEditingName(member.name);
+  };
+
+  const confirmEditing = () => {
+    if (editingId && editingName.trim()) {
+      onMembersChange(
+        members.map((m) => (m.id === editingId ? { ...m, name: editingName.trim() } : m))
+      );
+    }
+    setEditingId(null);
+    setEditingName("");
+  };
 
   const getNextColor = () => {
     const usedColors = members.map((m) => m.color);
