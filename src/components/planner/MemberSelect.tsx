@@ -111,6 +111,17 @@ export function MemberAvatar({
       .slice(0, 2);
   };
 
+  if (member.avatar) {
+    return (
+      <img
+        src={member.avatar}
+        alt={member.name}
+        title={member.name}
+        className={`${sizeClasses[size]} rounded-full object-cover shrink-0`}
+      />
+    );
+  }
+
   return (
     <div
       className={`${sizeClasses[size]} rounded-full flex items-center justify-center font-bold text-white shrink-0`}
