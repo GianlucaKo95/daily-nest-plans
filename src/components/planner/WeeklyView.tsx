@@ -64,29 +64,47 @@ export function WeeklyView({
         {/* Header with days */}
         <div className="grid grid-cols-8 border-b">
           <div className="w-16" /> {/* Time column spacer */}
-          {weekDays.map((day) => (
-            <div
-              key={day.toISOString()}
-              className={cn(
-                "p-2 text-center border-l cursor-pointer hover:bg-muted/50 transition-colors",
-                isToday(day) && "bg-primary/10",
-                isSameDay(day, selectedDate) && "bg-primary/20"
-              )}
-              onClick={() => onSelectDate(day)}
-            >
-              <div className="text-xs text-muted-foreground">
-                {format(day, "EEE", { locale: de })}
-              </div>
+          {weekDays.map((day) => {
+            const dayMembers = getEventsForDay(day)
+              .flatMap((e) => e.assignedTo)
+              .filter((id, i, arr) => arr.indexOf(id) === i)
+              .map((id) => members.find((m) => m.id === id))
+              .filter(Boolean) as FamilyMember[];
+
+            return (
               <div
+                key={day.toISOString()}
                 className={cn(
-                  "text-lg font-semibold",
-                  isToday(day) && "text-primary"
+                  "p-2 text-center border-l cursor-pointer hover:bg-muted/50 transition-colors",
+                  isToday(day) && "bg-primary/10",
+                  isSameDay(day, selectedDate) && "bg-primary/20"
                 )}
+                onClick={() => onSelectDate(day)}
               >
-                {format(day, "d")}
+                <div className="text-xs text-muted-foreground">
+                  {format(day, "EEE", { locale: de })}
+                </div>
+                <div
+                  className={cn(
+                    "text-lg font-semibold",
+                    isToday(day) && "text-primary"
+                  )}
+                >
+                  {format(day, "d")}
+                </div>
+                {dayMembers.length > 0 && (
+                  <div className="flex justify-center -space-x-1 mt-1">
+                    {dayMembers.slice(0, 4).map((member) => (
+                      <MemberAvatar key={member.id} member={member} size="xs" />
+                    ))}
+                    {dayMembers.length > 4 && (
+                      <span className="text-[9px] text-muted-foreground ml-1">+{dayMembers.length - 4}</span>
+                    )}
+                  </div>
+                )}
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* All-day events row */}
