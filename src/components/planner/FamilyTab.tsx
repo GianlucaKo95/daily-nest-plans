@@ -64,6 +64,26 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
     );
   };
 
+  const handleAvatarUpload = (id: string, file: File) => {
+    if (file.size > 2 * 1024 * 1024) {
+      return; // Max 2MB
+    }
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64 = reader.result as string;
+      onMembersChange(
+        members.map((m) => (m.id === id ? { ...m, avatar: base64 } : m))
+      );
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeAvatar = (id: string) => {
+    onMembersChange(
+      members.map((m) => (m.id === id ? { ...m, avatar: undefined } : m))
+    );
+  };
+
   const getInitials = (name: string) => {
     return name
       .split(" ")
