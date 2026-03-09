@@ -93,12 +93,12 @@ export function WeeklyView({
                   {format(day, "d")}
                 </div>
                 {dayMembers.length > 0 && (
-                  <div className="flex justify-center -space-x-1 mt-1">
+                  <div className="flex justify-center -space-x-2 mt-2">
                     {dayMembers.slice(0, 4).map((member) => (
-                      <MemberAvatar key={member.id} member={member} size="xs" />
+                      <MemberAvatar key={member.id} member={member} size="sm" />
                     ))}
                     {dayMembers.length > 4 && (
-                      <span className="text-[9px] text-muted-foreground ml-1">+{dayMembers.length - 4}</span>
+                      <span className="text-[10px] text-muted-foreground ml-1">+{dayMembers.length - 4}</span>
                     )}
                   </div>
                 )}
