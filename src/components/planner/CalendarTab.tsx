@@ -518,6 +518,12 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                 setViewMode("day");
               }}
               onEditEvent={setEditingEvent}
+              onMoveEvent={(eventId, newDate) => {
+                const updated = events.map((e) =>
+                  e.id === eventId ? { ...e, date: newDate } : e
+                );
+                onEventsChange(updated);
+              }}
               eventOccursOnDate={eventOccursOnDate}
             />
           )}
