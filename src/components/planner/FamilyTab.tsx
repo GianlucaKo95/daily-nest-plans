@@ -10,14 +10,14 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 
 const AVATAR_COLORS = [
-  "hsl(340, 40%, 65%)",  // pastel pink
-  "hsl(150, 35%, 60%)",  // pastel mint
-  "hsl(260, 35%, 65%)",  // pastel lavender
-  "hsl(20, 50%, 65%)",   // pastel peach
-  "hsl(200, 40%, 60%)",  // pastel sky
-  "hsl(35, 45%, 55%)",   // warm beige
-  "hsl(180, 35%, 55%)",  // teal
-  "hsl(45, 60%, 60%)",   // golden
+  "#2F8FA3",
+  "#9FC3CC",
+  "#4F6F3A",
+  "#B8C86C",
+  "#F2C15C",
+  "#E38A5A",
+  "#E7B3C7",
+  "#D94A55",
 ];
 
 interface FamilyTabProps {
