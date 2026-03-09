@@ -115,7 +115,7 @@ export function MonthlyView({
                 )}
                 onClick={() => onSelectDate(day)}
               >
-                {/* Day number */}
+                {/* Day number + member avatars */}
                 <div className="flex items-center justify-between mb-1">
                   <span
                     className={cn(
@@ -127,12 +127,31 @@ export function MonthlyView({
                   >
                     {format(day, "d")}
                   </span>
+                  {(() => {
+                    const dayMembers = dayEvents
+                      .flatMap((e) => e.assignedTo)
+                      .filter((id, i, arr) => arr.indexOf(id) === i)
+                      .map((id) => members.find((m) => m.id === id))
+                      .filter(Boolean) as FamilyMember[];
+                    return dayMembers.length > 0 ? (
+                      <div className="flex -space-x-1.5">
+                        {dayMembers.slice(0, 3).map((member) => (
+                          <MemberAvatar key={member.id} member={member} size="sm" />
+                        ))}
+                        {dayMembers.length > 3 && (
+                          <span className="text-[9px] text-muted-foreground ml-1">+{dayMembers.length - 3}</span>
+                        )}
+                      </div>
+                    ) : null;
+                  })()}
                 </div>
 
                 {/* Events list */}
                 <div className="space-y-0.5">
                   {visibleEvents.map((event) => {
-                    const member = getMember(event);
+                    const eventMembers = event.assignedTo
+                      .map((id) => members.find((m) => m.id === id))
+                      .filter(Boolean) as FamilyMember[];
                     return (
                       <div
                         key={event.id}
@@ -155,11 +174,15 @@ export function MonthlyView({
                         <span className="truncate font-medium text-foreground">
                           {getEventDisplayTitle(event, day.getFullYear())}
                         </span>
-                        {member && (
-                          <span
-                            className="shrink-0 w-2 h-2 rounded-full ml-auto"
-                            style={{ backgroundColor: member.color }}
-                          />
+                        {eventMembers.length > 0 && (
+                          <div className="flex -space-x-1 ml-auto shrink-0">
+                            {eventMembers.slice(0, 2).map((m) => (
+                              <MemberAvatar key={m.id} member={m} size="xs" />
+                            ))}
+                            {eventMembers.length > 2 && (
+                              <span className="text-[8px] text-muted-foreground ml-0.5">+{eventMembers.length - 2}</span>
+                            )}
+                          </div>
                         )}
                       </div>
                     );
