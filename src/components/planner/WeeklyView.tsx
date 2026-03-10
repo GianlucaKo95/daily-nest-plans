@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CalendarEvent, FamilyMember } from "@/types/planner";
 import { format, addDays, startOfWeek, isSameDay } from "date-fns";
 import { de } from "date-fns/locale";
@@ -14,6 +15,7 @@ interface WeeklyViewProps {
   onEditEvent: (event: CalendarEvent) => void;
   onDeleteEvent: (id: string) => void;
   onSelectDate: (date: Date) => void;
+  onMoveEvent?: (eventId: string, newDate: Date, newTime?: string) => void;
   eventOccursOnDate: (event: CalendarEvent, date: Date) => boolean;
 }
 
