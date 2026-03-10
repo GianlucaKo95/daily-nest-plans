@@ -256,6 +256,12 @@ export function WeeklyView({
                     onDragOver={(e) => handleDragOver(e, day, hour)}
                     onDragLeave={handleDragLeave}
                     onDrop={(e) => handleDrop(e, day, hour)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onCreateAtSlot) {
+                        onCreateAtSlot(day, `${hour.toString().padStart(2, "0")}:00`);
+                      }
+                    }}
                   />
                 ))}
 
