@@ -7,8 +7,9 @@ import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
 import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan } from "@/types/planner";
-import { Users } from "lucide-react";
+import { Users, Moon, Sun } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useDarkMode } from "@/hooks/useDarkMode";
 import { format, startOfDay } from "date-fns";
 
 const Index = () => {
