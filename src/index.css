@@ -60,53 +60,53 @@
   }
 
   .dark {
-    --background: 30 15% 10%;
-    --foreground: 35 25% 92%;
+    --background: 190 15% 9%;
+    --foreground: 180 15% 92%;
 
-    --card: 30 15% 13%;
-    --card-foreground: 35 25% 92%;
+    --card: 190 14% 12%;
+    --card-foreground: 180 15% 92%;
 
-    --popover: 30 15% 13%;
-    --popover-foreground: 35 25% 92%;
+    --popover: 190 14% 12%;
+    --popover-foreground: 180 15% 92%;
 
-    --primary: 35 40% 55%;
-    --primary-foreground: 30 20% 10%;
+    --primary: 191 50% 38%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 340 30% 30%;
-    --secondary-foreground: 340 35% 85%;
+    --secondary: 340 25% 28%;
+    --secondary-foreground: 340 30% 85%;
 
-    --muted: 30 12% 18%;
-    --muted-foreground: 35 15% 60%;
+    --muted: 190 10% 17%;
+    --muted-foreground: 180 10% 58%;
 
-    --accent: 180 30% 35%;
-    --accent-foreground: 180 30% 90%;
+    --accent: 80 30% 32%;
+    --accent-foreground: 80 25% 88%;
 
-    --destructive: 0 55% 45%;
+    --destructive: 352 50% 42%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 30 12% 22%;
-    --input: 30 12% 22%;
-    --ring: 35 40% 55%;
+    --border: 190 10% 20%;
+    --input: 190 10% 20%;
+    --ring: 191 50% 38%;
 
-    --sidebar-background: 30 15% 10%;
-    --sidebar-foreground: 35 25% 92%;
-    --sidebar-primary: 35 40% 55%;
-    --sidebar-primary-foreground: 30 20% 10%;
-    --sidebar-accent: 30 12% 18%;
-    --sidebar-accent-foreground: 35 25% 92%;
-    --sidebar-border: 30 12% 22%;
-    --sidebar-ring: 35 40% 55%;
+    --sidebar-background: 190 15% 9%;
+    --sidebar-foreground: 180 15% 92%;
+    --sidebar-primary: 191 50% 38%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 190 10% 17%;
+    --sidebar-accent-foreground: 180 15% 92%;
+    --sidebar-border: 190 10% 20%;
+    --sidebar-ring: 191 50% 38%;
 
-    --success: 150 35% 40%;
+    --success: 100 25% 38%;
     --success-foreground: 0 0% 100%;
-    --warning: 45 70% 45%;
+    --warning: 42 65% 42%;
     --warning-foreground: 0 0% 100%;
     
-    --pastel-pink: 340 25% 30%;
-    --pastel-mint: 150 25% 28%;
-    --pastel-lavender: 260 25% 30%;
-    --pastel-peach: 20 35% 30%;
-    --pastel-sky: 200 30% 30%;
+    --pastel-pink: 340 20% 28%;
+    --pastel-mint: 180 20% 26%;
+    --pastel-lavender: 260 20% 28%;
+    --pastel-peach: 20 30% 28%;
+    --pastel-sky: 191 25% 28%;
   }
 }
 
