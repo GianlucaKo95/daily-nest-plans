@@ -40,6 +40,7 @@ export function WeeklyView({
   onDeleteEvent,
   onSelectDate,
   onMoveEvent,
+  onCreateAtSlot,
   eventOccursOnDate,
 }: WeeklyViewProps) {
   const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
