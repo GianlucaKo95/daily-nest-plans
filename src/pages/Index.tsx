@@ -13,6 +13,7 @@ import { useDarkMode } from "@/hooks/useDarkMode";
 import { format, startOfDay } from "date-fns";
 
 const Index = () => {
+  const [isDark, setIsDark] = useDarkMode();
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
   const [familyMembers, setFamilyMembers] = useLocalStorage<FamilyMember[]>("family-planner-members", []);
   const [events, setEvents] = useLocalStorage<CalendarEvent[]>("family-planner-events", []);
