@@ -38,8 +38,45 @@ export function WeeklyView({
   onEditEvent,
   onDeleteEvent,
   onSelectDate,
+  onMoveEvent,
   eventOccursOnDate,
 }: WeeklyViewProps) {
+  const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ day: string; hour?: number } | null>(null);
+
+  const handleDragStart = (e: React.DragEvent, event: CalendarEvent) => {
+    setDraggedEvent(event);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", event.id);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedEvent(null);
+    setDropTarget(null);
+  };
+
+  const handleDragOver = (e: React.DragEvent, day: Date, hour?: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDropTarget({ day: day.toISOString(), hour });
+  };
+
+  const handleDragLeave = () => {
+    setDropTarget(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, day: Date, hour?: number) => {
+    e.preventDefault();
+    if (!draggedEvent || !onMoveEvent) return;
+
+    const newTime = hour !== undefined
+      ? `${hour.toString().padStart(2, "0")}:00`
+      : undefined;
+
+    onMoveEvent(draggedEvent.id, day, newTime);
+    setDraggedEvent(null);
+    setDropTarget(null);
+  };
   const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
