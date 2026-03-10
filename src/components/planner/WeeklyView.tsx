@@ -247,7 +247,13 @@ export function WeeklyView({
                 {HOURS.map((hour) => (
                   <div
                     key={hour}
-                    className="h-10 border-b border-dashed border-muted hover:bg-muted/30 cursor-pointer"
+                    className={cn(
+                      "h-10 border-b border-dashed border-muted hover:bg-muted/30 cursor-pointer transition-colors",
+                      dropTarget?.day === day.toISOString() && dropTarget?.hour === hour && "bg-primary/20"
+                    )}
+                    onDragOver={(e) => handleDragOver(e, day, hour)}
+                    onDragLeave={handleDragLeave}
+                    onDrop={(e) => handleDrop(e, day, hour)}
                   />
                 ))}
 
