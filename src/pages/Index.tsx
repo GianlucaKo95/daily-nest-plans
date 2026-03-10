@@ -7,11 +7,13 @@ import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
 import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan } from "@/types/planner";
-import { Users } from "lucide-react";
+import { Users, Moon, Sun } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useDarkMode } from "@/hooks/useDarkMode";
 import { format, startOfDay } from "date-fns";
 
 const Index = () => {
+  const [isDark, setIsDark] = useDarkMode();
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
   const [familyMembers, setFamilyMembers] = useLocalStorage<FamilyMember[]>("family-planner-members", []);
   const [events, setEvents] = useLocalStorage<CalendarEvent[]>("family-planner-events", []);
@@ -111,7 +113,16 @@ const Index = () => {
                 </p>
               </div>
             </div>
-            <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+            <div className="flex items-center gap-3">
+              <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+              <button
+                onClick={() => setIsDark(!isDark)}
+                className="p-2.5 rounded-lg bg-card border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                aria-label="Toggle dark mode"
+              >
+                {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
         </div>
       </header>
