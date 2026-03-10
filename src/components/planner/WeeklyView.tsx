@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { CalendarEvent, FamilyMember } from "@/types/planner";
 import { format, addDays, startOfWeek, isSameDay } from "date-fns";
 import { de } from "date-fns/locale";
@@ -14,6 +15,7 @@ interface WeeklyViewProps {
   onEditEvent: (event: CalendarEvent) => void;
   onDeleteEvent: (id: string) => void;
   onSelectDate: (date: Date) => void;
+  onMoveEvent?: (eventId: string, newDate: Date, newTime?: string) => void;
   eventOccursOnDate: (event: CalendarEvent, date: Date) => boolean;
 }
 
@@ -36,8 +38,45 @@ export function WeeklyView({
   onEditEvent,
   onDeleteEvent,
   onSelectDate,
+  onMoveEvent,
   eventOccursOnDate,
 }: WeeklyViewProps) {
+  const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
+  const [dropTarget, setDropTarget] = useState<{ day: string; hour?: number } | null>(null);
+
+  const handleDragStart = (e: React.DragEvent, event: CalendarEvent) => {
+    setDraggedEvent(event);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", event.id);
+  };
+
+  const handleDragEnd = () => {
+    setDraggedEvent(null);
+    setDropTarget(null);
+  };
+
+  const handleDragOver = (e: React.DragEvent, day: Date, hour?: number) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    setDropTarget({ day: day.toISOString(), hour });
+  };
+
+  const handleDragLeave = () => {
+    setDropTarget(null);
+  };
+
+  const handleDrop = (e: React.DragEvent, day: Date, hour?: number) => {
+    e.preventDefault();
+    if (!draggedEvent || !onMoveEvent) return;
+
+    const newTime = hour !== undefined
+      ? `${hour.toString().padStart(2, "0")}:00`
+      : undefined;
+
+    onMoveEvent(draggedEvent.id, day, newTime);
+    setDraggedEvent(null);
+    setDropTarget(null);
+  };
   const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
@@ -115,11 +154,26 @@ export function WeeklyView({
           {weekDays.map((day) => {
             const dayEvents = getEventsForDay(day).filter((e) => e.isAllDay);
             return (
-              <div key={day.toISOString()} className="border-l p-1 space-y-1">
+              <div
+                key={day.toISOString()}
+                className={cn(
+                  "border-l p-1 space-y-1 transition-colors",
+                  dropTarget?.day === day.toISOString() && dropTarget?.hour === undefined && "bg-primary/20"
+                )}
+                onDragOver={(e) => handleDragOver(e, day)}
+                onDragLeave={handleDragLeave}
+                onDrop={(e) => handleDrop(e, day)}
+              >
                 {dayEvents.slice(0, 2).map((event) => (
                   <div
                     key={event.id}
-                    className="text-xs px-1 py-0.5 rounded truncate text-white group relative"
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, event)}
+                    onDragEnd={handleDragEnd}
+                    className={cn(
+                      "text-xs px-1 py-0.5 rounded truncate text-white group relative cursor-grab active:cursor-grabbing",
+                      draggedEvent?.id === event.id && "opacity-50"
+                    )}
                     style={{ backgroundColor: getMemberColor(event) }}
                   >
                     <span className="truncate">{getEventDisplayTitle(event, day.getFullYear())}</span>
@@ -193,7 +247,13 @@ export function WeeklyView({
                 {HOURS.map((hour) => (
                   <div
                     key={hour}
-                    className="h-10 border-b border-dashed border-muted hover:bg-muted/30 cursor-pointer"
+                    className={cn(
+                      "h-10 border-b border-dashed border-muted hover:bg-muted/30 cursor-pointer transition-colors",
+                      dropTarget?.day === day.toISOString() && dropTarget?.hour === hour && "bg-primary/20"
+                    )}
+                    onDragOver={(e) => handleDragOver(e, day, hour)}
+                    onDragLeave={handleDragLeave}
+                    onDrop={(e) => handleDrop(e, day, hour)}
                   />
                 ))}
 
@@ -226,7 +286,13 @@ export function WeeklyView({
                   return (
                     <div
                       key={event.id}
-                      className="absolute left-0.5 right-0.5 rounded text-xs text-white overflow-hidden group"
+                      draggable
+                      onDragStart={(e) => handleDragStart(e, event)}
+                      onDragEnd={handleDragEnd}
+                      className={cn(
+                        "absolute left-0.5 right-0.5 rounded text-xs text-white overflow-hidden group cursor-grab active:cursor-grabbing",
+                        draggedEvent?.id === event.id && "opacity-50"
+                      )}
                       style={{
                         top: startHour * HOUR_HEIGHT,
                         height: Math.max(duration * HOUR_HEIGHT - 2, 16),
