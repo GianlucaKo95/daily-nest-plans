@@ -504,6 +504,18 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
               onEditEvent={setEditingEvent}
               onDeleteEvent={removeEvent}
               onSelectDate={setDate}
+              onMoveEvent={(eventId, newDate, newTime) => {
+                const updated = events.map((e) => {
+                  if (e.id !== eventId) return e;
+                  const updatedEvent = { ...e, date: newDate };
+                  if (newTime !== undefined) {
+                    updatedEvent.time = newTime;
+                    updatedEvent.isAllDay = false;
+                  }
+                  return updatedEvent;
+                });
+                onEventsChange(updated);
+              }}
               eventOccursOnDate={eventOccursOnDate}
             />
           )}
