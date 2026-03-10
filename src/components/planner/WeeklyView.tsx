@@ -167,7 +167,13 @@ export function WeeklyView({
                 {dayEvents.slice(0, 2).map((event) => (
                   <div
                     key={event.id}
-                    className="text-xs px-1 py-0.5 rounded truncate text-white group relative"
+                    draggable
+                    onDragStart={(e) => handleDragStart(e, event)}
+                    onDragEnd={handleDragEnd}
+                    className={cn(
+                      "text-xs px-1 py-0.5 rounded truncate text-white group relative cursor-grab active:cursor-grabbing",
+                      draggedEvent?.id === event.id && "opacity-50"
+                    )}
                     style={{ backgroundColor: getMemberColor(event) }}
                   >
                     <span className="truncate">{getEventDisplayTitle(event, day.getFullYear())}</span>
