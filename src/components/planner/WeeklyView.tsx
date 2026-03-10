@@ -154,7 +154,16 @@ export function WeeklyView({
           {weekDays.map((day) => {
             const dayEvents = getEventsForDay(day).filter((e) => e.isAllDay);
             return (
-              <div key={day.toISOString()} className="border-l p-1 space-y-1">
+              <div
+                key={day.toISOString()}
+                className={cn(
+                  "border-l p-1 space-y-1 transition-colors",
+                  dropTarget?.day === day.toISOString() && dropTarget?.hour === undefined && "bg-primary/20"
+                )}
+                onDragOver={(e) => handleDragOver(e, day)}
+                onDragLeave={handleDragLeave}
+                onDrop={(e) => handleDrop(e, day)}
+              >
                 {dayEvents.slice(0, 2).map((event) => (
                   <div
                     key={event.id}
