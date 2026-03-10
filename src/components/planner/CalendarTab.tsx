@@ -516,6 +516,13 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                 });
                 onEventsChange(updated);
               }}
+              onCreateAtSlot={(slotDate, time) => {
+                setDate(slotDate);
+                setNewEventTime(time);
+                setNewEventEndTime(getEndTimeFromStart(time));
+                setNewEventIsAllDay(false);
+                setShowAddEvent(true);
+              }}
               eventOccursOnDate={eventOccursOnDate}
             />
           )}
