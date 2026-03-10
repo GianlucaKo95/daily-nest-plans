@@ -16,6 +16,7 @@ interface WeeklyViewProps {
   onDeleteEvent: (id: string) => void;
   onSelectDate: (date: Date) => void;
   onMoveEvent?: (eventId: string, newDate: Date, newTime?: string) => void;
+  onCreateAtSlot?: (date: Date, time: string) => void;
   eventOccursOnDate: (event: CalendarEvent, date: Date) => boolean;
 }
 
@@ -39,6 +40,7 @@ export function WeeklyView({
   onDeleteEvent,
   onSelectDate,
   onMoveEvent,
+  onCreateAtSlot,
   eventOccursOnDate,
 }: WeeklyViewProps) {
   const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
@@ -254,6 +256,12 @@ export function WeeklyView({
                     onDragOver={(e) => handleDragOver(e, day, hour)}
                     onDragLeave={handleDragLeave}
                     onDrop={(e) => handleDrop(e, day, hour)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (onCreateAtSlot) {
+                        onCreateAtSlot(day, `${hour.toString().padStart(2, "0")}:00`);
+                      }
+                    }}
                   />
                 ))}
 
