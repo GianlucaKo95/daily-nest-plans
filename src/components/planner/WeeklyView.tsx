@@ -16,6 +16,7 @@ interface WeeklyViewProps {
   onDeleteEvent: (id: string) => void;
   onSelectDate: (date: Date) => void;
   onMoveEvent?: (eventId: string, newDate: Date, newTime?: string) => void;
+  onCreateAtSlot?: (date: Date, time: string) => void;
   eventOccursOnDate: (event: CalendarEvent, date: Date) => boolean;
 }
 
