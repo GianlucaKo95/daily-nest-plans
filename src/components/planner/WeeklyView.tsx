@@ -286,7 +286,13 @@ export function WeeklyView({
                   return (
                     <div
                       key={event.id}
-                      className="absolute left-0.5 right-0.5 rounded text-xs text-white overflow-hidden group"
+                      draggable
+                      onDragStart={(e) => handleDragStart(e, event)}
+                      onDragEnd={handleDragEnd}
+                      className={cn(
+                        "absolute left-0.5 right-0.5 rounded text-xs text-white overflow-hidden group cursor-grab active:cursor-grabbing",
+                        draggedEvent?.id === event.id && "opacity-50"
+                      )}
                       style={{
                         top: startHour * HOUR_HEIGHT,
                         height: Math.max(duration * HOUR_HEIGHT - 2, 16),
