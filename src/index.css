@@ -123,11 +123,11 @@
 
 @layer utilities {
   .tab-active {
-    @apply bg-primary text-primary-foreground shadow-md;
+    @apply bg-primary text-primary-foreground shadow-md shadow-primary/25;
   }
   
   .tab-inactive {
-    @apply bg-card text-muted-foreground hover:bg-muted transition-colors;
+    @apply bg-transparent text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors;
   }
 
   .card-hover {

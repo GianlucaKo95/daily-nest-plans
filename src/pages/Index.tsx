@@ -113,7 +113,16 @@ const Index = () => {
                 </p>
               </div>
             </div>
-            <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+            <div className="flex items-center gap-3">
+              <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+              <button
+                onClick={() => setIsDark(!isDark)}
+                className="p-2.5 rounded-lg bg-card border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                aria-label="Toggle dark mode"
+              >
+                {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
         </div>
       </header>
