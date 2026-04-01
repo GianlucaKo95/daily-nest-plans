@@ -214,18 +214,30 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
 
           <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${routinesByChild.length}, 1fr)` }}>
 
-          {routinesByChild.map(({ child, routines: childRoutines }) => (
-            <Card key={child.id} className="card-hover">
+          {routinesByChild.map(({ child, routines: childRoutines }) => {
+            const completedCount = childRoutines.filter((r) => r.completed).length;
+            const allDone = completedCount === childRoutines.length && childRoutines.length > 0;
+            return (
+            <Card key={child.id} className={cn("card-hover", allDone && "ring-2 ring-yellow-400/50")}>
               <CardHeader className="pb-2 pt-4 px-4">
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                   <MemberAvatar member={child} size="sm" />
                   {child.name}
                   <span className="text-sm font-normal text-muted-foreground ml-auto">
-                    {childRoutines.filter((r) => r.completed).length}/{childRoutines.length} ⭐
+                    {completedCount}/{childRoutines.length} ⭐
                   </span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="px-4 pb-4">
+                {allDone ? (
+                  <div className="text-center py-4 animate-fade-in">
+                    <Trophy className="h-10 w-10 text-yellow-400 mx-auto mb-2 animate-check-bounce" />
+                    <p className="text-lg font-bold">🎉 Super gemacht!</p>
+                    <p className="text-sm text-muted-foreground">
+                      {child.name} hat heute {completedCount} ⭐ verdient!
+                    </p>
+                  </div>
+                ) : (
                 <ul className="space-y-2">
                   {childRoutines.map((routine, index) => (
                     <li
@@ -256,9 +268,11 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
                     </li>
                   ))}
                 </ul>
+                )}
               </CardContent>
             </Card>
-          ))}
+            );
+          })}
           </div>
 
           {unassignedRoutines.length > 0 && (
