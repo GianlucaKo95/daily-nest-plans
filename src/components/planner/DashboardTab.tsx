@@ -319,6 +319,35 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
         </div>
       )}
 
+      {/* Sunday Evening Weekly Star Overview */}
+      {isSundayEvening && weeklyStarData.length > 0 && (
+        <Card className="card-hover ring-2 ring-yellow-400/30">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+              <Trophy className="h-5 w-5 text-yellow-500" />
+              Wochenübersicht ⭐
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {weeklyStarData.map(({ child, totalStars, totalPossible }) => {
+              const percentage = totalPossible > 0 ? Math.round((totalStars / totalPossible) * 100) : 0;
+              return (
+                <div key={child.id} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <MemberAvatar member={child} size="sm" />
+                    <span className="font-medium flex-1">{child.name}</span>
+                    <span className="text-sm font-bold">
+                      {totalStars}/{totalPossible} ⭐ ({percentage}%)
+                    </span>
+                  </div>
+                  <Progress value={percentage} className="h-3" />
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
+
       {!activeRoutines && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Card className="card-hover">
