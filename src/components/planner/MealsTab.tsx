@@ -81,11 +81,14 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: 
   const handleAddToShoppingList = (ingredients: MealIngredient[]) => {
     if (!onAddShoppingItems) return;
     
+    const mealDate = editingMeal ? new Date(editingMeal.date) : defaultDate;
     const shoppingItems: ShoppingItem[] = ingredients.map((ing) => ({
       id: crypto.randomUUID(),
       name: ing.name,
       checked: false,
       quantity: ing.quantity ? parseInt(ing.quantity) || 1 : 1,
+      source: "meal" as const,
+      sourceMealDate: format(mealDate, "yyyy-MM-dd"),
     }));
     
     onAddShoppingItems(shoppingItems);
