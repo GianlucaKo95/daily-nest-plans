@@ -38,6 +38,14 @@ export interface Routine {
 // Keep Task as alias for backward compatibility with localStorage
 export type Task = Routine;
 
+export interface ChildTask {
+  id: string;
+  title: string;
+  completed: boolean;
+  createdAt: Date;
+  assignedTo?: string; // FamilyMember id (child)
+}
+
 export interface ShoppingItem {
   id: string;
   name: string;

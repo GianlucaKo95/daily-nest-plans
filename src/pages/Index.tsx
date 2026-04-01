@@ -6,7 +6,7 @@ import { RoutinesTab } from "@/components/planner/RoutinesTab";
 import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
-import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory } from "@/types/planner";
+import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory, ChildTask } from "@/types/planner";
 import { Users, Moon, Sun } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useDarkMode } from "@/hooks/useDarkMode";
@@ -22,6 +22,7 @@ const Index = () => {
   const [meals, setMeals] = useLocalStorage<MealPlan[]>("family-planner-meals", []);
   const [lastResetDate, setLastResetDate] = useLocalStorage<string>("family-planner-routine-reset", "");
   const [starHistory, setStarHistory] = useLocalStorage<StarHistory[]>("family-planner-star-history", []);
+  const [childTasks, setChildTasks] = useLocalStorage<ChildTask[]>("family-planner-child-tasks", []);
 
   // Reset routines daily and save star history
   useEffect(() => {
@@ -65,6 +66,8 @@ const Index = () => {
             onEventsChange={setEvents}
             onRoutinesChange={setRoutines}
             starHistory={starHistory}
+            childTasks={childTasks}
+            onChildTasksChange={setChildTasks}
           />
         );
       case "calendar":
@@ -81,6 +84,8 @@ const Index = () => {
             members={familyMembers}
             routines={routines}
             onRoutinesChange={setRoutines}
+            childTasks={childTasks}
+            onChildTasksChange={setChildTasks}
           />
         );
       case "shopping":
@@ -113,6 +118,8 @@ const Index = () => {
             onEventsChange={setEvents}
             onRoutinesChange={setRoutines}
             starHistory={starHistory}
+            childTasks={childTasks}
+            onChildTasksChange={setChildTasks}
           />
         );
     }
