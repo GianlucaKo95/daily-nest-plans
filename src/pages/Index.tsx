@@ -6,7 +6,7 @@ import { RoutinesTab } from "@/components/planner/RoutinesTab";
 import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
-import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan } from "@/types/planner";
+import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory } from "@/types/planner";
 import { Users, Moon, Sun } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useDarkMode } from "@/hooks/useDarkMode";
@@ -21,15 +21,36 @@ const Index = () => {
   const [shoppingItems, setShoppingItems] = useLocalStorage<ShoppingItem[]>("family-planner-shopping", []);
   const [meals, setMeals] = useLocalStorage<MealPlan[]>("family-planner-meals", []);
   const [lastResetDate, setLastResetDate] = useLocalStorage<string>("family-planner-routine-reset", "");
+  const [starHistory, setStarHistory] = useLocalStorage<StarHistory[]>("family-planner-star-history", []);
 
-  // Reset routines daily
+  // Reset routines daily and save star history
   useEffect(() => {
     const todayStr = format(startOfDay(new Date()), "yyyy-MM-dd");
     if (lastResetDate !== todayStr) {
+      // Save yesterday's stars before resetting
+      if (lastResetDate && routines.length > 0) {
+        const childMembers = familyMembers.filter(m => m.isChild);
+        const newHistory: StarHistory[] = childMembers.map(child => {
+          const childMorning = routines.filter(r => r.routineTime === "morning" && r.assignedTo === child.id);
+          const childEvening = routines.filter(r => r.routineTime === "evening" && r.assignedTo === child.id);
+          return {
+            date: lastResetDate,
+            childId: child.id,
+            morningTotal: childMorning.length,
+            morningCompleted: childMorning.filter(r => r.completed).length,
+            eveningTotal: childEvening.length,
+            eveningCompleted: childEvening.filter(r => r.completed).length,
+          };
+        }).filter(h => h.morningTotal > 0 || h.eveningTotal > 0);
+        
+        if (newHistory.length > 0) {
+          setStarHistory(prev => [...prev.filter(h => h.date !== lastResetDate), ...newHistory]);
+        }
+      }
       setRoutines((prev) => prev.map((r) => ({ ...r, completed: false })));
       setLastResetDate(todayStr);
     }
-  }, [lastResetDate, setLastResetDate, setRoutines]);
+  }, [lastResetDate, setLastResetDate, setRoutines, familyMembers, routines, setStarHistory]);
 
   const renderActiveTab = () => {
     switch (activeTab) {
@@ -43,6 +64,7 @@ const Index = () => {
             meals={meals}
             onEventsChange={setEvents}
             onRoutinesChange={setRoutines}
+            starHistory={starHistory}
           />
         );
       case "calendar":
@@ -90,6 +112,7 @@ const Index = () => {
             meals={meals}
             onEventsChange={setEvents}
             onRoutinesChange={setRoutines}
+            starHistory={starHistory}
           />
         );
     }

@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, Star } from "lucide-react";
-import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan } from "@/types/planner";
+import { Progress } from "@/components/ui/progress";
+import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, Star, Trophy } from "lucide-react";
+import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan, StarHistory } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { cn } from "@/lib/utils";
-import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, isBefore, isSameDay } from "date-fns";
+import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, isBefore, isSameDay, startOfWeek, getDay } from "date-fns";
 import { de } from "date-fns/locale";
 import { HourlyDayView } from "./HourlyDayView";
 import { EventEditDialog } from "./EventEditDialog";
@@ -26,9 +27,10 @@ interface DashboardTabProps {
   meals: MealPlan[];
   onEventsChange: (events: CalendarEvent[]) => void;
   onRoutinesChange: (routines: Routine[]) => void;
+  starHistory: StarHistory[];
 }
 
-export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange }: DashboardTabProps) {
+export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange, starHistory }: DashboardTabProps) {
   const today = startOfDay(new Date());
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
@@ -101,8 +103,39 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
       routines.map((r) => r.id === id ? { ...r, completed: !r.completed } : r)
     );
   };
-  const uncheckedItems = shoppingItems.filter((i) => !i.checked);
+  // Filter shopping items for dashboard: only manual items or items for tomorrow's meals
+  const tomorrow = addDays(today, 1);
+  const tomorrowStr = format(tomorrow, "yyyy-MM-dd");
+  const dashboardShoppingItems = shoppingItems.filter((item) => {
+    if (item.checked) return false;
+    // Items without source (legacy) or manually added: always show
+    if (!item.source || item.source === "manual") return true;
+    // Meal-sourced items: only show if for tomorrow
+    if (item.source === "meal" && item.sourceMealDate === tomorrowStr) return true;
+    return false;
+  });
+
+  const uncheckedItems = dashboardShoppingItems;
   const todayMeals = meals.filter((m) => isSameDay(new Date(m.date), today));
+
+  // Sunday evening weekly star overview
+  const isSundayEvening = getDay(new Date()) === 0 && new Date().getHours() >= 17;
+  const weekStartDate = startOfWeek(today, { weekStartsOn: 1 });
+  const weekDays = Array.from({ length: 7 }, (_, i) => format(addDays(weekStartDate, i), "yyyy-MM-dd"));
+  const weeklyStarData = childMembers.map((child) => {
+    const childHistory = starHistory.filter(
+      (h) => h.childId === child.id && weekDays.includes(h.date)
+    );
+    const totalStars = childHistory.reduce(
+      (sum, h) => sum + h.morningCompleted + h.eveningCompleted,
+      0
+    );
+    const totalPossible = childHistory.reduce(
+      (sum, h) => sum + h.morningTotal + h.eveningTotal,
+      0
+    );
+    return { child, totalStars, totalPossible, history: childHistory };
+  }).filter(d => d.totalPossible > 0);
 
   const getMemberById = (id: string) => members.find((m) => m.id === id);
 
@@ -181,18 +214,30 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
 
           <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${routinesByChild.length}, 1fr)` }}>
 
-          {routinesByChild.map(({ child, routines: childRoutines }) => (
-            <Card key={child.id} className="card-hover">
+          {routinesByChild.map(({ child, routines: childRoutines }) => {
+            const completedCount = childRoutines.filter((r) => r.completed).length;
+            const allDone = completedCount === childRoutines.length && childRoutines.length > 0;
+            return (
+            <Card key={child.id} className={cn("card-hover", allDone && "ring-2 ring-yellow-400/50")}>
               <CardHeader className="pb-2 pt-4 px-4">
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                   <MemberAvatar member={child} size="sm" />
                   {child.name}
                   <span className="text-sm font-normal text-muted-foreground ml-auto">
-                    {childRoutines.filter((r) => r.completed).length}/{childRoutines.length} ⭐
+                    {completedCount}/{childRoutines.length} ⭐
                   </span>
                 </CardTitle>
               </CardHeader>
               <CardContent className="px-4 pb-4">
+                {allDone ? (
+                  <div className="text-center py-4 animate-fade-in">
+                    <Trophy className="h-10 w-10 text-yellow-400 mx-auto mb-2 animate-check-bounce" />
+                    <p className="text-lg font-bold">🎉 Super gemacht!</p>
+                    <p className="text-sm text-muted-foreground">
+                      {child.name} hat heute {completedCount} ⭐ verdient!
+                    </p>
+                  </div>
+                ) : (
                 <ul className="space-y-2">
                   {childRoutines.map((routine, index) => (
                     <li
@@ -223,9 +268,11 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
                     </li>
                   ))}
                 </ul>
+                )}
               </CardContent>
             </Card>
-          ))}
+            );
+          })}
           </div>
 
           {unassignedRoutines.length > 0 && (
@@ -270,6 +317,35 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
             </Card>
           )}
         </div>
+      )}
+
+      {/* Sunday Evening Weekly Star Overview */}
+      {isSundayEvening && weeklyStarData.length > 0 && (
+        <Card className="card-hover ring-2 ring-yellow-400/30">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+              <Trophy className="h-5 w-5 text-yellow-500" />
+              Wochenübersicht ⭐
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {weeklyStarData.map(({ child, totalStars, totalPossible }) => {
+              const percentage = totalPossible > 0 ? Math.round((totalStars / totalPossible) * 100) : 0;
+              return (
+                <div key={child.id} className="space-y-2">
+                  <div className="flex items-center gap-2">
+                    <MemberAvatar member={child} size="sm" />
+                    <span className="font-medium flex-1">{child.name}</span>
+                    <span className="text-sm font-bold">
+                      {totalStars}/{totalPossible} ⭐ ({percentage}%)
+                    </span>
+                  </div>
+                  <Progress value={percentage} className="h-3" />
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
       )}
 
       {!activeRoutines && (

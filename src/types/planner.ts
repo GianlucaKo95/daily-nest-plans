@@ -44,6 +44,17 @@ export interface ShoppingItem {
   checked: boolean;
   quantity?: number;
   assignedTo?: string; // FamilyMember id
+  source?: "manual" | "meal"; // Where the item was added from
+  sourceMealDate?: string; // ISO date string of the meal this item is for
+}
+
+export interface StarHistory {
+  date: string; // yyyy-MM-dd
+  childId: string;
+  morningTotal: number;
+  morningCompleted: number;
+  eveningTotal: number;
+  eveningCompleted: number;
 }
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
