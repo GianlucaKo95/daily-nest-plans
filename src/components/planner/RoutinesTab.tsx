@@ -305,6 +305,126 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
         onOpenChange={(open) => !open && setEditingRoutine(null)}
         onSave={updateRoutine}
       />
+
+      {/* One-time Child Tasks */}
+      <Card className="card-hover">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+            <ClipboardList className="h-5 w-5 text-primary" />
+            Tagesaufgaben
+            <span className="text-sm font-normal text-muted-foreground ml-1">
+              (einmalig, kein Reset)
+            </span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {childMembers.length === 0 ? (
+            <p className="text-center text-muted-foreground py-4">
+              Noch keine Kinder hinzugefügt.
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <Input
+                  placeholder="Neue Aufgabe hinzufügen..."
+                  value={newTaskTitle}
+                  onChange={(e) => setNewTaskTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && newTaskTitle.trim()) {
+                      onChildTasksChange([
+                        { id: crypto.randomUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee },
+                        ...childTasks,
+                      ]);
+                      setNewTaskTitle("");
+                      setNewTaskAssignee(undefined);
+                    }
+                  }}
+                  className="flex-1 min-w-[200px]"
+                />
+                <MemberSelect
+                  members={childMembers}
+                  value={newTaskAssignee}
+                  onValueChange={setNewTaskAssignee}
+                  placeholder="Kind zuweisen..."
+                />
+                <Button
+                  onClick={() => {
+                    if (newTaskTitle.trim()) {
+                      onChildTasksChange([
+                        { id: crypto.randomUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee },
+                        ...childTasks,
+                      ]);
+                      setNewTaskTitle("");
+                      setNewTaskAssignee(undefined);
+                    }
+                  }}
+                  className="gap-1"
+                >
+                  <Plus className="h-4 w-4" />
+                  Hinzufügen
+                </Button>
+              </div>
+
+              {childTasks.length === 0 ? (
+                <div className="text-center py-8">
+                  <ClipboardList className="h-10 w-10 text-muted-foreground/40 mx-auto mb-3" />
+                  <p className="text-muted-foreground">Keine Tagesaufgaben. Diese werden nicht täglich zurückgesetzt.</p>
+                </div>
+              ) : (
+                <>
+                  {childTasks.filter(t => t.completed).length > 0 && (
+                    <div className="flex justify-end">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => onChildTasksChange(childTasks.filter(t => !t.completed))}
+                        className="text-muted-foreground hover:text-destructive"
+                      >
+                        Erledigte löschen
+                      </Button>
+                    </div>
+                  )}
+                  <ul className="space-y-2">
+                    {childTasks.map((task, index) => {
+                      const assignee = getMemberById(task.assignedTo);
+                      return (
+                        <li
+                          key={task.id}
+                          className={cn(
+                            "flex items-center gap-3 p-3 rounded-lg transition-all animate-slide-in",
+                            task.completed ? "bg-secondary/50" : "bg-muted"
+                          )}
+                          style={{ animationDelay: `${index * 30}ms` }}
+                        >
+                          <Checkbox
+                            checked={task.completed}
+                            onCheckedChange={() =>
+                              onChildTasksChange(childTasks.map(t => t.id === task.id ? { ...t, completed: !t.completed } : t))
+                            }
+                            className="h-5 w-5"
+                          />
+                          {assignee && <MemberAvatar member={assignee} size="sm" />}
+                          <span className={cn("flex-1 font-medium transition-all", task.completed && "list-item-done")}>
+                            {task.title}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                            onClick={() => onChildTasksChange(childTasks.filter(t => t.id !== task.id))}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
