@@ -351,33 +351,77 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
       )}
 
       {!activeRoutines && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Card className="card-hover">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="h-12 w-12 rounded-xl bg-pastel-peach flex items-center justify-center">
-                  <Sun className="h-6 w-6 text-orange-600 dark:text-orange-400" />
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Card className="card-hover">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-xl bg-pastel-peach flex items-center justify-center">
+                    <Sun className="h-6 w-6 text-orange-600 dark:text-orange-400" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold">{morningRoutines.filter(r => !r.completed).length}</p>
+                    <p className="text-sm text-muted-foreground">Morgenroutinen (07:00–11:00)</p>
+                  </div>
                 </div>
-                <div>
-                  <p className="text-2xl font-bold">{morningRoutines.filter(r => !r.completed).length}</p>
-                  <p className="text-sm text-muted-foreground">Morgenroutinen (07:00–11:00)</p>
+              </CardContent>
+            </Card>
+            <Card className="card-hover">
+              <CardContent className="pt-6">
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-xl bg-pastel-lavender flex items-center justify-center">
+                    <Moon className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold">{eveningRoutines.filter(r => !r.completed).length}</p>
+                    <p className="text-sm text-muted-foreground">Abendroutinen (17:00–21:00)</p>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="card-hover">
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <div className="h-12 w-12 rounded-xl bg-pastel-lavender flex items-center justify-center">
-                  <Moon className="h-6 w-6 text-purple-600 dark:text-purple-400" />
-                </div>
-                <div>
-                  <p className="text-2xl font-bold">{eveningRoutines.filter(r => !r.completed).length}</p>
-                  <p className="text-sm text-muted-foreground">Abendroutinen (17:00–21:00)</p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* One-time child tasks shown when routines are not active */}
+          {childTasks.filter(t => !t.completed).length > 0 && (
+            <Card className="card-hover">
+              <CardHeader className="pb-2 pt-4 px-4">
+                <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                  <ClipboardList className="h-5 w-5 text-primary" />
+                  Tagesaufgaben
+                  <span className="text-sm font-normal text-muted-foreground ml-auto">
+                    {childTasks.filter(t => t.completed).length}/{childTasks.length} erledigt
+                  </span>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="px-4 pb-4">
+                <ul className="space-y-2">
+                  {childTasks.filter(t => !t.completed).map((task, index) => {
+                    const assignee = task.assignedTo ? members.find(m => m.id === task.assignedTo) : null;
+                    return (
+                      <li
+                        key={task.id}
+                        className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in cursor-pointer"
+                        style={{ animationDelay: `${index * 30}ms` }}
+                        onClick={() => onChildTasksChange(childTasks.map(t => t.id === task.id ? { ...t, completed: true } : t))}
+                      >
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onChildTasksChange(childTasks.map(t => t.id === task.id ? { ...t, completed: !t.completed } : t));
+                          }}
+                          className="shrink-0 transition-transform hover:scale-110"
+                        >
+                          <Star className="h-7 w-7 text-muted-foreground transition-colors" />
+                        </button>
+                        {assignee && <MemberAvatar member={assignee} size="sm" />}
+                        <span className="flex-1 font-medium text-base">{task.title}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
