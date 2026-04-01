@@ -27,6 +27,7 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
         name: newItemName.trim(),
         checked: false,
         assignedTo: newItemAssignee,
+        source: "manual",
       };
       onItemsChange([newItem, ...items]);
       setNewItemName("");
