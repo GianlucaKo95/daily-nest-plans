@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, Star } from "lucide-react";
-import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan } from "@/types/planner";
+import { Progress } from "@/components/ui/progress";
+import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, Star, Trophy } from "lucide-react";
+import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan, StarHistory } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { cn } from "@/lib/utils";
-import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, isBefore, isSameDay } from "date-fns";
+import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, isBefore, isSameDay, startOfWeek, getDay } from "date-fns";
 import { de } from "date-fns/locale";
 import { HourlyDayView } from "./HourlyDayView";
 import { EventEditDialog } from "./EventEditDialog";
