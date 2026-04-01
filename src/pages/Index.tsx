@@ -22,6 +22,7 @@ const Index = () => {
   const [meals, setMeals] = useLocalStorage<MealPlan[]>("family-planner-meals", []);
   const [lastResetDate, setLastResetDate] = useLocalStorage<string>("family-planner-routine-reset", "");
   const [starHistory, setStarHistory] = useLocalStorage<StarHistory[]>("family-planner-star-history", []);
+  const [childTasks, setChildTasks] = useLocalStorage<ChildTask[]>("family-planner-child-tasks", []);
 
   // Reset routines daily and save star history
   useEffect(() => {
