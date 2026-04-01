@@ -112,6 +112,7 @@ const Index = () => {
             meals={meals}
             onEventsChange={setEvents}
             onRoutinesChange={setRoutines}
+            starHistory={starHistory}
           />
         );
     }
