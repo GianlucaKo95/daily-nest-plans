@@ -32,7 +32,7 @@ interface DashboardTabProps {
   onChildTasksChange: (tasks: ChildTask[]) => void;
 }
 
-export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange, starHistory }: DashboardTabProps) {
+export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange, starHistory, childTasks, onChildTasksChange }: DashboardTabProps) {
   const today = startOfDay(new Date());
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 

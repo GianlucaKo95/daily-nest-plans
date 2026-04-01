@@ -118,6 +118,8 @@ const Index = () => {
             onEventsChange={setEvents}
             onRoutinesChange={setRoutines}
             starHistory={starHistory}
+            childTasks={childTasks}
+            onChildTasksChange={setChildTasks}
           />
         );
     }
