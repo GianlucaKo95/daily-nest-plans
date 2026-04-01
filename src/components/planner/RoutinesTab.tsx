@@ -37,11 +37,13 @@ const ROUTINE_TEMPLATES = {
   ],
 };
 
-export function RoutinesTab({ members, routines, onRoutinesChange }: RoutinesTabProps) {
+export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, onChildTasksChange }: RoutinesTabProps) {
   const [newRoutineTitle, setNewRoutineTitle] = useState("");
   const [newRoutineAssignee, setNewRoutineAssignee] = useState<string | undefined>();
   const [newRoutineTime, setNewRoutineTime] = useState<RoutineTime>("morning");
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
+  const [newTaskTitle, setNewTaskTitle] = useState("");
+  const [newTaskAssignee, setNewTaskAssignee] = useState<string | undefined>();
 
   // Only show children in the member select for routines
   const childMembers = members.filter((m) => m.isChild);
