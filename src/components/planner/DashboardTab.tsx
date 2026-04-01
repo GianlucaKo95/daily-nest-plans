@@ -30,7 +30,7 @@ interface DashboardTabProps {
   starHistory: StarHistory[];
 }
 
-export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange }: DashboardTabProps) {
+export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange, starHistory }: DashboardTabProps) {
   const today = startOfDay(new Date());
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
