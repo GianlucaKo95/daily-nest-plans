@@ -103,8 +103,39 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
       routines.map((r) => r.id === id ? { ...r, completed: !r.completed } : r)
     );
   };
-  const uncheckedItems = shoppingItems.filter((i) => !i.checked);
+  // Filter shopping items for dashboard: only manual items or items for tomorrow's meals
+  const tomorrow = addDays(today, 1);
+  const tomorrowStr = format(tomorrow, "yyyy-MM-dd");
+  const dashboardShoppingItems = shoppingItems.filter((item) => {
+    if (item.checked) return false;
+    // Items without source (legacy) or manually added: always show
+    if (!item.source || item.source === "manual") return true;
+    // Meal-sourced items: only show if for tomorrow
+    if (item.source === "meal" && item.sourceMealDate === tomorrowStr) return true;
+    return false;
+  });
+
+  const uncheckedItems = dashboardShoppingItems;
   const todayMeals = meals.filter((m) => isSameDay(new Date(m.date), today));
+
+  // Sunday evening weekly star overview
+  const isSundayEvening = getDay(new Date()) === 0 && new Date().getHours() >= 17;
+  const weekStartDate = startOfWeek(today, { weekStartsOn: 1 });
+  const weekDays = Array.from({ length: 7 }, (_, i) => format(addDays(weekStartDate, i), "yyyy-MM-dd"));
+  const weeklyStarData = childMembers.map((child) => {
+    const childHistory = starHistory.filter(
+      (h) => h.childId === child.id && weekDays.includes(h.date)
+    );
+    const totalStars = childHistory.reduce(
+      (sum, h) => sum + h.morningCompleted + h.eveningCompleted,
+      0
+    );
+    const totalPossible = childHistory.reduce(
+      (sum, h) => sum + h.morningTotal + h.eveningTotal,
+      0
+    );
+    return { child, totalStars, totalPossible, history: childHistory };
+  }).filter(d => d.totalPossible > 0);
 
   const getMemberById = (id: string) => members.find((m) => m.id === id);
 
