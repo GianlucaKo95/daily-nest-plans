@@ -3,8 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Trash2, Sun, Moon, CheckCircle2, Pencil } from "lucide-react";
-import { Routine, FamilyMember, RoutineTime } from "@/types/planner";
+import { Plus, Trash2, Sun, Moon, CheckCircle2, Pencil, ClipboardList } from "lucide-react";
+import { Routine, FamilyMember, RoutineTime, ChildTask } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { MemberSelect, MemberAvatar } from "./MemberSelect";
 import { RoutineEditDialog } from "./RoutineEditDialog";
@@ -14,6 +14,8 @@ interface RoutinesTabProps {
   members: FamilyMember[];
   routines: Routine[];
   onRoutinesChange: (routines: Routine[]) => void;
+  childTasks: ChildTask[];
+  onChildTasksChange: (tasks: ChildTask[]) => void;
 }
 
 const ROUTINE_TEMPLATES = {
