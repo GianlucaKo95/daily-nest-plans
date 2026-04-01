@@ -84,6 +84,8 @@ const Index = () => {
             members={familyMembers}
             routines={routines}
             onRoutinesChange={setRoutines}
+            childTasks={childTasks}
+            onChildTasksChange={setChildTasks}
           />
         );
       case "shopping":
