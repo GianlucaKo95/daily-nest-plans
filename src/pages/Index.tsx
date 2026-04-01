@@ -6,7 +6,7 @@ import { RoutinesTab } from "@/components/planner/RoutinesTab";
 import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
-import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory } from "@/types/planner";
+import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory, ChildTask } from "@/types/planner";
 import { Users, Moon, Sun } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useDarkMode } from "@/hooks/useDarkMode";
