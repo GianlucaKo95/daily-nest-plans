@@ -28,6 +28,8 @@ interface DashboardTabProps {
   onEventsChange: (events: CalendarEvent[]) => void;
   onRoutinesChange: (routines: Routine[]) => void;
   starHistory: StarHistory[];
+  childTasks: ChildTask[];
+  onChildTasksChange: (tasks: ChildTask[]) => void;
 }
 
 export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange, starHistory }: DashboardTabProps) {
