@@ -170,7 +170,7 @@ export function WeeklyView({
                       "text-xs px-1 py-0.5 rounded truncate text-white group relative cursor-grab active:cursor-grabbing",
                       draggedEvent?.id === event.id && "opacity-50"
                     )}
-                    style={{ backgroundColor: getMemberColor(event) }}
+                    style={getColorStyle(event)}
                   >
                     <span className="truncate">{getEventDisplayTitle(event, day.getFullYear())}</span>
                     <div className="absolute right-0 top-0 hidden group-hover:flex gap-0.5 bg-black/20 rounded">
