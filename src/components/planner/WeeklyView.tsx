@@ -4,6 +4,7 @@ import { format, addDays, startOfWeek, isSameDay } from "date-fns";
 import { de } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { getEventDisplayTitle } from "@/lib/eventUtils";
+import { getEventColorStyle } from "@/lib/eventColors";
 import { Button } from "@/components/ui/button";
 import { Pencil, X } from "lucide-react";
 import { MemberAvatar } from "./MemberSelect";
@@ -91,13 +92,7 @@ export function WeeklyView({
     return isSameDay(day, today);
   };
 
-  const getMemberColor = (event: CalendarEvent) => {
-    if (event.assignedTo.length > 0) {
-      const member = members.find((m) => m.id === event.assignedTo[0]);
-      return member?.color || "hsl(var(--primary))";
-    }
-    return "hsl(var(--primary))";
-  };
+  const getColorStyle = (event: CalendarEvent) => getEventColorStyle(event, members);
 
   return (
     <div className="overflow-x-auto">
@@ -176,7 +171,7 @@ export function WeeklyView({
                       "text-xs px-1 py-0.5 rounded truncate text-white group relative cursor-grab active:cursor-grabbing",
                       draggedEvent?.id === event.id && "opacity-50"
                     )}
-                    style={{ backgroundColor: getMemberColor(event) }}
+                    style={getColorStyle(event)}
                   >
                     <span className="truncate">{getEventDisplayTitle(event, day.getFullYear())}</span>
                     <div className="absolute right-0 top-0 hidden group-hover:flex gap-0.5 bg-black/20 rounded">
@@ -304,7 +299,7 @@ export function WeeklyView({
                       style={{
                         top: startHour * HOUR_HEIGHT,
                         height: Math.max(duration * HOUR_HEIGHT - 2, 16),
-                        backgroundColor: getMemberColor(event),
+                        ...getColorStyle(event),
                       }}
                       onClick={(e) => {
                         e.stopPropagation();

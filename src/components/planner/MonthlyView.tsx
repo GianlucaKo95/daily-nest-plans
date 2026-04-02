@@ -13,6 +13,7 @@ import {
 import { de } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { getEventDisplayTitle } from "@/lib/eventUtils";
+import { getEventBgStyle } from "@/lib/eventColors";
 import { MemberAvatar } from "./MemberSelect";
 import {
   Tooltip,
@@ -81,6 +82,8 @@ export function MonthlyView({
     }
     return "hsl(var(--primary))";
   };
+
+  const getEventStyle = (event: CalendarEvent) => getEventBgStyle(event, members);
 
   const handleDragStart = useCallback(
     (e: React.DragEvent, event: CalendarEvent) => {
@@ -260,11 +263,7 @@ export function MonthlyView({
                               draggable
                               onDragStart={(e) => handleDragStart(e, event)}
                               className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs cursor-grab active:cursor-grabbing hover:opacity-80 transition-opacity truncate"
-                              style={{
-                                backgroundColor:
-                                  getMemberColor(event) + "22",
-                                borderLeft: `3px solid ${getMemberColor(event)}`,
-                              }}
+                              style={getEventStyle(event)}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onEditEvent(event);
