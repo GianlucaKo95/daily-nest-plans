@@ -91,13 +91,7 @@ export function WeeklyView({
     return isSameDay(day, today);
   };
 
-  const getMemberColor = (event: CalendarEvent) => {
-    if (event.assignedTo.length > 0) {
-      const member = members.find((m) => m.id === event.assignedTo[0]);
-      return member?.color || "hsl(var(--primary))";
-    }
-    return "hsl(var(--primary))";
-  };
+  const getColorStyle = (event: CalendarEvent) => getEventColorStyle(event, members);
 
   return (
     <div className="overflow-x-auto">
