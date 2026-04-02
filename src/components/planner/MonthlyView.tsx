@@ -13,6 +13,7 @@ import {
 import { de } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { getEventDisplayTitle } from "@/lib/eventUtils";
+import { getEventBgStyle } from "@/lib/eventColors";
 import { MemberAvatar } from "./MemberSelect";
 import {
   Tooltip,
