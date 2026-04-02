@@ -82,3 +82,19 @@ export interface MealPlan {
   assignedTo?: string; // FamilyMember id (who's cooking)
   ingredients?: MealIngredient[];
 }
+
+export interface Reward {
+  id: string;
+  title: string;
+  starCost: number;
+  description?: string;
+  emoji?: string;
+}
+
+export interface RewardRedemption {
+  id: string;
+  rewardId: string;
+  childId: string;
+  date: string; // yyyy-MM-dd
+  starCost: number;
+}
