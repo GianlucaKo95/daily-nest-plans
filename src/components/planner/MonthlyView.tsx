@@ -263,11 +263,7 @@ export function MonthlyView({
                               draggable
                               onDragStart={(e) => handleDragStart(e, event)}
                               className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs cursor-grab active:cursor-grabbing hover:opacity-80 transition-opacity truncate"
-                              style={{
-                                backgroundColor:
-                                  getMemberColor(event) + "22",
-                                borderLeft: `3px solid ${getMemberColor(event)}`,
-                              }}
+                              style={getEventStyle(event)}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onEditEvent(event);
