@@ -4,6 +4,7 @@ import { format, addDays, startOfWeek, isSameDay } from "date-fns";
 import { de } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { getEventDisplayTitle } from "@/lib/eventUtils";
+import { getEventColorStyle } from "@/lib/eventColors";
 import { Button } from "@/components/ui/button";
 import { Pencil, X } from "lucide-react";
 import { MemberAvatar } from "./MemberSelect";

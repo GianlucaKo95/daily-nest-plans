@@ -83,6 +83,8 @@ export function MonthlyView({
     return "hsl(var(--primary))";
   };
 
+  const getEventStyle = (event: CalendarEvent) => getEventBgStyle(event, members);
+
   const handleDragStart = useCallback(
     (e: React.DragEvent, event: CalendarEvent) => {
       e.dataTransfer.setData("text/plain", event.id);
