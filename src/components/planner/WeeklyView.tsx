@@ -298,7 +298,7 @@ export function WeeklyView({
                       style={{
                         top: startHour * HOUR_HEIGHT,
                         height: Math.max(duration * HOUR_HEIGHT - 2, 16),
-                        backgroundColor: getMemberColor(event),
+                        ...getColorStyle(event),
                       }}
                       onClick={(e) => {
                         e.stopPropagation();
