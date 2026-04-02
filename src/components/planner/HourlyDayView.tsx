@@ -119,6 +119,15 @@ export function HourlyDayView({
   const [resizeStartHeight, setResizeStartHeight] = useState<number>(0);
   const gridRef = useRef<HTMLDivElement>(null);
 
+  // Auto-scroll to current time minus 2 hours on mount
+  useEffect(() => {
+    if (gridRef.current) {
+      const now = new Date();
+      const scrollHour = Math.max(0, Math.floor(now.getHours()) - 2);
+      gridRef.current.scrollTop = scrollHour * HOUR_HEIGHT;
+    }
+  }, [selectedDate]);
+
   const isToday = () => {
     const today = new Date();
     return (

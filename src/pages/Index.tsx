@@ -3,10 +3,11 @@ import { TabNavigation, TabType } from "@/components/planner/TabNavigation";
 import { DashboardTab } from "@/components/planner/DashboardTab";
 import { CalendarTab } from "@/components/planner/CalendarTab";
 import { RoutinesTab } from "@/components/planner/RoutinesTab";
+import { RewardsTab } from "@/components/planner/RewardsTab";
 import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
-import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory, ChildTask } from "@/types/planner";
+import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory, ChildTask, Reward, RewardRedemption } from "@/types/planner";
 import { Users, Moon, Sun } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useDarkMode } from "@/hooks/useDarkMode";
@@ -23,6 +24,8 @@ const Index = () => {
   const [lastResetDate, setLastResetDate] = useLocalStorage<string>("family-planner-routine-reset", "");
   const [starHistory, setStarHistory] = useLocalStorage<StarHistory[]>("family-planner-star-history", []);
   const [childTasks, setChildTasks] = useLocalStorage<ChildTask[]>("family-planner-child-tasks", []);
+  const [rewards, setRewards] = useLocalStorage<Reward[]>("family-planner-rewards", []);
+  const [redemptions, setRedemptions] = useLocalStorage<RewardRedemption[]>("family-planner-redemptions", []);
 
   // Reset routines daily and save star history
   useEffect(() => {
@@ -86,6 +89,17 @@ const Index = () => {
             onRoutinesChange={setRoutines}
             childTasks={childTasks}
             onChildTasksChange={setChildTasks}
+          />
+        );
+      case "rewards":
+        return (
+          <RewardsTab
+            members={familyMembers}
+            starHistory={starHistory}
+            rewards={rewards}
+            onRewardsChange={setRewards}
+            redemptions={redemptions}
+            onRedemptionsChange={setRedemptions}
           />
         );
       case "shopping":
