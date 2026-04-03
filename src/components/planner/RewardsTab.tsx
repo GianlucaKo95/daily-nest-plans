@@ -36,6 +36,7 @@ export function RewardsTab({
   const [rewardCost, setRewardCost] = useState(10);
   const [rewardDescription, setRewardDescription] = useState("");
   const [rewardEmoji, setRewardEmoji] = useState("🎁");
+  const [confirmRedeem, setConfirmRedeem] = useState<{ reward: Reward; childId: string } | null>(null);
 
   const childMembers = members.filter((m) => m.isChild);
 
@@ -281,7 +282,7 @@ export function RewardsTab({
                             size="sm"
                             className={cn("gap-1.5 text-xs", !canRedeem && "opacity-50")}
                             disabled={!canRedeem}
-                            onClick={() => redeemReward(reward, child.id)}
+                            onClick={() => setConfirmRedeem({ reward, childId: child.id })}
                           >
                             <MemberAvatar member={child} size="xs" />
                             Einlösen
@@ -389,6 +390,44 @@ export function RewardsTab({
             </Button>
             <Button onClick={saveReward} disabled={!rewardTitle.trim()}>
               {editingReward ? "Speichern" : "Erstellen"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Redeem Dialog */}
+      <Dialog open={!!confirmRedeem} onOpenChange={(open) => { if (!open) setConfirmRedeem(null); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Belohnung einlösen?</DialogTitle>
+          </DialogHeader>
+          {confirmRedeem && (() => {
+            const child = members.find(m => m.id === confirmRedeem.childId);
+            const available = getChildAvailableStars(confirmRedeem.childId);
+            return (
+              <div className="py-4 space-y-3 text-center">
+                <span className="text-5xl block">{confirmRedeem.reward.emoji || "🎁"}</span>
+                <p className="font-semibold text-lg">{confirmRedeem.reward.title}</p>
+                <p className="text-muted-foreground text-sm">
+                  {child?.name} möchte <span className="font-bold text-yellow-600 dark:text-yellow-400">{confirmRedeem.reward.starCost} ⭐</span> ausgeben.
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  Verbleibend: {available - confirmRedeem.reward.starCost} ⭐
+                </p>
+              </div>
+            );
+          })()}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmRedeem(null)}>
+              Abbrechen
+            </Button>
+            <Button onClick={() => {
+              if (confirmRedeem) {
+                redeemReward(confirmRedeem.reward, confirmRedeem.childId);
+                setConfirmRedeem(null);
+              }
+            }}>
+              Ja, einlösen
             </Button>
           </DialogFooter>
         </DialogContent>
