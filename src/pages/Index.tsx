@@ -11,9 +11,11 @@ import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHisto
 import { Users, Moon, Sun } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useDarkMode } from "@/hooks/useDarkMode";
+import { useWakeLock } from "@/hooks/useWakeLock";
 import { format, startOfDay } from "date-fns";
 
 const Index = () => {
+  useWakeLock();
   const [isDark, setIsDark] = useDarkMode();
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
   const [familyMembers, setFamilyMembers] = useLocalStorage<FamilyMember[]>("family-planner-members", []);
