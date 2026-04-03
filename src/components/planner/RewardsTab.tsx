@@ -282,7 +282,7 @@ export function RewardsTab({
                             size="sm"
                             className={cn("gap-1.5 text-xs", !canRedeem && "opacity-50")}
                             disabled={!canRedeem}
-                            onClick={() => redeemReward(reward, child.id)}
+                            onClick={() => setConfirmRedeem({ reward, childId: child.id })}
                           >
                             <MemberAvatar member={child} size="xs" />
                             Einlösen
