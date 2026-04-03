@@ -140,28 +140,28 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b bg-card/80 backdrop-blur-sm sticky top-0 z-10">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center">
-                <Users className="h-5 w-5 text-primary-foreground" />
+    <div className="min-h-[100dvh] flex flex-col bg-background">
+      <header className="border-b bg-card/80 backdrop-blur-sm sticky top-0 z-10 shrink-0">
+        <div className="container mx-auto px-3 py-2 md:px-4 md:py-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 md:gap-3 min-w-0">
+              <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl bg-primary flex items-center justify-center shrink-0">
+                <Users className="h-4 w-4 md:h-5 md:w-5 text-primary-foreground" />
               </div>
-              <div>
-                <h1 className="text-xl font-bold text-foreground">
+              <div className="min-w-0">
+                <h1 className="text-base md:text-xl font-bold text-foreground truncate">
                   Familienplaner
                 </h1>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs md:text-sm text-muted-foreground hidden sm:block">
                   Organisiert euer Familienleben gemeinsam
                 </p>
               </div>
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 md:gap-3 shrink-0">
               <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
               <button
                 onClick={() => setIsDark(!isDark)}
-                className="p-2.5 rounded-lg bg-card border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                className="p-2 md:p-2.5 rounded-lg bg-card border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                 aria-label="Toggle dark mode"
               >
                 {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
@@ -171,7 +171,7 @@ const Index = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-6">
+      <main className="container mx-auto px-3 py-3 md:px-4 md:py-6 flex-1 pb-20 md:pb-6">
         {renderActiveTab()}
       </main>
     </div>

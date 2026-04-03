@@ -137,4 +137,8 @@
   .list-item-done {
     @apply line-through text-muted-foreground opacity-60;
   }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
 }
