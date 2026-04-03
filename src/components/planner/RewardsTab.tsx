@@ -36,6 +36,7 @@ export function RewardsTab({
   const [rewardCost, setRewardCost] = useState(10);
   const [rewardDescription, setRewardDescription] = useState("");
   const [rewardEmoji, setRewardEmoji] = useState("🎁");
+  const [confirmRedeem, setConfirmRedeem] = useState<{ reward: Reward; childId: string } | null>(null);
 
   const childMembers = members.filter((m) => m.isChild);
 
