@@ -162,6 +162,12 @@ export function importFromICal(icalString: string): CalendarEvent[] {
       };
     } else if (line === "END:VEVENT" && currentEvent) {
       if (currentEvent.title && currentEvent.date) {
+        // Auto-fix overnight events: if endTime <= startTime and no endDate, set endDate to next day
+        if (!currentEvent.isAllDay && currentEvent.time && currentEvent.endTime && currentEvent.endTime <= currentEvent.time && !currentEvent.endDate) {
+          const nextDay = new Date(currentEvent.date);
+          nextDay.setDate(nextDay.getDate() + 1);
+          currentEvent.endDate = nextDay;
+        }
         events.push(currentEvent as CalendarEvent);
       }
       currentEvent = null;
