@@ -33,15 +33,30 @@ export function importFromJSON(jsonString: string): { events: CalendarEvent[]; m
     }
     
     // Convert date strings back to Date objects and generate new IDs
-    const events = data.events.map(event => ({
-      ...event,
-      id: crypto.randomUUID(),
-      date: new Date(event.date),
-      endDate: event.endDate ? new Date(event.endDate) : undefined,
-      assignedTo: event.assignedTo || [],
-      recurrence: event.recurrence || "none",
-      isAllDay: event.isAllDay ?? true,
-    }));
+    const events = data.events.map(event => {
+      const date = new Date(event.date);
+      let endDate = event.endDate ? new Date(event.endDate) : undefined;
+      const isAllDay = event.isAllDay ?? true;
+      const time = event.time;
+      const endTime = event.endTime;
+
+      // Auto-fix overnight events: if endTime <= startTime and no endDate, set endDate to next day
+      if (!isAllDay && time && endTime && endTime <= time && !endDate) {
+        const nextDay = new Date(date);
+        nextDay.setDate(nextDay.getDate() + 1);
+        endDate = nextDay;
+      }
+
+      return {
+        ...event,
+        id: crypto.randomUUID(),
+        date,
+        endDate,
+        assignedTo: event.assignedTo || [],
+        recurrence: event.recurrence || "none",
+        isAllDay,
+      };
+    });
     
     return { events, members: data.members };
   } catch (error) {
@@ -147,6 +162,12 @@ export function importFromICal(icalString: string): CalendarEvent[] {
       };
     } else if (line === "END:VEVENT" && currentEvent) {
       if (currentEvent.title && currentEvent.date) {
+        // Auto-fix overnight events: if endTime <= startTime and no endDate, set endDate to next day
+        if (!currentEvent.isAllDay && currentEvent.time && currentEvent.endTime && currentEvent.endTime <= currentEvent.time && !currentEvent.endDate) {
+          const nextDay = new Date(currentEvent.date);
+          nextDay.setDate(nextDay.getDate() + 1);
+          currentEvent.endDate = nextDay;
+        }
         events.push(currentEvent as CalendarEvent);
       }
       currentEvent = null;
