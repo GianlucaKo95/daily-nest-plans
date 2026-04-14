@@ -1,4 +1,5 @@
 import { useState, useCallback } from "react";
+import { syncAssigneesByTitle } from "@/lib/calendarExport";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
@@ -157,7 +158,17 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   };
 
   const updateEvent = (updatedEvent: CalendarEvent) => {
-    onEventsChange(events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
+    // Find the original event to check if assignees changed
+    const originalEvent = events.find(e => e.id === updatedEvent.id);
+    const assigneesChanged = originalEvent && 
+      JSON.stringify(originalEvent.assignedTo.sort()) !== JSON.stringify(updatedEvent.assignedTo.sort());
+    
+    if (assigneesChanged) {
+      // Sync assignees to all events with the same title
+      onEventsChange(syncAssigneesByTitle(events, updatedEvent));
+    } else {
+      onEventsChange(events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
+    }
   };
 
   // Check if an event occurs on a specific date (including recurrences and multi-day spans)
