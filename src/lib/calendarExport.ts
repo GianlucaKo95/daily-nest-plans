@@ -1,4 +1,4 @@
-import { CalendarEvent, FamilyMember } from "@/types/planner";
+import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
 import { format } from "date-fns";
 
 interface ExportData {
