@@ -125,7 +125,7 @@ export function importFromJSON(jsonString: string): { events: CalendarEvent[]; m
       };
     });
     
-    return { events, members: data.members };
+    return { events: mergeSeriesEvents(events), members: data.members };
   } catch (error) {
     if (error instanceof Error) {
       throw new Error(`Failed to parse JSON: ${error.message}`);
@@ -278,7 +278,7 @@ export function importFromICal(icalString: string): CalendarEvent[] {
     }
   }
   
-  return events;
+  return mergeSeriesEvents(events);
 }
 
 function parseICalDate(dateStr: string): Date {
