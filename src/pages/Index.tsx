@@ -151,6 +151,10 @@ const Index = () => {
     }
   };
 
+  if (showOnboarding) {
+    return <OnboardingScreen onComplete={handleOnboardingComplete} />;
+  }
+
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background">
       <header className="border-b bg-card/80 backdrop-blur-sm sticky top-0 z-10 shrink-0">
