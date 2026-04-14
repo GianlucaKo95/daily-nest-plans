@@ -7,6 +7,7 @@ import { RewardsTab } from "@/components/planner/RewardsTab";
 import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
+import { OnboardingScreen } from "@/components/planner/OnboardingScreen";
 import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory, ChildTask, Reward, RewardRedemption } from "@/types/planner";
 import { Users, Moon, Sun } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
