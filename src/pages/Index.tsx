@@ -20,6 +20,7 @@ const Index = () => {
   const [isDark, setIsDark] = useDarkMode();
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
   const [familyMembers, setFamilyMembers] = useLocalStorage<FamilyMember[]>("family-planner-members", []);
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useLocalStorage<boolean>("family-planner-onboarded", false);
   const [events, setEvents] = useLocalStorage<CalendarEvent[]>("family-planner-events", []);
   const [routines, setRoutines] = useLocalStorage<Routine[]>("family-planner-tasks", []);
   const [shoppingItems, setShoppingItems] = useLocalStorage<ShoppingItem[]>("family-planner-shopping", []);
@@ -29,6 +30,14 @@ const Index = () => {
   const [childTasks, setChildTasks] = useLocalStorage<ChildTask[]>("family-planner-child-tasks", []);
   const [rewards, setRewards] = useLocalStorage<Reward[]>("family-planner-rewards", []);
   const [redemptions, setRedemptions] = useLocalStorage<RewardRedemption[]>("family-planner-redemptions", []);
+
+  // Show onboarding if never completed
+  const showOnboarding = !hasCompletedOnboarding && familyMembers.length === 0;
+
+  const handleOnboardingComplete = (members: FamilyMember[]) => {
+    setFamilyMembers(members);
+    setHasCompletedOnboarding(true);
+  };
 
   // Reset routines daily and save star history
   useEffect(() => {
