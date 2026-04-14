@@ -318,3 +318,17 @@ export function downloadFile(content: string, filename: string, mimeType: string
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
+
+// Sync assignedTo across all events with the same title
+export function syncAssigneesByTitle(events: CalendarEvent[], updatedEvent: CalendarEvent): CalendarEvent[] {
+  const titleKey = updatedEvent.title.trim().toLowerCase();
+  return events.map(e => {
+    if (e.title.trim().toLowerCase() === titleKey && e.id !== updatedEvent.id) {
+      return { ...e, assignedTo: [...updatedEvent.assignedTo] };
+    }
+    if (e.id === updatedEvent.id) {
+      return updatedEvent;
+    }
+    return e;
+  });
+}
