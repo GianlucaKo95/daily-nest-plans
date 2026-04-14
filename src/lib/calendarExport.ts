@@ -1,4 +1,4 @@
-import { CalendarEvent, FamilyMember } from "@/types/planner";
+import { CalendarEvent, FamilyMember, RecurrenceType } from "@/types/planner";
 import { format } from "date-fns";
 
 interface ExportData {
@@ -20,6 +20,73 @@ export function exportToJSON(events: CalendarEvent[], members?: FamilyMember[]):
     members,
   };
   return JSON.stringify(data, null, 2);
+}
+
+// Detect recurrence pattern from a sorted list of dates
+function detectRecurrencePattern(dates: Date[]): RecurrenceType {
+  if (dates.length < 2) return "none";
+  
+  const sorted = [...dates].sort((a, b) => a.getTime() - b.getTime());
+  const diffs: number[] = [];
+  
+  for (let i = 1; i < sorted.length; i++) {
+    diffs.push(Math.round((sorted[i].getTime() - sorted[i - 1].getTime()) / (1000 * 60 * 60 * 24)));
+  }
+  
+  // Check if all diffs are roughly the same
+  const avg = diffs.reduce((a, b) => a + b, 0) / diffs.length;
+  const allSimilar = diffs.every(d => Math.abs(d - avg) <= 2);
+  
+  if (!allSimilar) return "none";
+  
+  if (avg >= 1 && avg <= 2) return "daily";
+  if (avg >= 5 && avg <= 9) return "weekly";
+  if (avg >= 26 && avg <= 35) return "monthly";
+  if (avg >= 360 && avg <= 370) return "yearly";
+  
+  return "none";
+}
+
+// Merge separate events with same title into recurring events
+function mergeSeriesEvents(events: CalendarEvent[]): CalendarEvent[] {
+  const titleGroups = new Map<string, CalendarEvent[]>();
+  
+  for (const event of events) {
+    const key = event.title.trim().toLowerCase();
+    if (!titleGroups.has(key)) titleGroups.set(key, []);
+    titleGroups.get(key)!.push(event);
+  }
+  
+  const result: CalendarEvent[] = [];
+  
+  for (const [, group] of titleGroups) {
+    if (group.length < 3 || group[0].recurrence !== "none") {
+      // Too few to detect pattern, or already has recurrence – keep as-is
+      result.push(...group);
+      continue;
+    }
+    
+    const dates = group.map(e => new Date(e.date));
+    const pattern = detectRecurrencePattern(dates);
+    
+    if (pattern === "none") {
+      result.push(...group);
+      continue;
+    }
+    
+    // Merge: use the earliest event as base, combine all assignedTo
+    const sorted = [...group].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    const base = sorted[0];
+    const allAssignees = [...new Set(sorted.flatMap(e => e.assignedTo))];
+    
+    result.push({
+      ...base,
+      assignedTo: allAssignees,
+      recurrence: pattern,
+    });
+  }
+  
+  return result;
 }
 
 // Import calendar data from JSON
@@ -58,7 +125,7 @@ export function importFromJSON(jsonString: string): { events: CalendarEvent[]; m
       };
     });
     
-    return { events, members: data.members };
+    return { events: mergeSeriesEvents(events), members: data.members };
   } catch (error) {
     if (error instanceof Error) {
       throw new Error(`Failed to parse JSON: ${error.message}`);
@@ -211,7 +278,7 @@ export function importFromICal(icalString: string): CalendarEvent[] {
     }
   }
   
-  return events;
+  return mergeSeriesEvents(events);
 }
 
 function parseICalDate(dateStr: string): Date {
@@ -250,4 +317,18 @@ export function downloadFile(content: string, filename: string, mimeType: string
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+// Sync assignedTo across all events with the same title
+export function syncAssigneesByTitle(events: CalendarEvent[], updatedEvent: CalendarEvent): CalendarEvent[] {
+  const titleKey = updatedEvent.title.trim().toLowerCase();
+  return events.map(e => {
+    if (e.title.trim().toLowerCase() === titleKey && e.id !== updatedEvent.id) {
+      return { ...e, assignedTo: [...updatedEvent.assignedTo] };
+    }
+    if (e.id === updatedEvent.id) {
+      return updatedEvent;
+    }
+    return e;
+  });
 }
