@@ -34,14 +34,27 @@ export function generateInviteCode(familyData: {
 
 export function generateInviteLink(baseUrl: string, familyData: {
   members: unknown[];
+  events?: unknown[];
+  routines?: unknown[];
+  shoppingItems?: unknown[];
+  meals?: unknown[];
+  rewards?: unknown[];
+  redemptions?: unknown[];
 }): string {
-  // Encode only members (lightweight) directly in URL
   const payload = JSON.stringify(familyData);
   const encoded = btoa(unescape(encodeURIComponent(payload)));
   return `${baseUrl}?join=${encoded}`;
 }
 
-export function parseInviteLink(joinParam: string): { members: unknown[] } | null {
+export function parseInviteLink(joinParam: string): {
+  members: unknown[];
+  events?: unknown[];
+  routines?: unknown[];
+  shoppingItems?: unknown[];
+  meals?: unknown[];
+  rewards?: unknown[];
+  redemptions?: unknown[];
+} | null {
   try {
     const decoded = decodeURIComponent(escape(atob(joinParam)));
     return JSON.parse(decoded);
