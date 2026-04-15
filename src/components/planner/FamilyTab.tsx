@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check } from "lucide-react";
-import { FamilyMember } from "@/types/planner";
+import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, Reward, RewardRedemption } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -24,9 +24,15 @@ const AVATAR_COLORS = [
 interface FamilyTabProps {
   members: FamilyMember[];
   onMembersChange: (members: FamilyMember[]) => void;
+  events: CalendarEvent[];
+  routines: Routine[];
+  shoppingItems: ShoppingItem[];
+  meals: MealPlan[];
+  rewards: Reward[];
+  redemptions: RewardRedemption[];
 }
 
-export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
+export function FamilyTab({ members, onMembersChange, events, routines, shoppingItems, meals, rewards, redemptions }: FamilyTabProps) {
   const [newMemberName, setNewMemberName] = useState("");
   const [isNewMemberChild, setIsNewMemberChild] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -290,7 +296,7 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
         </CardContent>
       </Card>
 
-      <FamilySharingCard members={members} />
+      <FamilySharingCard members={members} events={events} routines={routines} shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />
 
       <DeleteConfirmDialog
         open={!!deletingMemberId}
