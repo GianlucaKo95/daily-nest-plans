@@ -160,7 +160,7 @@ const Index = () => {
           />
         );
       case "family":
-        return <FamilyTab members={familyMembers} onMembersChange={setFamilyMembers} />;
+        return <FamilyTab members={familyMembers} onMembersChange={setFamilyMembers} events={events} routines={routines} shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />;
       default:
         return (
           <DashboardTab
