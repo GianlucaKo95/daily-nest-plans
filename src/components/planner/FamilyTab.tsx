@@ -8,6 +8,7 @@ import { FamilyMember } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { FamilySharingCard } from "./FamilySharingCard";
 
 const AVATAR_COLORS = [
   "#2F8FA3",
@@ -288,6 +289,8 @@ export function FamilyTab({ members, onMembersChange }: FamilyTabProps) {
           )}
         </CardContent>
       </Card>
+
+      <FamilySharingCard members={members} />
 
       <DeleteConfirmDialog
         open={!!deletingMemberId}

@@ -14,6 +14,9 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { format, startOfDay } from "date-fns";
+import { parseInviteLink, getOrCreateDeviceId } from "@/lib/familySharing";
+import { useSearchParams } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 
 const Index = () => {
   useWakeLock();
@@ -21,6 +24,31 @@ const Index = () => {
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
   const [familyMembers, setFamilyMembers] = useLocalStorage<FamilyMember[]>("family-planner-members", []);
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useLocalStorage<boolean>("family-planner-onboarded", false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { toast } = useToast();
+
+  // Initialize device ID on first visit
+  useEffect(() => {
+    getOrCreateDeviceId();
+  }, []);
+
+  // Handle invite link (?join=...)
+  useEffect(() => {
+    const joinParam = searchParams.get("join");
+    if (joinParam) {
+      const data = parseInviteLink(joinParam);
+      if (data && data.members && Array.isArray(data.members) && data.members.length > 0) {
+        setFamilyMembers(data.members as FamilyMember[]);
+        setHasCompletedOnboarding(true);
+        toast({
+          title: "Familie beigetreten! 🎉",
+          description: `Du bist jetzt mit ${(data.members as FamilyMember[]).length} Familienmitgliedern verbunden.`,
+        });
+      }
+      // Remove join param from URL
+      setSearchParams({}, { replace: true });
+    }
+  }, [searchParams, setSearchParams, setFamilyMembers, setHasCompletedOnboarding, toast]);
   const [events, setEvents] = useLocalStorage<CalendarEvent[]>("family-planner-events", []);
   const [routines, setRoutines] = useLocalStorage<Routine[]>("family-planner-tasks", []);
   const [shoppingItems, setShoppingItems] = useLocalStorage<ShoppingItem[]>("family-planner-shopping", []);
