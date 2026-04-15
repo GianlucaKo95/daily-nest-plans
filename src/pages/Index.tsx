@@ -26,6 +26,15 @@ const Index = () => {
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useLocalStorage<boolean>("family-planner-onboarded", false);
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
+  const [events, setEvents] = useLocalStorage<CalendarEvent[]>("family-planner-events", []);
+  const [routines, setRoutines] = useLocalStorage<Routine[]>("family-planner-tasks", []);
+  const [shoppingItems, setShoppingItems] = useLocalStorage<ShoppingItem[]>("family-planner-shopping", []);
+  const [meals, setMeals] = useLocalStorage<MealPlan[]>("family-planner-meals", []);
+  const [lastResetDate, setLastResetDate] = useLocalStorage<string>("family-planner-routine-reset", "");
+  const [starHistory, setStarHistory] = useLocalStorage<StarHistory[]>("family-planner-star-history", []);
+  const [childTasks, setChildTasks] = useLocalStorage<ChildTask[]>("family-planner-child-tasks", []);
+  const [rewards, setRewards] = useLocalStorage<Reward[]>("family-planner-rewards", []);
+  const [redemptions, setRedemptions] = useLocalStorage<RewardRedemption[]>("family-planner-redemptions", []);
 
   // Initialize device ID on first visit
   useEffect(() => {
@@ -54,15 +63,6 @@ const Index = () => {
       setSearchParams({}, { replace: true });
     }
   }, [searchParams, setSearchParams, setFamilyMembers, setHasCompletedOnboarding, toast, setEvents, setRoutines, setShoppingItems, setMeals, setRewards, setRedemptions]);
-  const [events, setEvents] = useLocalStorage<CalendarEvent[]>("family-planner-events", []);
-  const [routines, setRoutines] = useLocalStorage<Routine[]>("family-planner-tasks", []);
-  const [shoppingItems, setShoppingItems] = useLocalStorage<ShoppingItem[]>("family-planner-shopping", []);
-  const [meals, setMeals] = useLocalStorage<MealPlan[]>("family-planner-meals", []);
-  const [lastResetDate, setLastResetDate] = useLocalStorage<string>("family-planner-routine-reset", "");
-  const [starHistory, setStarHistory] = useLocalStorage<StarHistory[]>("family-planner-star-history", []);
-  const [childTasks, setChildTasks] = useLocalStorage<ChildTask[]>("family-planner-child-tasks", []);
-  const [rewards, setRewards] = useLocalStorage<Reward[]>("family-planner-rewards", []);
-  const [redemptions, setRedemptions] = useLocalStorage<RewardRedemption[]>("family-planner-redemptions", []);
 
   // Show onboarding if never completed
   const showOnboarding = !hasCompletedOnboarding && familyMembers.length === 0;
