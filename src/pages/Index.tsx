@@ -39,16 +39,21 @@ const Index = () => {
       const data = parseInviteLink(joinParam);
       if (data && data.members && Array.isArray(data.members) && data.members.length > 0) {
         setFamilyMembers(data.members as FamilyMember[]);
+        if (data.events && Array.isArray(data.events)) setEvents(data.events as CalendarEvent[]);
+        if (data.routines && Array.isArray(data.routines)) setRoutines(data.routines as Routine[]);
+        if (data.shoppingItems && Array.isArray(data.shoppingItems)) setShoppingItems(data.shoppingItems as ShoppingItem[]);
+        if (data.meals && Array.isArray(data.meals)) setMeals(data.meals as MealPlan[]);
+        if (data.rewards && Array.isArray(data.rewards)) setRewards(data.rewards as Reward[]);
+        if (data.redemptions && Array.isArray(data.redemptions)) setRedemptions(data.redemptions as RewardRedemption[]);
         setHasCompletedOnboarding(true);
         toast({
           title: "Familie beigetreten! 🎉",
-          description: `Du bist jetzt mit ${(data.members as FamilyMember[]).length} Familienmitgliedern verbunden.`,
+          description: `Du bist jetzt mit ${(data.members as FamilyMember[]).length} Familienmitgliedern verbunden. Alle Daten wurden synchronisiert.`,
         });
       }
-      // Remove join param from URL
       setSearchParams({}, { replace: true });
     }
-  }, [searchParams, setSearchParams, setFamilyMembers, setHasCompletedOnboarding, toast]);
+  }, [searchParams, setSearchParams, setFamilyMembers, setHasCompletedOnboarding, toast, setEvents, setRoutines, setShoppingItems, setMeals, setRewards, setRedemptions]);
   const [events, setEvents] = useLocalStorage<CalendarEvent[]>("family-planner-events", []);
   const [routines, setRoutines] = useLocalStorage<Routine[]>("family-planner-tasks", []);
   const [shoppingItems, setShoppingItems] = useLocalStorage<ShoppingItem[]>("family-planner-shopping", []);
