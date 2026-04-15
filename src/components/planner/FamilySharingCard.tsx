@@ -4,21 +4,27 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Share2, Copy, Check, Smartphone } from "lucide-react";
 import { generateInviteLink } from "@/lib/familySharing";
-import { FamilyMember } from "@/types/planner";
+import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, Reward, RewardRedemption } from "@/types/planner";
 import { useToast } from "@/hooks/use-toast";
 
 interface FamilySharingCardProps {
   members: FamilyMember[];
+  events: CalendarEvent[];
+  routines: Routine[];
+  shoppingItems: ShoppingItem[];
+  meals: MealPlan[];
+  rewards: Reward[];
+  redemptions: RewardRedemption[];
 }
 
-export function FamilySharingCard({ members }: FamilySharingCardProps) {
+export function FamilySharingCard({ members, events, routines, shoppingItems, meals, rewards, redemptions }: FamilySharingCardProps) {
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const { toast } = useToast();
 
   const handleGenerateLink = () => {
     const baseUrl = window.location.origin;
-    const link = generateInviteLink(baseUrl, { members });
+    const link = generateInviteLink(baseUrl, { members, events, routines, shoppingItems, meals, rewards, redemptions });
     setInviteLink(link);
   };
 
