@@ -6,3 +6,10 @@ dist
 coverage
 npm-debug.log
 .DS_Store
+*.env
+*.env.*
+.env.local
+deploy.sh
+README.md
+*.test.*
+src/test/
