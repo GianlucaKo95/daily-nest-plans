@@ -1,9 +1,6 @@
 services:
   web:
-    image: daily-nest-plans:latest
-    build:
-      context: .
-      dockerfile: Dockerfile
+    image: ghcr.io/gianlucako95/daily-nest-plans:latest
     ports:
       - "8080:80"
     restart: unless-stopped
