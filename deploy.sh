@@ -1,22 +1,6 @@
 #!/bin/bash
 #
 # Deploy-Script für den Familienplaner
-# Baut die App und deployed sie per SSH auf einen Server.
-#
-# Verwendung:
-#   ./deploy.sh                          # Nutzt Standardwerte
-#   ./deploy.sh user@server /var/www/app # Eigene Werte
-#
-# Voraussetzungen:
-#   - Node.js & npm installiert
-#   - SSH-Zugang zum Server (am besten mit SSH-Key)
-#   - rsync installiert (lokal & auf dem Server)
-
-set -euo pipefail
-
-#!/bin/bash
-#
-# Deploy-Script für den Familienplaner
 # Baut ein Docker-Image lokal und deployed es per SSH auf einen Server.
 #
 # Verwendung:
