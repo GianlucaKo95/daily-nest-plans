@@ -47,8 +47,6 @@ Download the `compose.yaml` file directly from the repository's main branch:
 wget https://raw.githubusercontent.com/GianlucaKo95/daily-nest-plans/main/compose.yaml
 ```
 
-Replace `YOUR_GITHUB_USERNAME` with the GitHub username of the repository owner (or organization name if it's an org repository).
-
 ## Step 3: Deploy the Application
 
 Once you have authenticated and downloaded the compose file, start the application:
