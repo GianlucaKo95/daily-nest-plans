@@ -10,29 +10,9 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Authenticate with GitHub CLI
-      run: echo ${{ secrets.GITHUB_TOKEN }} | gh auth login --with-token
-
-    - name: Cleanup untagged images
-      run: |
-        # Extract owner and repo from github.repository (e.g., owner/repo)
-        OWNER=$(echo ${{ github.repository }} | cut -d'/' -f1)
-        REPO=$(echo ${{ github.repository }} | cut -d'/' -f2)
-        
-        # Convert to lowercase as required by GHCR
-        OWNER=$(echo $OWNER | tr '[:upper:]' '[:lower:]')
-        REPO=$(echo $REPO | tr '[:upper:]' '[:lower:]')
-        
-        # List container packages for the repository
-        PACKAGES=$(gh api /repos/$OWNER/$REPO/packages?package_type=container --jq '.[].name')
-        
-        for PACKAGE in $PACKAGES; do
-          echo "Checking package: $PACKAGE"
-          # List versions for the package
-          VERSIONS=$(gh api /repos/$OWNER/$REPO/packages/container/$PACKAGE/versions --jq '.[] | select(.metadata.container.tags | length == 0) | .id')
-          
-          for VERSION_ID in $VERSIONS; do
-            echo "Deleting untagged version $VERSION_ID for package $PACKAGE"
-            gh api -X DELETE /repos/$OWNER/$REPO/packages/container/$PACKAGE/versions/$VERSION_ID
-          done
-        done
+      - name: Prune
+        uses: vlaurin/action-ghcr-prune@v0.6.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          container: daily-nest-plans
+          prune-untagged: true
