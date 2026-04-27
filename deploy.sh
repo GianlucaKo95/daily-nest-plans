@@ -14,10 +14,26 @@
 
 set -euo pipefail
 
+#!/bin/bash
+#
+# Deploy-Script für den Familienplaner
+# Baut ein Docker-Image lokal und deployed es per SSH auf einen Server.
+#
+# Verwendung:
+#   ./deploy.sh                          # Nutzt Standardwerte
+#   ./deploy.sh user@server              # Eigener SSH-Host
+#
+# Voraussetzungen:
+#   - Docker installiert (lokal & auf dem Server)
+#   - SSH-Zugang zum Server (am besten mit SSH-Key)
+#   - docker compose auf dem Server verfügbar
+
+set -euo pipefail
+
 # === Konfiguration ===
 SERVER="${1:-user@dein-server.de}"
-REMOTE_PATH="${2:-/var/www/familienplaner}"
-BUILD_DIR="dist"
+IMAGE_NAME="daily-nest-plans"
+IMAGE_TAG="latest"
 
 # Farben
 GREEN='\033[0;32m'
@@ -27,25 +43,23 @@ NC='\033[0m'
 log() { echo -e "${GREEN}[✓]${NC} $1"; }
 err() { echo -e "${RED}[✗]${NC} $1"; exit 1; }
 
-# === 1. Abhängigkeiten installieren ===
-log "Installiere Abhängigkeiten..."
-npm install --silent || err "npm install fehlgeschlagen"
+# === 1. Docker-Image lokal bauen ===
+log "Baue Docker-Image ${IMAGE_NAME}:${IMAGE_TAG}..."
+docker build -t "${IMAGE_NAME}:${IMAGE_TAG}" . || err "Docker-Build fehlgeschlagen"
 
-# === 2. App bauen ===
-log "Baue die App..."
-npm run build || err "Build fehlgeschlagen"
+# === 2. Image exportieren und auf Server laden ===
+log "Übertrage Image auf ${SERVER}..."
+docker save "${IMAGE_NAME}:${IMAGE_TAG}" | ssh "$SERVER" "docker load" || err "Image-Transfer fehlgeschlagen"
 
-[ -d "$BUILD_DIR" ] || err "Build-Verzeichnis '$BUILD_DIR' nicht gefunden"
+# === 3. compose.yaml auf Server kopieren ===
+log "Kopiere compose.yaml auf den Server..."
+ssh "$SERVER" "mkdir -p ~/${IMAGE_NAME}"
+scp compose.yaml "$SERVER":~/"${IMAGE_NAME}/" || err "compose.yaml-Transfer fehlgeschlagen"
 
-# === 3. Auf Server deployen ===
-log "Deploye nach ${SERVER}:${REMOTE_PATH} ..."
-ssh "$SERVER" "mkdir -p $REMOTE_PATH"
-rsync -avz --delete "$BUILD_DIR/" "$SERVER:$REMOTE_PATH/" || err "rsync fehlgeschlagen"
-
-# === 4. Nginx neu laden (optional) ===
-log "Lade Nginx neu..."
-ssh "$SERVER" "sudo systemctl reload nginx 2>/dev/null || true"
+# === 4. Container auf dem Server neustarten ===
+log "Starte Container auf dem Server neu..."
+ssh "$SERVER" "cd ~/${IMAGE_NAME} && docker compose up -d --pull never" || err "docker compose up fehlgeschlagen"
 
 log "Deployment abgeschlossen! 🎉"
 echo ""
-echo "Deine App ist jetzt live unter der Server-Adresse."
+echo "Deine App läuft jetzt als Docker-Container auf ${SERVER}."
