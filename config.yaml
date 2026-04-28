@@ -1,5 +1,5 @@
 name: Daily Nest Plans
-version: "0000000"
+version: "0ea0e3c"
 slug: daily-nest-plans
 description: "Home Assistant add-on for the Daily Nest Plans app."
 startup: services
