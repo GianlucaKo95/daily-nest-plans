@@ -7,12 +7,7 @@ boot: auto
 host_network: false
 ingress: true
 ingress_port: 80
-map: false
 arch:
   - amd64
-  - arm64
-  - armv7
   - aarch64
-options: {}
-schema: {}
 image: ghcr.io/kreisverkehr/daily-nest-plans
