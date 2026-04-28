@@ -12,6 +12,7 @@ init: true
 healthcheck: true
 ingress: true
 ingress_port: 80
+ingress_stream: true
 arch:
   - amd64
   - aarch64
