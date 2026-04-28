@@ -8,6 +8,7 @@ on:
 
 jobs:
   build:
+    if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
 
     steps:
@@ -16,6 +17,11 @@ jobs:
 
     - name: Set lowercase repository name
       run: echo "REPO_NAME=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+
+    - name: Set short commit hash
+      run: |
+        SHORT_HASH="${GITHUB_SHA:0:7}"
+        echo "SHORT_HASH=$SHORT_HASH" >> $GITHUB_ENV
 
     - name: Log in to GitHub Container Registry
       if: github.event_name == 'push'
@@ -34,4 +40,23 @@ jobs:
         context: .
         platforms: linux/amd64,linux/arm64
         push: ${{ github.event_name == 'push' }}
-        tags: ghcr.io/${{ env.REPO_NAME }}:latest
+        tags: |
+          ghcr.io/${{ env.REPO_NAME }}:latest
+          ghcr.io/${{ env.REPO_NAME }}:${{ env.SHORT_HASH }}
+
+    - name: Update add-on config with short hash
+      if: github.event_name == 'push'
+      run: |
+        FILE=config.yaml
+        sed -i "s/^version:.*/version: \"${SHORT_HASH}\"/" "$FILE"
+        sed -i "s|^url: .*|url: \"https://github.com/${REPO_NAME}\"|" "$FILE"
+        sed -i "s|^documentation: .*|documentation: \"https://github.com/${REPO_NAME}/blob/main/README.md\"|" "$FILE"
+        sed -i "s|^image: .*|image: ghcr.io/${REPO_NAME}|" "$FILE"
+
+    - name: Commit and push config.yaml update
+      if: github.event_name == 'push'
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git add config.yaml
+        git diff --cached --quiet || (git commit -m "Update Home Assistant add-on version to ${SHORT_HASH}" && git push)
