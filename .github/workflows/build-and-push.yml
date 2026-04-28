@@ -49,6 +49,8 @@ jobs:
       run: |
         FILE=config.yaml
         sed -i "s/^version:.*/version: \"${SHORT_HASH}\"/" "$FILE"
+        sed -i "s|^url: .*|url: \"https://github.com/${REPO_NAME}\"|" "$FILE"
+        sed -i "s|^documentation: .*|documentation: \"https://github.com/${REPO_NAME}/blob/main/README.md\"|" "$FILE"
         sed -i "s|^image: .*|image: ghcr.io/${REPO_NAME}|" "$FILE"
 
     - name: Commit and push config.yaml update
