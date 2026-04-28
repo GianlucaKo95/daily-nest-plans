@@ -23,20 +23,6 @@ jobs:
         SHORT_HASH="${GITHUB_SHA:0:7}"
         echo "SHORT_HASH=$SHORT_HASH" >> $GITHUB_ENV
 
-    - name: Update add-on config with short hash
-      run: |
-        FILE=config.yaml
-        sed -i "s/^version:.*/version: \"${SHORT_HASH}\"/" "$FILE"
-        sed -i "s|^image: .*|image: ghcr.io/${REPO_NAME}|" "$FILE"
-
-    - name: Commit and push config.yaml update
-      if: github.event_name == 'push'
-      run: |
-        git config user.name "github-actions[bot]"
-        git config user.email "github-actions[bot]@users.noreply.github.com"
-        git add config.yaml
-        git diff --cached --quiet || (git commit -m "Update Home Assistant add-on version to ${SHORT_HASH}" && git push)
-
     - name: Log in to GitHub Container Registry
       if: github.event_name == 'push'
       uses: docker/login-action@v3
@@ -57,3 +43,18 @@ jobs:
         tags: |
           ghcr.io/${{ env.REPO_NAME }}:latest
           ghcr.io/${{ env.REPO_NAME }}:${{ env.SHORT_HASH }}
+
+    - name: Update add-on config with short hash
+      if: github.event_name == 'push'
+      run: |
+        FILE=config.yaml
+        sed -i "s/^version:.*/version: \"${SHORT_HASH}\"/" "$FILE"
+        sed -i "s|^image: .*|image: ghcr.io/${REPO_NAME}|" "$FILE"
+
+    - name: Commit and push config.yaml update
+      if: github.event_name == 'push'
+      run: |
+        git config user.name "github-actions[bot]"
+        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git add config.yaml
+        git diff --cached --quiet || (git commit -m "Update Home Assistant add-on version to ${SHORT_HASH}" && git push)
