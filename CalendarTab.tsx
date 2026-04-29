@@ -1,0 +1,581 @@
+import { generateUUID } from "@/lib/uuid";
+import { useState, useCallback } from "react";
+import { syncAssigneesByTitle } from "@/lib/calendarExport";
+import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
+import { Calendar } from "@/components/ui/calendar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Plus, CalendarDays, Repeat, Clock, ChevronLeft, ChevronRight, Cake } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+import { CalendarEvent, FamilyMember, RecurrenceType, EventType } from "@/types/planner";
+import { format, isSameDay, addDays, addWeeks, addMonths, addYears, subDays, subWeeks, subMonths, isBefore, isAfter, startOfDay, startOfWeek, endOfWeek } from "date-fns";
+import { de } from "date-fns/locale";
+import { MultiMemberSelect } from "./MultiMemberSelect";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { EventEditDialog } from "./EventEditDialog";
+import { HourlyDayView } from "./HourlyDayView";
+import { WeeklyView } from "./WeeklyView";
+import { MonthlyView } from "./MonthlyView";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CalendarExportImport } from "./CalendarExportImport";
+
+interface CalendarTabProps {
+  members: FamilyMember[];
+  events: CalendarEvent[];
+  onEventsChange: (events: CalendarEvent[]) => void;
+}
+
+const recurrenceLabels: Record<RecurrenceType, string> = {
+  none: "Keine Wiederholung",
+  daily: "Täglich",
+  weekly: "Wöchentlich",
+  monthly: "Monatlich",
+  yearly: "Jährlich",
+};
+
+export type CalendarViewMode = "day" | "week" | "month";
+
+export function CalendarTab({ members, events, onEventsChange }: CalendarTabProps) {
+  const [date, setDate] = useState<Date | undefined>(new Date());
+  const [viewMode, setViewMode] = useState<CalendarViewMode>("day");
+  const [newEventTitle, setNewEventTitle] = useState("");
+  const [newEventAssignees, setNewEventAssignees] = useState<string[]>([]);
+  const [newEventRecurrence, setNewEventRecurrence] = useState<RecurrenceType>("none");
+  const [newEventType, setNewEventType] = useState<EventType>("default");
+  const [newEventBirthYear, setNewEventBirthYear] = useState<string>("");
+  
+  // Default to current time, not all-day
+  const getCurrentTimeRounded = () => {
+    const now = new Date();
+    const minutes = Math.ceil(now.getMinutes() / 15) * 15;
+    const hours = minutes === 60 ? now.getHours() + 1 : now.getHours();
+    return `${(hours % 24).toString().padStart(2, "0")}:${(minutes % 60).toString().padStart(2, "0")}`;
+  };
+  
+  const getEndTimeFromStart = (startTime: string) => {
+    const [hours, minutes] = startTime.split(":").map(Number);
+    const endHours = (hours + 1) % 24;
+    return `${endHours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}`;
+  };
+  
+  const [newEventIsAllDay, setNewEventIsAllDay] = useState(false);
+  const [newEventTime, setNewEventTime] = useState(getCurrentTimeRounded);
+  const [newEventEndTime, setNewEventEndTime] = useState(() => getEndTimeFromStart(getCurrentTimeRounded()));
+  const [newEventEndDate, setNewEventEndDate] = useState<Date | undefined>(undefined);
+  const [showAddEvent, setShowAddEvent] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+
+  // Sort events: all-day first, then by start time
+  const sortEvents = (eventsList: CalendarEvent[]) => {
+    return [...eventsList].sort((a, b) => {
+      // All-day events come first
+      if (a.isAllDay && !b.isAllDay) return -1;
+      if (!a.isAllDay && b.isAllDay) return 1;
+      
+      // Both all-day or both timed: sort by time
+      if (!a.isAllDay && !b.isAllDay) {
+        const timeA = a.time || "00:00";
+        const timeB = b.time || "00:00";
+        return timeA.localeCompare(timeB);
+      }
+      
+      return 0;
+    });
+  };
+
+  const addEvent = (title?: string, assignees?: string[], time?: string) => {
+    const eventTitle = title || newEventTitle.trim();
+    const eventAssignees = assignees || newEventAssignees;
+    const eventTime = time || (newEventIsAllDay ? undefined : newEventTime || undefined);
+    
+    if (eventTitle && date) {
+      const endTime = eventTime ? 
+        `${(parseInt(eventTime.split(":")[0]) + 1).toString().padStart(2, "0")}:${eventTime.split(":")[1]}` : 
+        undefined;
+      
+      const isBirthday = title ? false : newEventType === "birthday";
+      const newEvent: CalendarEvent = {
+        id: generateUUID(),
+        title: eventTitle,
+        date: date,
+        endDate: isBirthday ? undefined : (newEventEndDate || undefined),
+        assignedTo: eventAssignees,
+        recurrence: isBirthday ? "yearly" : (title ? "none" : newEventRecurrence),
+        isAllDay: isBirthday ? true : (title ? false : newEventIsAllDay),
+        time: isBirthday ? undefined : eventTime,
+        endTime: isBirthday ? undefined : (title ? endTime : (newEventIsAllDay ? undefined : newEventEndTime || undefined)),
+        eventType: isBirthday ? "birthday" : "default",
+        birthYear: isBirthday && newEventBirthYear ? parseInt(newEventBirthYear) : undefined,
+      };
+      onEventsChange([...events, newEvent]);
+      
+      if (!title) {
+        setNewEventTitle("");
+        setNewEventAssignees([]);
+        setNewEventRecurrence("none");
+        setNewEventIsAllDay(false);
+        setNewEventEndDate(undefined);
+        setNewEventType("default");
+        setNewEventBirthYear("");
+        const currentTime = getCurrentTimeRounded();
+        setNewEventTime(currentTime);
+        setNewEventEndTime(getEndTimeFromStart(currentTime));
+        setShowAddEvent(false);
+      }
+      
+      return newEvent;
+    }
+    return null;
+  };
+
+  const handleQuickCreate = (memberId: string, time: string) => {
+    const title = prompt("Termin-Titel:");
+    if (title?.trim()) {
+      addEvent(title.trim(), [memberId], time);
+    }
+  };
+
+  const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
+
+  const removeEvent = (id: string) => {
+    setDeletingEventId(id);
+  };
+
+  const confirmDeleteEvent = () => {
+    if (deletingEventId) {
+      onEventsChange(events.filter((event) => event.id !== deletingEventId));
+      setDeletingEventId(null);
+    }
+  };
+
+  const updateEvent = (updatedEvent: CalendarEvent) => {
+    // Find the original event to check if assignees changed
+    const originalEvent = events.find(e => e.id === updatedEvent.id);
+    const assigneesChanged = originalEvent && 
+      JSON.stringify(originalEvent.assignedTo.sort()) !== JSON.stringify(updatedEvent.assignedTo.sort());
+    
+    if (assigneesChanged) {
+      // Sync assignees to all events with the same title
+      onEventsChange(syncAssigneesByTitle(events, updatedEvent));
+    } else {
+      onEventsChange(events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
+    }
+  };
+
+  // Check if an event occurs on a specific date (including recurrences and multi-day spans)
+  const eventOccursOnDate = (event: CalendarEvent, checkDate: Date): boolean => {
+    const eventStartDate = startOfDay(new Date(event.date));
+    const targetDate = startOfDay(checkDate);
+    
+    // Determine the effective end date
+    const eventEndDate = event.endDate 
+      ? startOfDay(new Date(event.endDate)) 
+      : (!event.isAllDay && event.time && event.endTime && event.endTime < event.time)
+        ? startOfDay(addDays(new Date(event.date), 1)) // overnight event
+        : eventStartDate;
+    
+    // Check if target falls within the date range (start to end inclusive)
+    const isInRange = (start: Date) => {
+      const end = addDays(start, Math.round((eventEndDate.getTime() - eventStartDate.getTime()) / (1000 * 60 * 60 * 24)));
+      return (isSameDay(targetDate, start) || isAfter(targetDate, start)) && 
+             (isSameDay(targetDate, end) || isBefore(targetDate, end));
+    };
+    
+    if (isInRange(eventStartDate)) return true;
+    
+    if (event.recurrence === "none") return false;
+    
+    // Check recurrence (limit to 2 years ahead for performance)
+    const maxDate = addYears(eventStartDate, 2);
+    if (isAfter(targetDate, maxDate)) return false;
+    
+    let current = eventStartDate;
+    const addFn = {
+      daily: (d: Date) => addDays(d, 1),
+      weekly: (d: Date) => addWeeks(d, 1),
+      monthly: (d: Date) => addMonths(d, 1),
+      yearly: (d: Date) => addYears(d, 1),
+    }[event.recurrence];
+    
+    while (isBefore(current, addDays(targetDate, 1))) {
+      if (isInRange(current)) return true;
+      current = addFn(current);
+      if (isAfter(current, maxDate)) break;
+    }
+    
+    return false;
+  };
+
+  const eventsForSelectedDate = sortEvents(
+    events.filter((event) => {
+      if (!date) return false;
+      return eventOccursOnDate(event, date);
+    })
+  );
+
+  const hasEventsOnDate = (checkDate: Date) => {
+    return events.some((event) => eventOccursOnDate(event, checkDate));
+  };
+
+  const navigateDate = (direction: "prev" | "next") => {
+    if (!date) return;
+    const fn = direction === "prev" 
+      ? { day: subDays, week: subWeeks, month: subMonths }
+      : { day: addDays, week: addWeeks, month: addMonths };
+    setDate(fn[viewMode](date, 1));
+  };
+
+  const goToToday = () => setDate(new Date());
+
+  const getViewTitle = () => {
+    if (!date) return "Datum auswählen";
+    switch (viewMode) {
+      case "day":
+        return format(date, "EEEE, d. MMMM yyyy", { locale: de });
+      case "week":
+        const weekStart = startOfWeek(date, { weekStartsOn: 1 });
+        const weekEnd = addDays(weekStart, 6);
+        return `${format(weekStart, "d. MMM", { locale: de })} – ${format(weekEnd, "d. MMM yyyy", { locale: de })}`;
+      case "month":
+        return format(date, "MMMM yyyy", { locale: de });
+    }
+  };
+
+  return (
+    <div className="animate-fade-in">
+
+
+
+      {/* Events view */}
+      <Card className="card-hover">
+        <CardHeader className="pb-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => navigateDate("prev")}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <Button variant="outline" size="sm" className="h-8 text-xs" onClick={goToToday}>
+                Heute
+              </Button>
+              <Button variant="outline" size="icon" className="h-8 w-8" onClick={() => navigateDate("next")}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+              <CardTitle className="text-lg font-semibold ml-2">
+                {getViewTitle()}
+              </CardTitle>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Tabs value={viewMode} onValueChange={(v) => setViewMode(v as CalendarViewMode)}>
+                <TabsList className="h-8">
+                  <TabsTrigger value="day" className="text-xs px-3">Tag</TabsTrigger>
+                  <TabsTrigger value="week" className="text-xs px-3">Woche</TabsTrigger>
+                  <TabsTrigger value="month" className="text-xs px-3">Monat</TabsTrigger>
+                </TabsList>
+              </Tabs>
+              <CalendarExportImport
+                events={events}
+                members={members}
+                onImport={(importedEvents) => {
+                  const eventsWithDates = importedEvents.map(e => ({
+                    ...e,
+                    date: new Date(e.date),
+                  }));
+                  onEventsChange([...events, ...eventsWithDates]);
+                }}
+              />
+              {!showAddEvent && (
+                <Button
+                  size="sm"
+                  onClick={() => setShowAddEvent(true)}
+                  className="gap-1"
+                >
+                  <Plus className="h-4 w-4" />
+                  Termin hinzufügen
+                </Button>
+              )}
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {showAddEvent && (
+            <div className="space-y-3 animate-fade-in p-4 bg-muted rounded-lg">
+              <Input
+                placeholder="Termin-Titel..."
+                value={newEventTitle}
+                onChange={(e) => setNewEventTitle(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && addEvent()}
+                autoFocus
+              />
+              <div className="flex flex-wrap gap-2 items-center">
+                <Select
+                  value={newEventType}
+                  onValueChange={(v) => {
+                    setNewEventType(v as EventType);
+                    if (v === "birthday") {
+                      setNewEventIsAllDay(true);
+                      setNewEventRecurrence("yearly");
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-[160px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="default">Termin</SelectItem>
+                    <SelectItem value="birthday">
+                      <span className="flex items-center gap-1">🎂 Geburtstag</span>
+                    </SelectItem>
+                  </SelectContent>
+                </Select>
+                <MultiMemberSelect
+                  members={members}
+                  value={newEventAssignees}
+                  onValueChange={setNewEventAssignees}
+                  placeholder="Mitglieder zuweisen..."
+                />
+                {newEventType !== "birthday" && (
+                  <Select
+                    value={newEventRecurrence}
+                    onValueChange={(v) => setNewEventRecurrence(v as RecurrenceType)}
+                  >
+                    <SelectTrigger className="w-[180px]">
+                      <Repeat className="h-4 w-4 mr-2 text-muted-foreground" />
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(Object.keys(recurrenceLabels) as RecurrenceType[]).map((key) => (
+                        <SelectItem key={key} value={key}>
+                          {recurrenceLabels[key]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              </div>
+              {newEventType === "birthday" && (
+                <div className="flex items-center gap-2">
+                  <Label className="shrink-0">Geburtsjahr:</Label>
+                  <Input
+                    type="number"
+                    placeholder="z.B. 1990"
+                    value={newEventBirthYear}
+                    onChange={(e) => setNewEventBirthYear(e.target.value)}
+                    className="w-[120px]"
+                    min="1900"
+                    max={new Date().getFullYear()}
+                  />
+                  <span className="text-sm text-muted-foreground">(optional, für Altersberechnung)</span>
+                </div>
+              )}
+              {newEventType !== "birthday" && (
+                <div className="flex flex-wrap gap-4 items-center">
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="all-day"
+                      checked={newEventIsAllDay}
+                      onCheckedChange={setNewEventIsAllDay}
+                    />
+                    <Label htmlFor="all-day">Ganztägig</Label>
+                  </div>
+                </div>
+              )}
+              {newEventType === "birthday" ? (
+                <div className="flex items-center gap-2">
+                  <Label className="w-16 shrink-0">Datum:</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal")}>
+                        <Cake className="mr-2 h-4 w-4" />
+                        {date ? format(date, "dd.MM.yyyy", { locale: de }) : "Datum"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={date}
+                        onSelect={setDate}
+                        locale={de}
+                        className="pointer-events-auto"
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-4 items-center">
+                  <div className="flex items-center gap-2">
+                    <Label className="w-16 shrink-0">Start:</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal")}>
+                          <CalendarDays className="mr-2 h-4 w-4" />
+                          {date ? format(date, "dd.MM.yyyy", { locale: de }) : "Datum"}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={date}
+                          onSelect={setDate}
+                          locale={de}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {!newEventIsAllDay && (
+                      <Input
+                        type="time"
+                        value={newEventTime}
+                        onChange={(e) => setNewEventTime(e.target.value)}
+                        className="w-[110px]"
+                      />
+                    )}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Label className="w-16 shrink-0">Ende:</Label>
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal")}>
+                          <CalendarDays className="mr-2 h-4 w-4" />
+                          {newEventEndDate ? format(newEventEndDate, "dd.MM.yyyy", { locale: de }) : (date ? format(date, "dd.MM.yyyy", { locale: de }) : "Datum")}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-auto p-0" align="start">
+                        <Calendar
+                          mode="single"
+                          selected={newEventEndDate || date}
+                          onSelect={(d) => d && setNewEventEndDate(d)}
+                          locale={de}
+                        />
+                      </PopoverContent>
+                    </Popover>
+                    {!newEventIsAllDay && (
+                      <Input
+                        type="time"
+                        value={newEventEndTime}
+                        onChange={(e) => setNewEventEndTime(e.target.value)}
+                        className="w-[110px]"
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
+              <div className="flex gap-2 justify-end">
+                <Button onClick={() => addEvent()} size="sm">
+                  <Plus className="h-4 w-4 mr-1" />
+                  Hinzufügen
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setShowAddEvent(false);
+                    setNewEventAssignees([]);
+                    setNewEventRecurrence("none");
+                    setNewEventIsAllDay(false);
+                    setNewEventEndDate(undefined);
+                    setNewEventType("default");
+                    setNewEventBirthYear("");
+                    const currentTime = getCurrentTimeRounded();
+                    setNewEventTime(currentTime);
+                    setNewEventEndTime(getEndTimeFromStart(currentTime));
+                  }}
+                >
+                  Abbrechen
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* View content based on mode */}
+          {viewMode === "day" && (
+            <HourlyDayView
+              members={members}
+              events={eventsForSelectedDate}
+              selectedDate={date || new Date()}
+              onEditEvent={setEditingEvent}
+              onDeleteEvent={removeEvent}
+              onUpdateEvent={updateEvent}
+              onCreateEvent={handleQuickCreate}
+            />
+          )}
+
+          {viewMode === "week" && (
+            <WeeklyView
+              members={members}
+              events={events}
+              selectedDate={date || new Date()}
+              onEditEvent={setEditingEvent}
+              onDeleteEvent={removeEvent}
+              onSelectDate={setDate}
+              onMoveEvent={(eventId, newDate, newTime) => {
+                const updated = events.map((e) => {
+                  if (e.id !== eventId) return e;
+                  const updatedEvent = { ...e, date: newDate };
+                  if (newTime !== undefined) {
+                    updatedEvent.time = newTime;
+                    updatedEvent.isAllDay = false;
+                  }
+                  return updatedEvent;
+                });
+                onEventsChange(updated);
+              }}
+              onCreateAtSlot={(slotDate, time) => {
+                setDate(slotDate);
+                setNewEventTime(time);
+                setNewEventEndTime(getEndTimeFromStart(time));
+                setNewEventIsAllDay(false);
+                setShowAddEvent(true);
+              }}
+              eventOccursOnDate={eventOccursOnDate}
+            />
+          )}
+
+          {viewMode === "month" && (
+            <MonthlyView
+              members={members}
+              events={events}
+              selectedDate={date || new Date()}
+              onSelectDate={(d) => {
+                setDate(d);
+                setViewMode("day");
+              }}
+              onEditEvent={setEditingEvent}
+              onMoveEvent={(eventId, newDate) => {
+                const updated = events.map((e) =>
+                  e.id === eventId ? { ...e, date: newDate } : e
+                );
+                onEventsChange(updated);
+              }}
+              eventOccursOnDate={eventOccursOnDate}
+            />
+          )}
+        </CardContent>
+      </Card>
+
+      <EventEditDialog
+        event={editingEvent}
+        members={members}
+        open={!!editingEvent}
+        onOpenChange={(open) => !open && setEditingEvent(null)}
+        onSave={updateEvent}
+      />
+
+      <DeleteConfirmDialog
+        open={!!deletingEventId}
+        onOpenChange={(open) => { if (!open) setDeletingEventId(null); }}
+        onConfirm={confirmDeleteEvent}
+        title="Termin löschen"
+        description="Möchtest du diesen Termin wirklich löschen?"
+      />
+    </div>
+  );
+}
