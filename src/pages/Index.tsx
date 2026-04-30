@@ -201,7 +201,18 @@ const Index = () => {
                 <Users className="h-4 w-4 md:h-5 md:w-5 text-primary-foreground" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-base md:text-xl font-bold text-foreground truncate">
+                <h1
+                  className={[
+                    "font-bold text-foreground leading-tight break-words",
+                    familySettings.familyName
+                      ? familySettings.familyName.length > 20
+                        ? "text-sm md:text-base"
+                        : familySettings.familyName.length > 12
+                        ? "text-base md:text-lg"
+                        : "text-base md:text-xl"
+                      : "text-base md:text-xl truncate",
+                  ].join(" ")}
+                >
                   {familySettings.familyName || "Familienplaner"}
                 </h1>
                 {!familySettings.familyName && (
