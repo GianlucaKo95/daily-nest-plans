@@ -103,3 +103,13 @@ export interface RewardRedemption {
   date: string; // yyyy-MM-dd
   starCost: number;
 }
+
+export type StickyNoteColor = "yellow" | "pink" | "blue" | "green" | "purple" | "orange";
+
+export interface StickyNote {
+  id: string;
+  text: string;
+  color: StickyNoteColor;
+  createdAt: string;
+  pinned?: boolean;
+}
