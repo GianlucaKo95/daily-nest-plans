@@ -202,11 +202,13 @@ const Index = () => {
               </div>
               <div className="min-w-0">
                 <h1 className="text-base md:text-xl font-bold text-foreground truncate">
-                  Familienplaner
+                  {familySettings.familyName || "Familienplaner"}
                 </h1>
-                <p className="text-xs md:text-sm text-muted-foreground hidden sm:block">
-                  Organisiert euer Familienleben gemeinsam
-                </p>
+                {!familySettings.familyName && (
+                  <p className="text-xs md:text-sm text-muted-foreground hidden sm:block">
+                    Organisiert euer Familienleben gemeinsam
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex items-center gap-2 md:gap-3 shrink-0">
