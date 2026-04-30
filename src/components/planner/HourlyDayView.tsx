@@ -371,20 +371,21 @@ export function HourlyDayView({
 
       {/* Hourly grid with sticky header */}
       <div className="relative border rounded-lg overflow-hidden">
-        {/* Outer scroll container — header + grid scroll together horizontally */}
-        <div className="overflow-x-auto">
-          {/* Sticky header row with member avatars */}
+        {/* Single scroll container — horizontal + vertical */}
+        <div className="overflow-x-auto overflow-y-auto max-h-[700px]" ref={gridRef}>
+          {/* One unified grid: header row + time rows share identical column widths */}
           <div
-            className="sticky top-0 bg-background z-20 border-b grid min-w-[600px]"
+            className="grid min-w-[600px]"
             style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
           >
-            <div className="py-2 px-2 flex items-center justify-end">
+            {/* ── Header row ── */}
+            <div className="sticky top-0 z-20 bg-background border-b py-2 px-2 flex items-center justify-end">
               <span className="text-xs text-muted-foreground">Zeit</span>
             </div>
             {members.map((member) => (
               <div
-                key={member.id}
-                className="py-2 border-l flex flex-col items-center gap-1"
+                key={`header-${member.id}`}
+                className="sticky top-0 z-20 bg-background border-b border-l py-2 flex flex-col items-center gap-1"
               >
                 <MemberAvatar member={member} size={member.avatar ? "xxl" : "xl"} />
                 {!member.avatar && (
@@ -394,15 +395,8 @@ export function HourlyDayView({
                 )}
               </div>
             ))}
-          </div>
 
-          {/* Scrollable time grid */}
-          <div className="overflow-y-auto max-h-[600px]" ref={gridRef}>
-          <div
-            className="grid min-w-[600px]"
-            style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
-          >
-            {/* Time labels column */}
+            {/* ── Time labels column ── */}
             <div className="relative">
               {HOURS.map((hour) => (
                 <div
@@ -416,11 +410,11 @@ export function HourlyDayView({
               {isToday() && <CurrentTimeIndicator />}
             </div>
 
-            {/* Member columns */}
+            {/* ── Member columns ── */}
             {members.map((member) => {
               const memberEvents = getEventsForMember(member.id, timedEvents);
               const isDragOver = dragOverMember === member.id;
-              
+
               return (
                 <div
                   key={member.id}
@@ -484,7 +478,6 @@ export function HourlyDayView({
                 </div>
               );
             })}
-          </div>
           </div>
         </div>
       </div>
