@@ -103,26 +103,28 @@ const Index = () => {
     }
   }, [lastResetDate, setLastResetDate, setRoutines, familyMembers, routines, setStarHistory]);
 
+  const dashboardTab = (
+    <DashboardTab
+      members={familyMembers}
+      events={events}
+      routines={routines}
+      shoppingItems={shoppingItems}
+      meals={meals}
+      onEventsChange={setEvents}
+      onRoutinesChange={setRoutines}
+      starHistory={starHistory}
+      childTasks={childTasks}
+      onChildTasksChange={setChildTasks}
+      familySettings={familySettings}
+      stickyNotes={stickyNotes}
+      onStickyNotesChange={setStickyNotes}
+    />
+  );
+
   const renderActiveTab = () => {
     switch (activeTab) {
       case "dashboard":
-        return (
-          <DashboardTab
-            members={familyMembers}
-            events={events}
-            routines={routines}
-            shoppingItems={shoppingItems}
-            meals={meals}
-            onEventsChange={setEvents}
-            onRoutinesChange={setRoutines}
-            starHistory={starHistory}
-            childTasks={childTasks}
-            onChildTasksChange={setChildTasks}
-            familySettings={familySettings}
-            stickyNotes={stickyNotes}
-            onStickyNotesChange={setStickyNotes}
-          />
-        );
+        return dashboardTab;
       case "calendar":
         return (
           <CalendarTab
@@ -172,23 +174,7 @@ const Index = () => {
       case "family":
         return <FamilyTab members={familyMembers} onMembersChange={setFamilyMembers} familySettings={familySettings} onFamilySettingsChange={setFamilySettings} events={events} routines={routines} shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />;
       default:
-        return (
-          <DashboardTab
-            members={familyMembers}
-            events={events}
-            routines={routines}
-            shoppingItems={shoppingItems}
-            meals={meals}
-            onEventsChange={setEvents}
-            onRoutinesChange={setRoutines}
-            starHistory={starHistory}
-            childTasks={childTasks}
-            onChildTasksChange={setChildTasks}
-            familySettings={familySettings}
-            stickyNotes={stickyNotes}
-            onStickyNotesChange={setStickyNotes}
-          />
-        );
+        return dashboardTab;
     }
   };
 
