@@ -8,7 +8,7 @@ import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
 import { OnboardingScreen } from "@/components/planner/OnboardingScreen";
-import { FamilyMember, FamilySettings, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory, ChildTask, Reward, RewardRedemption } from "@/types/planner";
+import { FamilyMember, FamilySettings, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory, ChildTask, Reward, RewardRedemption, StickyNote } from "@/types/planner";
 import { Users, Moon, Sun } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useDarkMode } from "@/hooks/useDarkMode";
@@ -36,6 +36,7 @@ const Index = () => {
   const [rewards, setRewards] = useLocalStorage<Reward[]>("family-planner-rewards", []);
   const [redemptions, setRedemptions] = useLocalStorage<RewardRedemption[]>("family-planner-redemptions", []);
   const [familySettings, setFamilySettings] = useLocalStorage<FamilySettings>("family-planner-settings", {});
+  const [stickyNotes, setStickyNotes] = useLocalStorage<StickyNote[]>("family-planner-sticky-notes", []);
 
   // Initialize device ID on first visit
   useEffect(() => {
@@ -118,6 +119,8 @@ const Index = () => {
             childTasks={childTasks}
             onChildTasksChange={setChildTasks}
             familySettings={familySettings}
+            stickyNotes={stickyNotes}
+            onStickyNotesChange={setStickyNotes}
           />
         );
       case "calendar":
@@ -182,6 +185,8 @@ const Index = () => {
             childTasks={childTasks}
             onChildTasksChange={setChildTasks}
             familySettings={familySettings}
+            stickyNotes={stickyNotes}
+            onStickyNotesChange={setStickyNotes}
           />
         );
     }
