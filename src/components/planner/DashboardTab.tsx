@@ -187,16 +187,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
 
   return (
     <div className="animate-fade-in space-y-6">
-      {/* Family Photo Banner */}
-      {familySettings.familyPhoto && (
-        <div className="relative w-full h-36 rounded-2xl overflow-hidden shadow-md">
-          <img
-            src={familySettings.familyPhoto}
-            alt="Familienfoto"
-            className="w-full h-full object-cover"
-          />
-        </div>
-      )}
+
 
 
 
