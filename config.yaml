@@ -11,8 +11,7 @@ host_network: false
 init: true
 healthcheck: true
 ingress: true
-ingress_port: 80
-ingress_stream: true
+ingress_port: 8099
 arch:
   - amd64
   - aarch64
