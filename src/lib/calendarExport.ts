@@ -53,7 +53,9 @@ function mergeSeriesEvents(events: CalendarEvent[]): CalendarEvent[] {
   const titleGroups = new Map<string, CalendarEvent[]>();
   
   for (const event of events) {
-    const key = event.title.trim().toLowerCase();
+    // Include time in key so same-title events at different times are NOT merged
+    const timeKey = event.isAllDay ? "allday" : (event.time || "allday");
+    const key = `${event.title.trim().toLowerCase()}__${timeKey}`;
     if (!titleGroups.has(key)) titleGroups.set(key, []);
     titleGroups.get(key)!.push(event);
   }
@@ -216,7 +218,7 @@ export function exportToICal(events: CalendarEvent[], calendarName = "Family Pla
 // Parse iCal format and extract events
 export function importFromICal(icalString: string): CalendarEvent[] {
   const events: CalendarEvent[] = [];
-  const lines = icalString.replace(/\r\n /g, "").split(/\r?\n/);
+  const lines = icalString.replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "").split(/\r?\n/);
   
   let currentEvent: Partial<CalendarEvent> | null = null;
   
@@ -240,8 +242,10 @@ export function importFromICal(icalString: string): CalendarEvent[] {
       }
       currentEvent = null;
     } else if (currentEvent) {
-      const [key, ...valueParts] = line.split(":");
-      const value = valueParts.join(":");
+      const colonIdx = line.indexOf(":");
+      if (colonIdx === -1) continue;
+      const key = line.slice(0, colonIdx);
+      const value = line.slice(colonIdx + 1);
       
       if (key === "SUMMARY") {
         currentEvent.title = value.replace(/\\([,;])/g, "$1");
@@ -283,8 +287,8 @@ export function importFromICal(icalString: string): CalendarEvent[] {
 }
 
 function parseICalDate(dateStr: string): Date {
-  // Remove any timezone suffix
-  const cleanDate = dateStr.replace(/Z$/, "");
+  // Remove timezone suffix (Z or +/-offset)
+  const cleanDate = dateStr.replace(/Z$/, "").replace(/[+-]\d{4}$/, "");
   
   if (cleanDate.length === 8) {
     // YYYYMMDD format
