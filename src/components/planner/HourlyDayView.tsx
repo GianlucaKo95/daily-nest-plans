@@ -371,31 +371,33 @@ export function HourlyDayView({
 
       {/* Hourly grid with sticky header */}
       <div className="relative border rounded-lg overflow-hidden">
-        {/* Sticky header row with member avatars */}
-        <div 
-          className="sticky top-0 bg-background z-20 border-b grid"
-          style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
-        >
-          <div className="py-2 px-2 flex items-center justify-end">
-            <span className="text-xs text-muted-foreground">Zeit</span>
-          </div>
-          {members.map((member) => (
-            <div
-              key={member.id}
-              className="py-2 border-l flex flex-col items-center gap-1"
-            >
-              <MemberAvatar member={member} size={member.avatar ? "xxl" : "xl"} />
-              {!member.avatar && (
-                <span className="text-sm font-medium truncate max-w-full px-1">
-                  {member.name}
-                </span>
-              )}
+        {/* Outer scroll container — header + grid scroll together horizontally */}
+        <div className="overflow-x-auto">
+          {/* Sticky header row with member avatars */}
+          <div
+            className="sticky top-0 bg-background z-20 border-b grid min-w-[600px]"
+            style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
+          >
+            <div className="py-2 px-2 flex items-center justify-end">
+              <span className="text-xs text-muted-foreground">Zeit</span>
             </div>
-          ))}
-        </div>
+            {members.map((member) => (
+              <div
+                key={member.id}
+                className="py-2 border-l flex flex-col items-center gap-1"
+              >
+                <MemberAvatar member={member} size={member.avatar ? "xxl" : "xl"} />
+                {!member.avatar && (
+                  <span className="text-sm font-medium truncate max-w-full px-1">
+                    {member.name}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
 
-        {/* Scrollable time grid */}
-        <div className="overflow-y-auto max-h-[600px]" ref={gridRef}>
+          {/* Scrollable time grid */}
+          <div className="overflow-y-auto max-h-[600px]" ref={gridRef}>
           <div
             className="grid min-w-[600px]"
             style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
@@ -482,6 +484,7 @@ export function HourlyDayView({
                 </div>
               );
             })}
+          </div>
           </div>
         </div>
       </div>
