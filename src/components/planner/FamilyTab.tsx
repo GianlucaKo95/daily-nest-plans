@@ -1,10 +1,11 @@
+import { generateUUID } from "@/lib/uuid";
 import { useState } from "react";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check } from "lucide-react";
-import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, Reward, RewardRedemption } from "@/types/planner";
+import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check, ImageIcon, X, Home } from "lucide-react";
+import { FamilyMember, FamilySettings, CalendarEvent, Routine, ShoppingItem, MealPlan, Reward, RewardRedemption } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -24,6 +25,8 @@ const AVATAR_COLORS = [
 interface FamilyTabProps {
   members: FamilyMember[];
   onMembersChange: (members: FamilyMember[]) => void;
+  familySettings: FamilySettings;
+  onFamilySettingsChange: (settings: FamilySettings) => void;
   events: CalendarEvent[];
   routines: Routine[];
   shoppingItems: ShoppingItem[];
@@ -32,12 +35,26 @@ interface FamilyTabProps {
   redemptions: RewardRedemption[];
 }
 
-export function FamilyTab({ members, onMembersChange, events, routines, shoppingItems, meals, rewards, redemptions }: FamilyTabProps) {
+export function FamilyTab({ members, onMembersChange, familySettings, onFamilySettingsChange, events, routines, shoppingItems, meals, rewards, redemptions }: FamilyTabProps) {
   const [newMemberName, setNewMemberName] = useState("");
   const [isNewMemberChild, setIsNewMemberChild] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
+
+  const handleFamilyPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      onFamilySettingsChange({ ...familySettings, familyPhoto: reader.result as string });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeFamilyPhoto = () => {
+    onFamilySettingsChange({ ...familySettings, familyPhoto: undefined });
+  };
 
   const startEditing = (member: FamilyMember) => {
     setEditingId(member.id);
@@ -63,7 +80,7 @@ export function FamilyTab({ members, onMembersChange, events, routines, shopping
   const addMember = () => {
     if (newMemberName.trim()) {
       const newMember: FamilyMember = {
-        id: crypto.randomUUID(),
+        id: generateUUID(),
         name: newMemberName.trim(),
         color: getNextColor(),
         isChild: isNewMemberChild,
@@ -248,6 +265,40 @@ export function FamilyTab({ members, onMembersChange, events, routines, shopping
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {/* Family Name Card */}
+      <Card className="card-hover">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+            <Home className="h-5 w-5 text-primary" />
+            Familienname
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-3 items-center">
+            <Input
+              placeholder="z.B. Familie Müller"
+              value={familySettings.familyName || ""}
+              onChange={(e) =>
+                onFamilySettingsChange({ ...familySettings, familyName: e.target.value })
+              }
+              className="flex-1"
+            />
+            {familySettings.familyName && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onFamilySettingsChange({ ...familySettings, familyName: undefined })}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            Wird oben in der App anstelle von "Familienplaner" angezeigt.
+          </p>
+        </CardContent>
+      </Card>
+
       <Card className="card-hover">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg font-semibold">

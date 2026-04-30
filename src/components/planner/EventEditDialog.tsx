@@ -220,6 +220,7 @@ export function EventEditDialog({
                     mode="single"
                     selected={startDate}
                     onSelect={(d) => d && setStartDate(d)}
+                    defaultMonth={startDate}
                     locale={de}
                   />
                 </PopoverContent>
@@ -249,6 +250,7 @@ export function EventEditDialog({
                     mode="single"
                     selected={endDate || startDate}
                     onSelect={(d) => d && setEndDate(d)}
+                    defaultMonth={endDate || startDate}
                     locale={de}
                   />
                 </PopoverContent>

@@ -1,3 +1,4 @@
+import { generateUUID } from "@/lib/uuid";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,7 +36,7 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
     setMembers([
       ...members,
       {
-        id: crypto.randomUUID(),
+        id: generateUUID(),
         name: newName.trim(),
         color,
         isChild,

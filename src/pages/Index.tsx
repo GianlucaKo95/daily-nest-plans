@@ -8,7 +8,7 @@ import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
 import { OnboardingScreen } from "@/components/planner/OnboardingScreen";
-import { FamilyMember, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory, ChildTask, Reward, RewardRedemption } from "@/types/planner";
+import { FamilyMember, FamilySettings, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory, ChildTask, Reward, RewardRedemption, StickyNote } from "@/types/planner";
 import { Users, Moon, Sun } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useDarkMode } from "@/hooks/useDarkMode";
@@ -35,6 +35,8 @@ const Index = () => {
   const [childTasks, setChildTasks] = useLocalStorage<ChildTask[]>("family-planner-child-tasks", []);
   const [rewards, setRewards] = useLocalStorage<Reward[]>("family-planner-rewards", []);
   const [redemptions, setRedemptions] = useLocalStorage<RewardRedemption[]>("family-planner-redemptions", []);
+  const [familySettings, setFamilySettings] = useLocalStorage<FamilySettings>("family-planner-settings", {});
+  const [stickyNotes, setStickyNotes] = useLocalStorage<StickyNote[]>("family-planner-sticky-notes", []);
 
   // Initialize device ID on first visit
   useEffect(() => {
@@ -101,23 +103,28 @@ const Index = () => {
     }
   }, [lastResetDate, setLastResetDate, setRoutines, familyMembers, routines, setStarHistory]);
 
+  const dashboardTab = (
+    <DashboardTab
+      members={familyMembers}
+      events={events}
+      routines={routines}
+      shoppingItems={shoppingItems}
+      meals={meals}
+      onEventsChange={setEvents}
+      onRoutinesChange={setRoutines}
+      starHistory={starHistory}
+      childTasks={childTasks}
+      onChildTasksChange={setChildTasks}
+      familySettings={familySettings}
+      stickyNotes={stickyNotes}
+      onStickyNotesChange={setStickyNotes}
+    />
+  );
+
   const renderActiveTab = () => {
     switch (activeTab) {
       case "dashboard":
-        return (
-          <DashboardTab
-            members={familyMembers}
-            events={events}
-            routines={routines}
-            shoppingItems={shoppingItems}
-            meals={meals}
-            onEventsChange={setEvents}
-            onRoutinesChange={setRoutines}
-            starHistory={starHistory}
-            childTasks={childTasks}
-            onChildTasksChange={setChildTasks}
-          />
-        );
+        return dashboardTab;
       case "calendar":
         return (
           <CalendarTab
@@ -165,22 +172,9 @@ const Index = () => {
           />
         );
       case "family":
-        return <FamilyTab members={familyMembers} onMembersChange={setFamilyMembers} events={events} routines={routines} shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />;
+        return <FamilyTab members={familyMembers} onMembersChange={setFamilyMembers} familySettings={familySettings} onFamilySettingsChange={setFamilySettings} events={events} routines={routines} shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />;
       default:
-        return (
-          <DashboardTab
-            members={familyMembers}
-            events={events}
-            routines={routines}
-            shoppingItems={shoppingItems}
-            meals={meals}
-            onEventsChange={setEvents}
-            onRoutinesChange={setRoutines}
-            starHistory={starHistory}
-            childTasks={childTasks}
-            onChildTasksChange={setChildTasks}
-          />
-        );
+        return dashboardTab;
     }
   };
 
@@ -198,12 +192,25 @@ const Index = () => {
                 <Users className="h-4 w-4 md:h-5 md:w-5 text-primary-foreground" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-base md:text-xl font-bold text-foreground truncate">
-                  Familienplaner
+                <h1
+                  className={[
+                    "font-bold text-foreground leading-tight break-words",
+                    familySettings.familyName
+                      ? familySettings.familyName.length > 20
+                        ? "text-sm md:text-base"
+                        : familySettings.familyName.length > 12
+                        ? "text-base md:text-lg"
+                        : "text-base md:text-xl"
+                      : "text-base md:text-xl truncate",
+                  ].join(" ")}
+                >
+                  {familySettings.familyName || "Familienplaner"}
                 </h1>
-                <p className="text-xs md:text-sm text-muted-foreground hidden sm:block">
-                  Organisiert euer Familienleben gemeinsam
-                </p>
+                {!familySettings.familyName && (
+                  <p className="text-xs md:text-sm text-muted-foreground hidden sm:block">
+                    Organisiert euer Familienleben gemeinsam
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex items-center gap-2 md:gap-3 shrink-0">

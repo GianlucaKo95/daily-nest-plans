@@ -36,23 +36,38 @@ function formatTimeFromHour(hour: number): string {
 
 function getEventPosition(event: CalendarEvent, selectedDate: Date): { top: number; height: number } | null {
   if (event.isAllDay || !event.time) return null;
-  
-  const eventStartDay = new Date(event.date).toDateString();
-  const eventEndDay = event.endDate ? new Date(event.endDate).toDateString() : eventStartDay;
+
+  // For recurring events, the selectedDate IS the occurrence date.
+  // We must treat it as the "start day" for positioning purposes.
+  const originalStartDay = new Date(event.date).toDateString();
   const currentDay = selectedDate.toDateString();
-  
+  const isRecurring = event.recurrence && event.recurrence !== "none";
+
+  // For a recurring event on a day other than the original start,
+  // treat the selectedDate as the start of this occurrence.
+  const isRecurrenceOccurrence = isRecurring && originalStartDay !== currentDay;
+
+  // Determine effective end day
+  const eventEndDay = event.endDate
+    ? new Date(event.endDate).toDateString()
+    : originalStartDay;
+
   let startHour: number;
   let endHour: number;
-  
-  if (eventStartDay === currentDay && eventEndDay === currentDay) {
+
+  if (isRecurrenceOccurrence) {
+    // Recurring occurrence: always show at the original time on this day
+    startHour = parseTime(event.time);
+    endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
+    if (endHour <= startHour) endHour = startHour + 1;
+  } else if (originalStartDay === currentDay && eventEndDay === currentDay) {
     // Single-day event
     startHour = parseTime(event.time);
     endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
-    // Handle overnight on same date (endTime < startTime, no endDate)
     if (endHour <= startHour && !event.endDate) {
-      endHour = 24; // Show until end of day on start date
+      endHour = 24;
     }
-  } else if (eventStartDay === currentDay) {
+  } else if (originalStartDay === currentDay) {
     // First day of multi-day event
     startHour = parseTime(event.time);
     endHour = 24;
@@ -65,9 +80,9 @@ function getEventPosition(event: CalendarEvent, selectedDate: Date): { top: numb
     startHour = 0;
     endHour = 24;
   }
-  
+
   const duration = Math.max(endHour - startHour, 0.5);
-  
+
   return {
     top: startHour * HOUR_HEIGHT,
     height: duration * HOUR_HEIGHT,
@@ -91,7 +106,7 @@ function CurrentTimeIndicator() {
 
   return (
     <div
-      className="absolute left-0 right-0 z-20 pointer-events-none"
+      className="absolute left-0 right-0 z-10 pointer-events-none"
       style={{ top: position }}
     >
       <div className="flex items-center">
@@ -356,34 +371,32 @@ export function HourlyDayView({
 
       {/* Hourly grid with sticky header */}
       <div className="relative border rounded-lg overflow-hidden">
-        {/* Sticky header row with member avatars */}
-        <div 
-          className="sticky top-0 bg-background z-20 border-b grid"
-          style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
-        >
-          <div className="py-2 px-2 flex items-center justify-end">
-            <span className="text-xs text-muted-foreground">Zeit</span>
-          </div>
-          {members.map((member) => (
-            <div
-              key={member.id}
-              className="py-2 border-l flex flex-col items-center gap-1"
-            >
-              <MemberAvatar member={member} size="md" />
-              <span className="text-sm font-medium truncate max-w-full px-1">
-                {member.name}
-              </span>
-            </div>
-          ))}
-        </div>
-
-        {/* Scrollable time grid */}
-        <div className="overflow-y-auto max-h-[600px]" ref={gridRef}>
+        {/* Single scroll container — horizontal + vertical */}
+        <div className="overflow-x-auto overflow-y-auto max-h-[700px]" ref={gridRef}>
+          {/* One unified grid: header row + time rows share identical column widths */}
           <div
             className="grid min-w-[600px]"
             style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
           >
-            {/* Time labels column */}
+            {/* ── Header row ── */}
+            <div className="sticky top-0 z-20 bg-background border-b py-2 px-2 flex items-center justify-end">
+              <span className="text-xs text-muted-foreground">Zeit</span>
+            </div>
+            {members.map((member) => (
+              <div
+                key={`header-${member.id}`}
+                className="sticky top-0 z-30 bg-background border-b border-l py-2 flex flex-col items-center gap-1"
+              >
+                <MemberAvatar member={member} size={member.avatar ? "xxl" : "xl"} />
+                {!member.avatar && (
+                  <span className="text-sm font-medium truncate max-w-full px-1">
+                    {member.name}
+                  </span>
+                )}
+              </div>
+            ))}
+
+            {/* ── Time labels column ── */}
             <div className="relative">
               {HOURS.map((hour) => (
                 <div
@@ -397,11 +410,11 @@ export function HourlyDayView({
               {isToday() && <CurrentTimeIndicator />}
             </div>
 
-            {/* Member columns */}
+            {/* ── Member columns ── */}
             {members.map((member) => {
               const memberEvents = getEventsForMember(member.id, timedEvents);
               const isDragOver = dragOverMember === member.id;
-              
+
               return (
                 <div
                   key={member.id}

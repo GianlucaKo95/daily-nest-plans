@@ -1,3 +1,4 @@
+import { generateUUID } from "@/lib/uuid";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,7 +24,7 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
   const addItem = () => {
     if (newItemName.trim()) {
       const newItem: ShoppingItem = {
-        id: crypto.randomUUID(),
+        id: generateUUID(),
         name: newItemName.trim(),
         checked: false,
         assignedTo: newItemAssignee,

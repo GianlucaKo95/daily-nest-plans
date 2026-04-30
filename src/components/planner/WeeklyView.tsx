@@ -262,18 +262,25 @@ export function WeeklyView({
 
                 {/* Events */}
                 {timedEvents.map((event) => {
-                  const eventStartDay = new Date(event.date).toDateString();
-                  const eventEndDay = event.endDate ? new Date(event.endDate).toDateString() : eventStartDay;
+                  const originalStartDay = new Date(event.date).toDateString();
+                  const eventEndDay = event.endDate ? new Date(event.endDate).toDateString() : originalStartDay;
                   const currentDay = day.toDateString();
-                  
+                  const isRecurring = event.recurrence && event.recurrence !== "none";
+                  const isRecurrenceOccurrence = isRecurring && originalStartDay !== currentDay;
+
                   let startHour: number;
                   let endHour: number;
-                  
-                  if (eventStartDay === currentDay && eventEndDay === currentDay) {
+
+                  if (isRecurrenceOccurrence) {
+                    // Recurring occurrence: show at original time on this day
+                    startHour = parseTime(event.time!);
+                    endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
+                    if (endHour <= startHour) endHour = startHour + 1;
+                  } else if (originalStartDay === currentDay && eventEndDay === currentDay) {
                     startHour = parseTime(event.time!);
                     endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
                     if (endHour <= startHour && !event.endDate) endHour = 24;
-                  } else if (eventStartDay === currentDay) {
+                  } else if (originalStartDay === currentDay) {
                     startHour = parseTime(event.time!);
                     endHour = 24;
                   } else if (eventEndDay === currentDay) {
@@ -283,7 +290,7 @@ export function WeeklyView({
                     startHour = 0;
                     endHour = 24;
                   }
-                  
+
                   const duration = Math.max(endHour - startHour, 0.5);
 
                   return (

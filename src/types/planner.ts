@@ -6,6 +6,11 @@ export interface FamilyMember {
   isChild?: boolean; // Distinguishes children from adults for routines
 }
 
+export interface FamilySettings {
+  familyPhoto?: string; // base64 family photo used as dashboard banner
+  familyName?: string;
+}
+
 export type RecurrenceType = "none" | "daily" | "weekly" | "monthly" | "yearly";
 
 export type EventType = "default" | "birthday";
@@ -97,4 +102,14 @@ export interface RewardRedemption {
   childId: string;
   date: string; // yyyy-MM-dd
   starCost: number;
+}
+
+export type StickyNoteColor = "yellow" | "pink" | "blue" | "green" | "purple" | "orange";
+
+export interface StickyNote {
+  id: string;
+  text: string;
+  color: StickyNoteColor;
+  createdAt: string;
+  pinned?: boolean;
 }

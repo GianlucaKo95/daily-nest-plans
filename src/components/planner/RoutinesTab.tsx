@@ -1,3 +1,4 @@
+import { generateUUID } from "@/lib/uuid";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,7 +53,7 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
     const routineTitle = title || newRoutineTitle.trim();
     if (routineTitle) {
       const newRoutine: Routine = {
-        id: crypto.randomUUID(),
+        id: generateUUID(),
         title: routineTitle,
         completed: false,
         createdAt: new Date(),
@@ -123,7 +124,7 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
               className="text-xs"
               onClick={() => {
                 const newRoutine: Routine = {
-                  id: crypto.randomUUID(),
+                  id: generateUUID(),
                   title: template,
                   completed: false,
                   createdAt: new Date(),
@@ -332,7 +333,7 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && newTaskTitle.trim()) {
                       onChildTasksChange([
-                        { id: crypto.randomUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee },
+                        { id: generateUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee },
                         ...childTasks,
                       ]);
                       setNewTaskTitle("");
@@ -351,7 +352,7 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
                   onClick={() => {
                     if (newTaskTitle.trim()) {
                       onChildTasksChange([
-                        { id: crypto.randomUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee },
+                        { id: generateUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee },
                         ...childTasks,
                       ]);
                       setNewTaskTitle("");

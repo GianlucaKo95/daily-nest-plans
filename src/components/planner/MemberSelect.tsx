@@ -102,13 +102,15 @@ export function MemberAvatar({
   size = "md",
 }: {
   member: FamilyMember;
-  size?: "xs" | "sm" | "md" | "lg";
+  size?: "xs" | "sm" | "md" | "lg" | "xl" | "xxl";
 }) {
   const sizeClasses = {
     xs: "h-4 w-4 text-[8px]",
     sm: "h-5 w-5 text-[10px]",
     md: "h-7 w-7 text-xs",
     lg: "h-10 w-10 text-sm",
+    xl: "h-16 w-16 text-lg",
+    xxl: "h-20 w-20 text-xl",
   };
 
   const getInitials = (name: string) => {

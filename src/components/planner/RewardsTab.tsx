@@ -1,3 +1,4 @@
+import { generateUUID } from "@/lib/uuid";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -128,7 +129,7 @@ export function RewardsTab({
       onRewardsChange([
         ...rewards,
         {
-          id: crypto.randomUUID(),
+          id: generateUUID(),
           title: rewardTitle.trim(),
           starCost: rewardCost,
           description: rewardDescription.trim() || undefined,
@@ -148,7 +149,7 @@ export function RewardsTab({
     onRedemptionsChange([
       ...redemptions,
       {
-        id: crypto.randomUUID(),
+        id: generateUUID(),
         rewardId: reward.id,
         childId,
         date: format(new Date(), "yyyy-MM-dd"),

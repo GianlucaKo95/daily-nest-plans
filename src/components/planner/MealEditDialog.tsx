@@ -1,3 +1,4 @@
+import { generateUUID } from "@/lib/uuid";
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -79,7 +80,7 @@ export function MealEditDialog({
     if (!title.trim()) return;
 
     const updatedMeal: MealPlan = {
-      id: meal?.id || crypto.randomUUID(),
+      id: meal?.id || generateUUID(),
       title: title.trim(),
       notes: notes.trim() || undefined,
       mealType,
@@ -102,7 +103,7 @@ export function MealEditDialog({
   const addIngredient = () => {
     if (!newIngredientName.trim()) return;
     const ingredient: MealIngredient = {
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       name: newIngredientName.trim(),
       quantity: newIngredientQty.trim() || undefined,
     };

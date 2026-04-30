@@ -1,9 +1,9 @@
 name: Daily Nest Plans
-version: "b5c4822"
+version: "8cb4e95"
 slug: daily-nest-plans
 description: "Home Assistant add-on for the Daily Nest Plans app."
-url: "https://github.com/kreisverkehr/daily-nest-plans"
-documentation: "https://github.com/kreisverkehr/daily-nest-plans/blob/main/README.md"
+url: "https://github.com/gianlucako95/daily-nest-plans"
+documentation: "https://github.com/gianlucako95/daily-nest-plans/blob/main/README.md"
 homeassistant: "2024.1.0"
 startup: application
 boot: auto
@@ -15,4 +15,4 @@ ingress_port: 8099
 arch:
   - amd64
   - aarch64
-image: ghcr.io/kreisverkehr/daily-nest-plans
+image: ghcr.io/gianlucako95/daily-nest-plans

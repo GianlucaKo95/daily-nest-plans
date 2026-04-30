@@ -1,3 +1,4 @@
+import { generateUUID } from "@/lib/uuid";
 import { useState, useCallback } from "react";
 import { syncAssigneesByTitle } from "@/lib/calendarExport";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
@@ -104,7 +105,7 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
       
       const isBirthday = title ? false : newEventType === "birthday";
       const newEvent: CalendarEvent = {
-        id: crypto.randomUUID(),
+        id: generateUUID(),
         title: eventTitle,
         date: date,
         endDate: isBirthday ? undefined : (newEventEndDate || undefined),
