@@ -384,10 +384,12 @@ export function HourlyDayView({
               key={member.id}
               className="py-2 border-l flex flex-col items-center gap-1"
             >
-              <MemberAvatar member={member} size="md" />
-              <span className="text-sm font-medium truncate max-w-full px-1">
-                {member.name}
-              </span>
+              <MemberAvatar member={member} size={member.avatar ? "xxl" : "xl"} />
+              {!member.avatar && (
+                <span className="text-sm font-medium truncate max-w-full px-1">
+                  {member.name}
+                </span>
+              )}
             </div>
           ))}
         </div>

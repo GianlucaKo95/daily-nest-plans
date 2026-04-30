@@ -194,24 +194,10 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
       {/* Today's Hourly View - Main Component */}
       <Card className="card-hover">
         <CardHeader className="pb-3">
-          <div className="flex items-center justify-between flex-wrap gap-3">
-            <CardTitle className="flex items-center gap-2 text-xl font-semibold">
-              <CalendarDays className="h-6 w-6 text-primary" />
-              Heute – {format(today, "EEEE, d. MMMM yyyy", { locale: de })}
-            </CardTitle>
-            {members.length > 0 && (
-              <div className="flex items-center gap-3">
-                {members.map((member) => (
-                  <div key={member.id} className="flex flex-col items-center gap-1">
-                    <MemberAvatar member={member} size={member.avatar ? "xxl" : "xl"} />
-                    {!member.avatar && (
-                      <span className="text-xs font-medium text-muted-foreground">{member.name}</span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <CardTitle className="flex items-center gap-2 text-xl font-semibold">
+            <CalendarDays className="h-6 w-6 text-primary" />
+            Heute – {format(today, "EEEE, d. MMMM yyyy", { locale: de })}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <HourlyDayView
