@@ -2,17 +2,21 @@ import { generateUUID } from "@/lib/uuid";
 import { useState } from "react";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
 import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, Star, Trophy, ClipboardList } from "lucide-react";
 import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan, StarHistory, ChildTask, FamilySettings, StickyNote } from "@/types/planner";
 import { PinBoard } from "./PinBoard";
 import { MemberAvatar } from "./MemberSelect";
 import { cn } from "@/lib/utils";
-import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, isBefore, isSameDay, startOfWeek, getDay } from "date-fns";
+import { format, startOfDay, addDays, addYears, isSameDay, startOfWeek, getDay } from "date-fns";
 import { de } from "date-fns/locale";
 import { HourlyDayView } from "./HourlyDayView";
 import { EventEditDialog } from "./EventEditDialog";
 import { MealType } from "@/types/planner";
+import { getEventDisplayTitle, eventOccursOnDate } from "@/lib/eventUtils";
 
 const mealTypeStyles: Record<MealType, { bg: string; text: string }> = {
   breakfast: { bg: "bg-pastel-peach", text: "text-orange-700 dark:text-orange-300" },
@@ -41,34 +45,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
   const today = startOfDay(new Date());
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
-  const eventOccursOnDate = (event: CalendarEvent, checkDate: Date): boolean => {
-    const eventDate = startOfDay(new Date(event.date));
-    const targetDate = startOfDay(checkDate);
-    
-    if (isBefore(targetDate, eventDate)) return false;
-    if (isSameDay(eventDate, targetDate)) return true;
-    
-    if (event.recurrence === "none") return false;
-    
-    const maxDate = addYears(eventDate, 2);
-    if (isAfter(targetDate, maxDate)) return false;
-    
-    let current = eventDate;
-    const addFn = {
-      daily: (d: Date) => addDays(d, 1),
-      weekly: (d: Date) => addWeeks(d, 1),
-      monthly: (d: Date) => addMonths(d, 1),
-      yearly: (d: Date) => addYears(d, 1),
-    }[event.recurrence];
-    
-    while (isBefore(current, targetDate) || isSameDay(current, targetDate)) {
-      if (isSameDay(current, targetDate)) return true;
-      current = addFn(current);
-      if (isAfter(current, maxDate)) break;
-    }
-    
-    return false;
-  };
+
 
   const todayEvents = events.filter((event) => eventOccursOnDate(event, today))
     .sort((a, b) => {
@@ -170,29 +147,35 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
     onEventsChange(events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
   };
 
+  const [quickCreateData, setQuickCreateData] = useState<{ memberId: string; time: string } | null>(null);
+  const [quickCreateTitle, setQuickCreateTitle] = useState("");
+
   const handleQuickCreate = (memberId: string, time: string) => {
-    const title = prompt("Termin-Titel:");
-    if (title?.trim()) {
-      const endTime = `${(parseInt(time.split(":")[0]) + 1).toString().padStart(2, "0")}:${time.split(":")[1]}`;
-      const newEvent: CalendarEvent = {
-        id: generateUUID(),
-        title: title.trim(),
-        date: today,
-        assignedTo: [memberId],
-        recurrence: "none",
-        isAllDay: false,
-        time: time,
-        endTime: endTime,
-      };
-      onEventsChange([...events, newEvent]);
-    }
+    setQuickCreateData({ memberId, time });
+    setQuickCreateTitle("");
+  };
+
+  const confirmQuickCreate = () => {
+    if (!quickCreateData || !quickCreateTitle.trim()) return;
+    const { memberId, time } = quickCreateData;
+    const endTime = `${(parseInt(time.split(":")[0]) + 1).toString().padStart(2, "0")}:${time.split(":")[1]}`;
+    const newEvent: CalendarEvent = {
+      id: generateUUID(),
+      title: quickCreateTitle.trim(),
+      date: today,
+      assignedTo: [memberId],
+      recurrence: "none",
+      isAllDay: false,
+      time,
+      endTime,
+    };
+    onEventsChange([...events, newEvent]);
+    setQuickCreateData(null);
+    setQuickCreateTitle("");
   };
 
   return (
     <div className="animate-fade-in space-y-6">
-
-
-
 
       {/* Today's Hourly View - Main Component */}
       <Card className="card-hover">
@@ -515,6 +498,26 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
           </CardContent>
         </Card>
       </div>
+
+      {/* Quick Create Dialog */}
+      <Dialog open={!!quickCreateData} onOpenChange={(o) => { if (!o) setQuickCreateData(null); }}>
+        <DialogContent className="sm:max-w-[360px]">
+          <DialogHeader>
+            <DialogTitle>Neuer Termin um {quickCreateData?.time}</DialogTitle>
+          </DialogHeader>
+          <Input
+            autoFocus
+            placeholder="Termin-Titel..."
+            value={quickCreateTitle}
+            onChange={(e) => setQuickCreateTitle(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") confirmQuickCreate(); }}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setQuickCreateData(null)}>Abbrechen</Button>
+            <Button onClick={confirmQuickCreate} disabled={!quickCreateTitle.trim()}>Erstellen</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <EventEditDialog
         event={editingEvent}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -133,20 +133,22 @@ export function PinBoard({ notes, onNotesChange }: PinBoardProps) {
     onNotesChange(notes.map((n) => n.id === id ? { ...n, color } : n));
   };
 
-  // Auto-remove notes older than 24h (pinned notes are exempt)
-  const now = Date.now();
-  const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
-  const activeNotes = notes.filter((n) => {
-    if (n.pinned) return true;
-    return now - new Date(n.createdAt).getTime() < TWENTY_FOUR_HOURS;
-  });
-  if (activeNotes.length !== notes.length) {
-    // Defer state update to avoid React render-cycle issues
-    setTimeout(() => onNotesChange(activeNotes), 0);
-  }
+  // Auto-remove notes older than 24h on mount (pinned notes are exempt)
+  useEffect(() => {
+    const TWENTY_FOUR_HOURS = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const activeNotes = notes.filter((n) => {
+      if (n.pinned) return true;
+      return now - new Date(n.createdAt).getTime() < TWENTY_FOUR_HOURS;
+    });
+    if (activeNotes.length !== notes.length) {
+      onNotesChange(activeNotes);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Run once on mount only
 
   // Pinned notes first, then by creation date
-  const sorted = [...activeNotes].sort((a, b) => {
+  const sorted = [...notes].sort((a, b) => {
     if (a.pinned && !b.pinned) return -1;
     if (!a.pinned && b.pinned) return 1;
     return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
