@@ -4,7 +4,7 @@ import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check, ImageIcon, X } from "lucide-react";
+import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check, ImageIcon, X, Home } from "lucide-react";
 import { FamilyMember, FamilySettings, CalendarEvent, Routine, ShoppingItem, MealPlan, Reward, RewardRedemption } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
@@ -265,6 +265,40 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
 
   return (
     <div className="space-y-6 animate-fade-in">
+      {/* Family Name Card */}
+      <Card className="card-hover">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+            <Home className="h-5 w-5 text-primary" />
+            Familienname
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-3 items-center">
+            <Input
+              placeholder="z.B. Familie Müller"
+              value={familySettings.familyName || ""}
+              onChange={(e) =>
+                onFamilySettingsChange({ ...familySettings, familyName: e.target.value })
+              }
+              className="flex-1"
+            />
+            {familySettings.familyName && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onFamilySettingsChange({ ...familySettings, familyName: undefined })}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            Wird oben in der App anstelle von "Familienplaner" angezeigt.
+          </p>
+        </CardContent>
+      </Card>
+
       <Card className="card-hover">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg font-semibold">
