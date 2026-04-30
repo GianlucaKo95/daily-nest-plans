@@ -4,7 +4,8 @@ import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, Star, Trophy, ClipboardList } from "lucide-react";
-import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan, StarHistory, ChildTask, FamilySettings } from "@/types/planner";
+import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan, StarHistory, ChildTask, FamilySettings, StickyNote } from "@/types/planner";
+import { PinBoard } from "./PinBoard";
 import { MemberAvatar } from "./MemberSelect";
 import { cn } from "@/lib/utils";
 import { format, isAfter, startOfDay, addDays, addWeeks, addMonths, addYears, isBefore, isSameDay, startOfWeek, getDay } from "date-fns";
@@ -32,9 +33,11 @@ interface DashboardTabProps {
   childTasks: ChildTask[];
   onChildTasksChange: (tasks: ChildTask[]) => void;
   familySettings: FamilySettings;
+  stickyNotes: StickyNote[];
+  onStickyNotesChange: (notes: StickyNote[]) => void;
 }
 
-export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange, starHistory, childTasks, onChildTasksChange, familySettings }: DashboardTabProps) {
+export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange, starHistory, childTasks, onChildTasksChange, familySettings, stickyNotes, onStickyNotesChange }: DashboardTabProps) {
   const today = startOfDay(new Date());
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
@@ -211,6 +214,9 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
           />
         </CardContent>
       </Card>
+
+      {/* Pinnwand */}
+      <PinBoard notes={stickyNotes} onNotesChange={onStickyNotesChange} />
 
       {/* Active Routines Checklist - separated per child */}
       {activeRoutines && activeRoutines.length > 0 && (
