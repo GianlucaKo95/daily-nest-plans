@@ -15,33 +15,6 @@ const PINBOARD_STYLES = `
     font-family: 'Caveat', cursive;
   }
 
-  .pinboard-surface {
-    background-color: #8B6914;
-    background-image:
-      repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 28px,
-        rgba(0,0,0,0.07) 28px,
-        rgba(0,0,0,0.07) 29px
-      ),
-      repeating-linear-gradient(
-        90deg,
-        transparent,
-        transparent 28px,
-        rgba(0,0,0,0.05) 28px,
-        rgba(0,0,0,0.05) 29px
-      ),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23noise)' opacity='0.15'/%3E%3C/svg%3E");
-    border: 6px solid #6B4F0A;
-    box-shadow: inset 0 2px 8px rgba(0,0,0,0.3), 0 4px 16px rgba(0,0,0,0.25);
-  }
-
-  .dark .pinboard-surface {
-    background-color: #5C440D;
-    border-color: #3D2D06;
-  }
-
   .sticky-note {
     position: relative;
     transform-origin: center top;
@@ -245,7 +218,7 @@ export function PinBoard({ notes, onNotesChange }: PinBoardProps) {
           )}
 
           {/* Pinboard surface */}
-          <div className="pinboard-surface min-h-[180px] p-6 pt-8">
+          <div className="min-h-[180px] p-6 pt-8 bg-muted/30 border-t">
             {sorted.length === 0 && !isAdding ? (
               <div className="text-center py-6 pinboard-font" style={{ fontFamily: "'Caveat', cursive", color: "rgba(255,255,255,0.5)", fontSize: "1.3rem" }}>
                 Noch keine Notizen — klicke auf "+ Notiz"
