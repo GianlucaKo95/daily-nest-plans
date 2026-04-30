@@ -195,15 +195,6 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
             alt="Familienfoto"
             className="w-full h-full object-cover"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-          <div className="absolute bottom-3 left-4 flex items-center gap-3">
-            {members.map((member) => (
-              <div key={member.id} className="flex flex-col items-center gap-1">
-                <MemberAvatar member={member} size="xl" />
-                <span className="text-white text-xs font-semibold drop-shadow">{member.name}</span>
-              </div>
-            ))}
-          </div>
         </div>
       )}
 
@@ -221,8 +212,10 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
               <div className="flex items-center gap-3">
                 {members.map((member) => (
                   <div key={member.id} className="flex flex-col items-center gap-1">
-                    <MemberAvatar member={member} size="xl" />
-                    <span className="text-xs font-medium text-muted-foreground">{member.name}</span>
+                    <MemberAvatar member={member} size={member.avatar ? "xxl" : "xl"} />
+                    {!member.avatar && (
+                      <span className="text-xs font-medium text-muted-foreground">{member.name}</span>
+                    )}
                   </div>
                 ))}
               </div>
