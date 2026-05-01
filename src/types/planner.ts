@@ -59,6 +59,7 @@ export interface ShoppingItem {
   assignedTo?: string; // FamilyMember id
   source?: "manual" | "meal"; // Where the item was added from
   sourceMealDate?: string; // ISO date string of the meal this item is for
+  sourceMealId?: string; // ID of the MealPlan this item belongs to
 }
 
 export interface StarHistory {
