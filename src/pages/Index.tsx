@@ -169,6 +169,7 @@ const Index = () => {
             meals={meals}
             onMealsChange={setMeals}
             onAddShoppingItems={(items) => setShoppingItems([...shoppingItems, ...items])}
+            onUpdateShoppingItems={(updater) => setShoppingItems((prev) => updater(prev))}
           />
         );
       case "family":
