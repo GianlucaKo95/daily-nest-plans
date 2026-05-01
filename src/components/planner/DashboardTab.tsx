@@ -1,5 +1,5 @@
 import { generateUUID } from "@/lib/uuid";
-import { useState } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -42,20 +42,29 @@ interface DashboardTabProps {
 }
 
 export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange, starHistory, childTasks, onChildTasksChange, familySettings, stickyNotes, onStickyNotesChange }: DashboardTabProps) {
-  const today = startOfDay(new Date());
+  // Reactive today — updates at midnight without page reload
+  const [todayTimestamp, setTodayTimestamp] = useState(() => startOfDay(new Date()).getTime());
+  useEffect(() => {
+    const msUntilMidnight = startOfDay(addDays(new Date(), 1)).getTime() - Date.now();
+    const timer = setTimeout(() => setTodayTimestamp(startOfDay(new Date()).getTime()), msUntilMidnight);
+    return () => clearTimeout(timer);
+  }, [todayTimestamp]);
+  const today = new Date(todayTimestamp);
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
 
 
 
-  const todayEvents = events.filter((event) => eventOccursOnDate(event, today))
-    .sort((a, b) => {
-      if (a.isAllDay && !b.isAllDay) return -1;
-      if (!a.isAllDay && b.isAllDay) return 1;
-      if (!a.isAllDay && !b.isAllDay) {
-        return (a.time || "00:00").localeCompare(b.time || "00:00");
-      }
-      return 0;
-    });
+  const todayEvents = useMemo(() =>
+    events.filter((event) => eventOccursOnDate(event, today))
+      .sort((a, b) => {
+        if (a.isAllDay && !b.isAllDay) return -1;
+        if (!a.isAllDay && b.isAllDay) return 1;
+        if (!a.isAllDay && !b.isAllDay) {
+          return (a.time || "00:00").localeCompare(b.time || "00:00");
+        }
+        return 0;
+      }),
+  [events, todayTimestamp]);
 
   const currentHour = new Date().getHours();
   const isMorningTime = currentHour >= 7 && currentHour < 11;
@@ -100,26 +109,27 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
   });
 
   const uncheckedItems = dashboardShoppingItems;
-  const todayMeals = meals.filter((m) => isSameDay(new Date(m.date), today));
+  const todayMeals = useMemo(() => meals.filter((m) => isSameDay(new Date(m.date), today)), [meals, todayTimestamp]);
 
   // Sunday evening weekly star overview
   const isSundayEvening = getDay(new Date()) === 0 && new Date().getHours() >= 17;
   const weekStartDate = startOfWeek(today, { weekStartsOn: 1 });
-  const weekDays = Array.from({ length: 7 }, (_, i) => format(addDays(weekStartDate, i), "yyyy-MM-dd"));
-  const weeklyStarData = childMembers.map((child) => {
+  const weekDays = useMemo(
+    () => Array.from({ length: 7 }, (_, i) => format(addDays(weekStartDate, i), "yyyy-MM-dd")),
+    [weekStartDate]
+  );
+  const weeklyStarData = useMemo(() => childMembers.map((child) => {
     const childHistory = starHistory.filter(
       (h) => h.childId === child.id && weekDays.includes(h.date)
     );
     const totalStars = childHistory.reduce(
-      (sum, h) => sum + h.morningCompleted + h.eveningCompleted,
-      0
+      (sum, h) => sum + h.morningCompleted + h.eveningCompleted, 0
     );
     const totalPossible = childHistory.reduce(
-      (sum, h) => sum + h.morningTotal + h.eveningTotal,
-      0
+      (sum, h) => sum + h.morningTotal + h.eveningTotal, 0
     );
     return { child, totalStars, totalPossible, history: childHistory };
-  }).filter(d => d.totalPossible > 0);
+  }).filter(d => d.totalPossible > 0), [childMembers, starHistory, weekDays]);
 
   const getMemberById = (id: string) => members.find((m) => m.id === id);
 

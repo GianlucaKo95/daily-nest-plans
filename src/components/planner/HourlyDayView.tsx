@@ -6,6 +6,18 @@ import { Clock, Pencil, X, GripVertical } from "lucide-react";
 import { getEventDisplayTitle } from "@/lib/eventUtils";
 import { Button } from "@/components/ui/button";
 
+// Parse a date string safely in local timezone (avoids UTC midnight → previous day bug)
+function parseLocalDate(dateInput: string | Date): Date {
+  if (dateInput instanceof Date) return dateInput;
+  // Date-only strings (YYYY-MM-DD) are treated as UTC by JS — force local interpretation
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
+    const [y, m, d] = dateInput.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  }
+  return new Date(dateInput);
+}
+
+
 interface HourlyDayViewProps {
   members: FamilyMember[];
   events: CalendarEvent[];
@@ -39,7 +51,7 @@ function getEventPosition(event: CalendarEvent, selectedDate: Date): { top: numb
 
   // For recurring events, the selectedDate IS the occurrence date.
   // We must treat it as the "start day" for positioning purposes.
-  const originalStartDay = new Date(event.date).toDateString();
+  const originalStartDay = parseLocalDate(event.date).toDateString();
   const currentDay = selectedDate.toDateString();
   const isRecurring = event.recurrence && event.recurrence !== "none";
 
@@ -47,9 +59,9 @@ function getEventPosition(event: CalendarEvent, selectedDate: Date): { top: numb
   // treat the selectedDate as the start of this occurrence.
   const isRecurrenceOccurrence = isRecurring && originalStartDay !== currentDay;
 
-  // Determine effective end day
+  // Determine effective end day (use parseLocalDate to avoid UTC midnight timezone bug)
   const eventEndDay = event.endDate
-    ? new Date(event.endDate).toDateString()
+    ? parseLocalDate(event.endDate).toDateString()
     : originalStartDay;
 
   let startHour: number;

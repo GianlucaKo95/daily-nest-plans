@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useState } from "react";
 import { CalendarEvent, FamilyMember } from "@/types/planner";
 import { format, addDays, startOfWeek, isSameDay } from "date-fns";
@@ -83,8 +84,15 @@ export function WeeklyView({
   const weekStart = startOfWeek(selectedDate, { weekStartsOn: 1 });
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
+  const eventsPerDay = useMemo(() => {
+    return weekDays.map((day) => ({
+      day,
+      events: events.filter((e) => eventOccursOnDate(e, day)),
+    }));
+  }, [weekDays, events]);
+
   const getEventsForDay = (day: Date) => {
-    return events.filter((e) => eventOccursOnDate(e, day));
+    return eventsPerDay.find((e) => isSameDay(e.day, day))?.events ?? [];
   };
 
   const isToday = (day: Date) => {
@@ -262,8 +270,9 @@ export function WeeklyView({
 
                 {/* Events */}
                 {timedEvents.map((event) => {
-                  const originalStartDay = new Date(event.date).toDateString();
-                  const eventEndDay = event.endDate ? new Date(event.endDate).toDateString() : originalStartDay;
+                  // Use local date parsing to avoid UTC midnight timezone bug
+                  const originalStartDay = (() => { const s = event.date instanceof Date ? event.date : (/^\d{4}-\d{2}-\d{2}$/.test(event.date) ? new Date(...(event.date.split("-").map(Number) as [number,number,number]).map((v,i) => i===1?v-1:v) as [number,number,number]) : new Date(event.date)); return s.toDateString(); })();
+                  const eventEndDay = event.endDate ? (() => { const e = event.endDate instanceof Date ? event.endDate : (/^\d{4}-\d{2}-\d{2}$/.test(event.endDate) ? new Date(...(event.endDate.split("-").map(Number) as [number,number,number]).map((v,i) => i===1?v-1:v) as [number,number,number]) : new Date(event.endDate)); return e.toDateString(); })() : originalStartDay;
                   const currentDay = day.toDateString();
                   const isRecurring = event.recurrence && event.recurrence !== "none";
                   const isRecurrenceOccurrence = isRecurring && originalStartDay !== currentDay;
