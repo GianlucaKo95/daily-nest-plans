@@ -98,17 +98,31 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
   };
   // Filter shopping items for dashboard: only manual items or items for tomorrow's meals
   const tomorrow = addDays(today, 1);
-  const tomorrowStr = format(tomorrow, "yyyy-MM-dd");
-  const dashboardShoppingItems = shoppingItems.filter((item) => {
+  const tomorrowStr = format(tomorrow, "yyyy-MM-dd"); // reactive via todayTimestamp
+
+  // Build a meal date lookup by meal ID for dynamic date resolution
+  const mealDateById = useMemo(() => {
+    const map = new Map<string, string>();
+    meals.forEach((m) => map.set(m.id, format(new Date(m.date), "yyyy-MM-dd")));
+    return map;
+  }, [meals]);
+
+  const dashboardShoppingItems = useMemo(() => shoppingItems.filter((item) => {
     if (item.checked) return false;
     // Items without source (legacy) or manually added: always show
     if (!item.source || item.source === "manual") return true;
-    // Meal-sourced items: only show if for tomorrow
-    if (item.source === "meal" && item.sourceMealDate === tomorrowStr) return true;
+    if (item.source === "meal") {
+      // Resolve actual meal date dynamically (handles moved meals correctly)
+      // Priority: look up current meal date by ID → fall back to stored sourceMealDate
+      const actualMealDate = item.sourceMealId
+        ? (mealDateById.get(item.sourceMealId) ?? item.sourceMealDate)
+        : item.sourceMealDate;
+      return actualMealDate === tomorrowStr;
+    }
     return false;
-  });
+  }), [shoppingItems, mealDateById, tomorrowStr]);
 
-  const uncheckedItems = dashboardShoppingItems;
+  const uncheckedItems = dashboardShoppingItems; // already memoized above
   const todayMeals = useMemo(() => meals.filter((m) => isSameDay(new Date(m.date), today)), [meals, todayTimestamp]);
 
   // Sunday evening weekly star overview
