@@ -1,3 +1,4 @@
+import { generateUUID } from "@/lib/uuid";
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ interface MealsTabProps {
   meals: MealPlan[];
   onMealsChange: (meals: MealPlan[]) => void;
   onAddShoppingItems?: (items: ShoppingItem[]) => void;
+  onUpdateShoppingItems?: (updater: (items: ShoppingItem[]) => ShoppingItem[]) => void;
 }
 
 const mealTypes: { value: MealType; label: string; emoji: string }[] = [
@@ -30,7 +32,7 @@ const mealTypes: { value: MealType; label: string; emoji: string }[] = [
   { value: "snack", label: "Snack", emoji: "🍎" },
 ];
 
-export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: MealsTabProps) {
+export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems, onUpdateShoppingItems }: MealsTabProps) {
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editingMeal, setEditingMeal] = useState<MealPlan | null>(null);
@@ -68,6 +70,18 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: 
     if (editingMeal) {
       // Update existing meal
       onMealsChange(meals.map((m) => (m.id === meal.id ? meal : m)));
+      // Sync sourceMealDate on shopping items if date changed
+      const oldDate = format(new Date(editingMeal.date), "yyyy-MM-dd");
+      const newDate = format(new Date(meal.date), "yyyy-MM-dd");
+      if (onUpdateShoppingItems && oldDate !== newDate) {
+        onUpdateShoppingItems((items) =>
+          items.map((item) =>
+            item.sourceMealId === meal.id
+              ? { ...item, sourceMealDate: newDate }
+              : item
+          )
+        );
+      }
     } else {
       // Add new meal
       onMealsChange([...meals, meal]);
@@ -82,13 +96,15 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: 
     if (!onAddShoppingItems) return;
     
     const mealDate = editingMeal ? new Date(editingMeal.date) : defaultDate;
+    const mealId = editingMeal?.id;
     const shoppingItems: ShoppingItem[] = ingredients.map((ing) => ({
-      id: crypto.randomUUID(),
+      id: generateUUID(),
       name: ing.name,
       checked: false,
       quantity: ing.quantity ? parseInt(ing.quantity) || 1 : 1,
       source: "meal" as const,
       sourceMealDate: format(mealDate, "yyyy-MM-dd"),
+      sourceMealId: mealId,
     }));
     
     onAddShoppingItems(shoppingItems);
@@ -117,6 +133,19 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems }: 
     };
 
     onMealsChange(meals.map((m) => (m.id === draggedMeal.id ? updatedMeal : m)));
+
+    // Sync sourceMealDate on all shopping items linked to this meal
+    if (onUpdateShoppingItems) {
+      const newDateStr = format(targetDate, "yyyy-MM-dd");
+      onUpdateShoppingItems((items) =>
+        items.map((item) =>
+          item.sourceMealId === draggedMeal.id
+            ? { ...item, sourceMealDate: newDateStr }
+            : item
+        )
+      );
+    }
+
     setDraggedMeal(null);
   };
 
