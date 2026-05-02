@@ -1,5 +1,5 @@
 import { generateUUID } from "@/lib/uuid";
-import { useState } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, UtensilsCrossed, GripVertical } from "lucide-react";
@@ -39,6 +39,13 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems, on
   const [defaultDate, setDefaultDate] = useState<Date>(new Date());
   const [defaultMealType, setDefaultMealType] = useState<MealType>("dinner");
   const [draggedMeal, setDraggedMeal] = useState<MealPlan | null>(null);
+
+  // Touch drag state
+  const touchDragMeal = useRef<MealPlan | null>(null);
+  const touchGhost = useRef<HTMLDivElement | null>(null);
+  const touchDropTarget = useRef<{ date: Date; mealType: MealType } | null>(null);
+  const [touchDragId, setTouchDragId] = useState<string | null>(null);
+  const dropZones = useRef<Array<{ el: HTMLElement; date: Date; mealType: MealType }>>([]);
 
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 
@@ -153,6 +160,104 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems, on
     setDraggedMeal(null);
   };
 
+  // ── Touch drag handlers ──────────────────────────────────────────────────
+
+  const handleTouchStart = useCallback((e: React.TouchEvent, meal: MealPlan) => {
+    touchDragMeal.current = meal;
+    setTouchDragId(meal.id);
+
+    // Create floating ghost element
+    const ghost = document.createElement("div");
+    ghost.style.cssText = `
+      position: fixed; z-index: 9999; pointer-events: none;
+      background: var(--primary); color: white;
+      padding: 6px 12px; border-radius: 8px;
+      font-size: 12px; font-weight: 600;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+      white-space: nowrap; max-width: 160px;
+      overflow: hidden; text-overflow: ellipsis;
+    `;
+    ghost.textContent = meal.title;
+    document.body.appendChild(ghost);
+    touchGhost.current = ghost;
+
+    const touch = e.touches[0];
+    ghost.style.left = `${touch.clientX - 80}px`;
+    ghost.style.top = `${touch.clientY - 24}px`;
+  }, []);
+
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    if (!touchDragMeal.current || !touchGhost.current) return;
+    e.preventDefault();
+
+    const touch = e.touches[0];
+
+    // Move ghost
+    touchGhost.current.style.left = `${touch.clientX - 80}px`;
+    touchGhost.current.style.top = `${touch.clientY - 24}px`;
+
+    // Find drop target under finger
+    touchGhost.current.style.display = "none";
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    touchGhost.current.style.display = "";
+
+    // Walk up DOM to find a drop zone
+    let current = el as HTMLElement | null;
+    touchDropTarget.current = null;
+    while (current) {
+      const date = current.dataset.dropDate;
+      const mealType = current.dataset.dropMealType;
+      if (date && mealType) {
+        touchDropTarget.current = { date: new Date(date), mealType: mealType as MealType };
+        // Visual feedback
+        dropZones.current.forEach((z) => z.el.classList.remove("ring-2", "ring-primary"));
+        current.classList.add("ring-2", "ring-primary");
+        break;
+      }
+      current = current.parentElement;
+    }
+  }, []);
+
+  const handleTouchEnd = useCallback(() => {
+    if (!touchDragMeal.current) return;
+
+    // Remove ghost
+    if (touchGhost.current) {
+      document.body.removeChild(touchGhost.current);
+      touchGhost.current = null;
+    }
+
+    // Remove visual feedback
+    dropZones.current.forEach((z) => z.el.classList.remove("ring-2", "ring-primary"));
+
+    // Apply drop if valid target
+    if (touchDropTarget.current) {
+      const { date: targetDate, mealType: targetMealType } = touchDropTarget.current;
+      const dragged = touchDragMeal.current;
+      const oldDateStr = format(new Date(dragged.date), "yyyy-MM-dd");
+      const newDateStr = format(targetDate, "yyyy-MM-dd");
+
+      if (oldDateStr !== newDateStr || dragged.mealType !== targetMealType) {
+        const updatedMeal: MealPlan = { ...dragged, date: targetDate, mealType: targetMealType };
+        onMealsChange(meals.map((m) => (m.id === dragged.id ? updatedMeal : m)));
+
+        if (onUpdateShoppingItems) {
+          onUpdateShoppingItems((items) =>
+            items.map((item) =>
+              item.sourceMealId === dragged.id
+                ? { ...item, sourceMealDate: newDateStr }
+                : item
+            )
+          );
+        }
+      }
+    }
+
+    touchDragMeal.current = null;
+    touchDropTarget.current = null;
+    setTouchDragId(null);
+  }, [meals, onMealsChange, onUpdateShoppingItems]);
+
   return (
     <div className="animate-fade-in space-y-6">
       {/* Header */}
@@ -200,9 +305,11 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems, on
                 return (
                   <div
                     key={type.value}
-                    className="space-y-1"
+                    className="space-y-1 rounded transition-all"
                     onDragOver={handleDragOver}
                     onDrop={(e) => handleDrop(e, day, type.value)}
+                    data-drop-date={day.toISOString()}
+                    data-drop-meal-type={type.value}
                   >
                     <div className={`text-xs font-medium flex items-center gap-1 px-1.5 py-0.5 rounded ${mealTypeStyles[type.value].bg} ${mealTypeStyles[type.value].text}`}>
                       <span>{type.emoji}</span>
@@ -225,9 +332,12 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems, on
                               draggable
                               onDragStart={(e) => handleDragStart(e, meal)}
                               onDragEnd={handleDragEnd}
+                              onTouchStart={(e) => handleTouchStart(e, meal)}
+                              onTouchMove={handleTouchMove}
+                              onTouchEnd={handleTouchEnd}
                               onClick={() => handleMealClick(meal)}
-                              className={`group flex items-center gap-1 p-1.5 bg-muted rounded text-xs animate-slide-in cursor-pointer hover:bg-muted/80 transition-colors ${
-                                draggedMeal?.id === meal.id ? "opacity-50" : ""
+                              className={`group flex items-center gap-1 p-1.5 bg-muted rounded text-xs animate-slide-in cursor-pointer hover:bg-muted/80 transition-colors touch-none ${
+                                (draggedMeal?.id === meal.id || touchDragId === meal.id) ? "opacity-40 scale-95" : ""
                               }`}
                               style={{ animationDelay: `${index * 30}ms` }}
                             >
