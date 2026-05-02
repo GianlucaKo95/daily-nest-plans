@@ -17,6 +17,7 @@ import { HourlyDayView } from "./HourlyDayView";
 import { EventEditDialog } from "./EventEditDialog";
 import { MealType } from "@/types/planner";
 import { getEventDisplayTitle, eventOccursOnDate } from "@/lib/eventUtils";
+import { getShoppingEmoji } from "@/lib/shoppingEmoji";
 
 const mealTypeStyles: Record<MealType, { bg: string; text: string }> = {
   breakfast: { bg: "bg-pastel-peach", text: "text-orange-700 dark:text-orange-300" },
@@ -107,20 +108,27 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
     return map;
   }, [meals]);
 
+  // Build a set of meal dates that exist tomorrow (for legacy items without sourceMealId)
+  const tomorrowMealIds = useMemo(() =>
+    new Set(meals.filter((m) => format(new Date(m.date), "yyyy-MM-dd") === tomorrowStr).map((m) => m.id)),
+  [meals, tomorrowStr]);
+
   const dashboardShoppingItems = useMemo(() => shoppingItems.filter((item) => {
     if (item.checked) return false;
-    // Items without source (legacy) or manually added: always show
     if (!item.source || item.source === "manual") return true;
     if (item.source === "meal") {
-      // Resolve actual meal date dynamically (handles moved meals correctly)
-      // Priority: look up current meal date by ID → fall back to stored sourceMealDate
-      const actualMealDate = item.sourceMealId
-        ? (mealDateById.get(item.sourceMealId) ?? item.sourceMealDate)
-        : item.sourceMealDate;
-      return actualMealDate === tomorrowStr;
+      if (item.sourceMealId) {
+        // Has meal ID → look up current meal date dynamically
+        const actualMealDate = mealDateById.get(item.sourceMealId);
+        if (!actualMealDate) return false; // meal was deleted
+        return actualMealDate === tomorrowStr;
+      }
+      // Legacy item (no sourceMealId) → check if any meal still exists tomorrow
+      // with the same stored date (best-effort, not perfect for moved meals)
+      return item.sourceMealDate === tomorrowStr;
     }
     return false;
-  }), [shoppingItems, mealDateById, tomorrowStr]);
+  }), [shoppingItems, mealDateById, tomorrowStr, tomorrowMealIds]);
 
   const uncheckedItems = dashboardShoppingItems; // already memoized above
   const todayMeals = useMemo(() => meals.filter((m) => isSameDay(new Date(m.date), today)), [meals, todayTimestamp]);
@@ -493,31 +501,30 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
             {uncheckedItems.length === 0 ? (
               <p className="text-center text-muted-foreground py-4">Keine Artikel auf der Einkaufsliste</p>
             ) : (
-              <ul className="space-y-3">
-                {uncheckedItems.slice(0, 5).map((item, index) => {
-                  const member = item.assignedTo ? getMemberById(item.assignedTo) : null;
-                  return (
-                    <li
-                      key={item.id}
-                      className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
-                      style={{ animationDelay: `${index * 50}ms` }}
-                    >
-                      {member && <MemberAvatar member={member} size="sm" />}
-                      <span className="flex-1 font-medium truncate">
-                        {item.name}
-                        {item.quantity && item.quantity > 1 && (
-                          <span className="text-muted-foreground ml-1">×{item.quantity}</span>
-                        )}
-                      </span>
-                    </li>
-                  );
-                })}
-                {uncheckedItems.length > 5 && (
-                  <p className="text-sm text-muted-foreground text-center">
-                    +{uncheckedItems.length - 5} weitere Artikel
-                  </p>
-                )}
-              </ul>
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                {uncheckedItems.slice(0, 8).map((item, index) => (
+                  <div
+                    key={item.id}
+                    className="flex flex-col items-center gap-1 p-2 rounded-xl bg-muted animate-slide-in"
+                    style={{ animationDelay: `${index * 50}ms` }}
+                  >
+                    <span className="text-3xl select-none leading-none">
+                      {getShoppingEmoji(item.name)}
+                    </span>
+                    <span className="text-xs font-medium text-center leading-tight line-clamp-2 w-full">
+                      {item.name}
+                      {item.quantity && item.quantity > 1 && (
+                        <span className="block text-muted-foreground">×{item.quantity}</span>
+                      )}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {uncheckedItems.length > 8 && (
+                <p className="text-sm text-muted-foreground text-center mt-2">
+                  +{uncheckedItems.length - 8} weitere Artikel
+                </p>
+              )}
             )}
           </CardContent>
         </Card>

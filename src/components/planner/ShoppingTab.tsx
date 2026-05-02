@@ -136,110 +136,91 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
               </p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-6">
+              {/* Unchecked — tile grid */}
               {uncheckedItems.length > 0 && (
-                <ul className="space-y-2">
-                  {uncheckedItems.map((item, index) => {
-                    const assignee = getMemberById(item.assignedTo);
-                    return (
-                      <li
-                        key={item.id}
-                        className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
-                        style={{ animationDelay: `${index * 30}ms` }}
-                      >
-                        <Checkbox
-                          checked={item.checked}
-                          onCheckedChange={() => toggleItem(item.id)}
-                          className="h-5 w-5"
-                        />
-                        {assignee && <MemberAvatar member={assignee} size="sm" />}
-                        <span className="text-xl w-7 text-center shrink-0 select-none">
-                          {getShoppingEmoji(item.name)}
-                        </span>
-                        <span className="flex-1 font-medium">
-                          {item.name}
-                          {item.quantity && (
-                            <span className="ml-2 text-sm text-muted-foreground">
-                              x{item.quantity}
-                            </span>
-                          )}
-                        </span>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-primary"
+                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+                  {uncheckedItems.map((item, index) => (
+                    <div
+                      key={item.id}
+                      className="relative group flex flex-col items-center gap-2 p-3 rounded-xl bg-muted hover:bg-primary/10 transition-colors cursor-pointer animate-slide-in"
+                      style={{ animationDelay: `${index * 30}ms` }}
+                      onClick={() => toggleItem(item.id)}
+                    >
+                      {/* Emoji */}
+                      <span className="text-4xl select-none leading-none">
+                        {getShoppingEmoji(item.name)}
+                      </span>
+                      {/* Name */}
+                      <span className="text-xs font-medium text-center leading-tight line-clamp-2 w-full">
+                        {item.name}
+                        {item.quantity && (
+                          <span className="block text-muted-foreground">
+                            x{item.quantity}
+                          </span>
+                        )}
+                      </span>
+                      {/* Assignee dot */}
+                      {getMemberById(item.assignedTo) && (
+                        <div className="absolute top-1 left-1">
+                          <MemberAvatar member={getMemberById(item.assignedTo)!} size="xs" />
+                        </div>
+                      )}
+                      {/* Action buttons on hover */}
+                      <div className="absolute top-1 right-1 hidden group-hover:flex gap-0.5" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          className="w-5 h-5 rounded flex items-center justify-center bg-background/80 hover:bg-primary/20"
                           onClick={() => setEditingItem(item)}
                         >
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          <Pencil className="h-3 w-3" />
+                        </button>
+                        <button
+                          className="w-5 h-5 rounded flex items-center justify-center bg-background/80 hover:bg-destructive/20 hover:text-destructive"
                           onClick={() => removeItem(item.id)}
                         >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               )}
 
+              {/* Checked — compact tile grid with opacity */}
               {checkedItems.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                     <ShoppingCart className="h-4 w-4" />
                     Im Warenkorb
                   </p>
-                  <ul className="space-y-2">
-                    {checkedItems.map((item, index) => {
-                      const assignee = getMemberById(item.assignedTo);
-                      return (
-                        <li
-                          key={item.id}
-                          className={cn(
-                            "flex items-center gap-3 p-3 rounded-lg bg-secondary/50 animate-slide-in"
+                  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+                    {checkedItems.map((item, index) => (
+                      <div
+                        key={item.id}
+                        className="relative group flex flex-col items-center gap-2 p-3 rounded-xl bg-secondary/40 opacity-50 hover:opacity-80 transition-opacity cursor-pointer animate-slide-in"
+                        style={{ animationDelay: `${index * 30}ms` }}
+                        onClick={() => toggleItem(item.id)}
+                      >
+                        <span className="text-4xl select-none leading-none grayscale">
+                          {getShoppingEmoji(item.name)}
+                        </span>
+                        <span className="text-xs font-medium text-center leading-tight line-clamp-2 w-full line-through text-muted-foreground">
+                          {item.name}
+                          {item.quantity && (
+                            <span className="block">x{item.quantity}</span>
                           )}
-                          style={{ animationDelay: `${index * 30}ms` }}
-                        >
-                          <Checkbox
-                            checked={item.checked}
-                            onCheckedChange={() => toggleItem(item.id)}
-                            className="h-5 w-5"
-                          />
-                          {assignee && <MemberAvatar member={assignee} size="sm" />}
-                          <span className="text-xl w-7 text-center shrink-0 select-none opacity-50">
-                            {getShoppingEmoji(item.name)}
-                          </span>
-                          <span className="flex-1 font-medium list-item-done">
-                            {item.name}
-                            {item.quantity && (
-                              <span className="ml-2 text-sm text-muted-foreground">
-                                x{item.quantity}
-                              </span>
-                            )}
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-primary"
-                            onClick={() => setEditingItem(item)}
-                          >
-                            <Pencil className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                        </span>
+                        <div className="absolute top-1 right-1 hidden group-hover:flex gap-0.5" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            className="w-5 h-5 rounded flex items-center justify-center bg-background/80 hover:bg-destructive/20 hover:text-destructive"
                             onClick={() => removeItem(item.id)}
                           >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
