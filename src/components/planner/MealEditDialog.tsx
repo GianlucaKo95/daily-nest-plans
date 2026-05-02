@@ -79,6 +79,18 @@ export function MealEditDialog({
   const handleSave = () => {
     if (!title.trim()) return;
 
+    // Auto-add pending ingredient if field is not empty
+    const finalIngredients = [...ingredients];
+    if (newIngredientName.trim()) {
+      finalIngredients.push({
+        id: generateUUID(),
+        name: newIngredientName.trim(),
+        quantity: newIngredientQty.trim() || undefined,
+      });
+      setNewIngredientName("");
+      setNewIngredientQty("");
+    }
+
     const updatedMeal: MealPlan = {
       id: meal?.id || generateUUID(),
       title: title.trim(),
@@ -86,7 +98,7 @@ export function MealEditDialog({
       mealType,
       date,
       assignedTo: assignedTo || undefined,
-      ingredients: ingredients.length > 0 ? ingredients : undefined,
+      ingredients: finalIngredients.length > 0 ? finalIngredients : undefined,
     };
 
     onSave(updatedMeal);

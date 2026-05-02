@@ -157,8 +157,15 @@ export function OnboardingScreen({ onComplete }: OnboardingScreenProps) {
         <Button
           size="lg"
           className="w-full gap-2 text-base"
-          disabled={members.length === 0}
-          onClick={() => onComplete(members)}
+          disabled={members.length === 0 && !newName.trim()}
+          onClick={() => {
+            const finalMembers = [...members];
+            if (newName.trim()) {
+              const color = AVATAR_COLORS[finalMembers.length % AVATAR_COLORS.length];
+              finalMembers.push({ id: generateUUID(), name: newName.trim(), color, isChild });
+            }
+            if (finalMembers.length > 0) onComplete(finalMembers);
+          }}
         >
           Los geht's!
           <ArrowRight className="h-5 w-5" />
