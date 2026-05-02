@@ -118,6 +118,7 @@ const Index = () => {
       familySettings={familySettings}
       stickyNotes={stickyNotes}
       onStickyNotesChange={setStickyNotes}
+      onTabChange={setActiveTab}
     />
   );
 
