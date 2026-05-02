@@ -67,9 +67,17 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
     return members.find((m) => m.id === id);
   };
 
-  const checkedCount = items.filter((item) => item.checked).length;
-  const uncheckedItems = items.filter((item) => !item.checked);
-  const checkedItems = items.filter((item) => item.checked);
+  const [filterMemberId, setFilterMemberId] = useState<string | undefined>(undefined);
+
+  const filteredItems = filterMemberId
+    ? filterMemberId === "__unassigned__"
+      ? items.filter((item) => !item.assignedTo)
+      : items.filter((item) => item.assignedTo === filterMemberId)
+    : items;
+
+  const checkedCount = filteredItems.filter((item) => item.checked).length;
+  const uncheckedItems = filteredItems.filter((item) => !item.checked);
+  const checkedItems = filteredItems.filter((item) => item.checked);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -101,9 +109,76 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
           </div>
 
           {items.length > 0 && (
+            <div className="space-y-3">
+              {/* Member filter chips */}
+              {members.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => setFilterMemberId(undefined)}
+                    className={cn(
+                      "px-3 py-1 rounded-full text-xs font-medium border transition-colors",
+                      !filterMemberId
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "bg-muted border-transparent hover:border-primary/50"
+                    )}
+                  >
+                    Alle
+                  </button>
+                  {members.map((member) => {
+                    const count = items.filter((i) => i.assignedTo === member.id && !i.checked).length;
+                    if (count === 0 && filterMemberId !== member.id) return null;
+                    return (
+                      <button
+                        key={member.id}
+                        onClick={() => setFilterMemberId(filterMemberId === member.id ? undefined : member.id)}
+                        className={cn(
+                          "flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-colors",
+                          filterMemberId === member.id
+                            ? "bg-primary text-primary-foreground border-primary"
+                            : "bg-muted border-transparent hover:border-primary/50"
+                        )}
+                      >
+                        <MemberAvatar member={member} size="xs" />
+                        {member.name}
+                        {count > 0 && (
+                          <span className={cn(
+                            "rounded-full px-1.5 text-[10px]",
+                            filterMemberId === member.id ? "bg-white/20" : "bg-primary/20"
+                          )}>
+                            {count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                  {/* Also show "Nicht zugewiesen" if any unassigned items */}
+                  {items.some((i) => !i.assignedTo && !i.checked) && (
+                    <button
+                      onClick={() => setFilterMemberId(filterMemberId === "__unassigned__" ? undefined : "__unassigned__")}
+                      className={cn(
+                        "px-3 py-1 rounded-full text-xs font-medium border transition-colors",
+                        filterMemberId === "__unassigned__"
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-muted border-transparent hover:border-primary/50"
+                      )}
+                    >
+                      Nicht zugewiesen
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
+          {items.length > 0 && (
             <div className="flex items-center justify-between text-sm text-muted-foreground border-b pb-3">
               <span>
-                {items.length - checkedCount} zu kaufen, {checkedCount} im Warenkorb
+                {filteredItems.length - checkedCount} zu kaufen, {checkedCount} im Warenkorb
+                {filterMemberId && filterMemberId !== "__unassigned__" && members.find(m => m.id === filterMemberId) && (
+                  <span className="ml-1 text-primary font-medium">
+                    · {members.find(m => m.id === filterMemberId)!.name}
+                  </span>
+                )}
               </span>
               <div className="flex gap-2">
                 {checkedCount > 0 && (
