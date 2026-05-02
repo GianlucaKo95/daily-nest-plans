@@ -27,6 +27,7 @@ const mealTypeStyles: Record<MealType, { bg: string; text: string }> = {
 };
 
 interface DashboardTabProps {
+  onTabChange: (tab: string) => void;
   members: FamilyMember[];
   events: CalendarEvent[];
   routines: Routine[];
@@ -42,7 +43,7 @@ interface DashboardTabProps {
   onStickyNotesChange: (notes: StickyNote[]) => void;
 }
 
-export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange, starHistory, childTasks, onChildTasksChange, familySettings, stickyNotes, onStickyNotesChange }: DashboardTabProps) {
+export function DashboardTab({ members, events, routines, shoppingItems, meals, onEventsChange, onRoutinesChange, starHistory, childTasks, onChildTasksChange, familySettings, stickyNotes, onStickyNotesChange, onTabChange }: DashboardTabProps) {
   // Reactive today — updates at midnight without page reload
   const [todayTimestamp, setTodayTimestamp] = useState(() => startOfDay(new Date()).getTime());
   useEffect(() => {
@@ -248,7 +249,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
             const allDone = completedCount === childRoutines.length && childRoutines.length > 0;
             return (
             <Card key={child.id} className={cn("card-hover", allDone && "ring-2 ring-yellow-400/50")}>
-              <CardHeader className="pb-2 pt-4 px-4">
+              <CardHeader className="pb-2 pt-4 px-4 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => onTabChange("routines")}>
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                   <MemberAvatar member={child} size="sm" />
                   {child.name}
@@ -411,7 +412,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
           {/* One-time child tasks shown when routines are not active */}
           {childTasks.filter(t => !t.completed).length > 0 && (
             <Card className="card-hover">
-              <CardHeader className="pb-2 pt-4 px-4">
+              <CardHeader className="pb-2 pt-4 px-4 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => onTabChange("routines")}>
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                   <ClipboardList className="h-5 w-5 text-primary" />
                   Tagesaufgaben
@@ -454,7 +455,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Today's Meals */}
         <Card className="card-hover">
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-3 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => onTabChange("meals")}>
             <CardTitle className="flex items-center gap-2 text-lg">
               <UtensilsCrossed className="h-5 w-5 text-primary" />
               Heutige Mahlzeiten
@@ -491,7 +492,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
 
         {/* Shopping Items */}
         <Card className="card-hover">
-          <CardHeader className="pb-3">
+          <CardHeader className="pb-3 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => onTabChange("shopping")}>
             <CardTitle className="flex items-center gap-2 text-lg">
               <ShoppingCart className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
               Einkaufsliste
