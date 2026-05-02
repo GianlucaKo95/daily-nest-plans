@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Plus, Trash2, ShoppingCart, Package, Pencil } from "lucide-react";
 import { ShoppingItem, FamilyMember } from "@/types/planner";
 import { cn } from "@/lib/utils";
+import { getShoppingEmoji } from "@/lib/shoppingEmoji";
 import { MemberSelect, MemberAvatar } from "./MemberSelect";
 import { ShoppingItemEditDialog } from "./ShoppingItemEditDialog";
 
@@ -152,6 +153,9 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
                           className="h-5 w-5"
                         />
                         {assignee && <MemberAvatar member={assignee} size="sm" />}
+                        <span className="text-xl w-7 text-center shrink-0 select-none">
+                          {getShoppingEmoji(item.name)}
+                        </span>
                         <span className="flex-1 font-medium">
                           {item.name}
                           {item.quantity && (
@@ -205,6 +209,9 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
                             className="h-5 w-5"
                           />
                           {assignee && <MemberAvatar member={assignee} size="sm" />}
+                          <span className="text-xl w-7 text-center shrink-0 select-none opacity-50">
+                            {getShoppingEmoji(item.name)}
+                          </span>
                           <span className="flex-1 font-medium list-item-done">
                             {item.name}
                             {item.quantity && (
