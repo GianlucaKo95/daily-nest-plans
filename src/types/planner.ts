@@ -48,7 +48,8 @@ export interface ChildTask {
   title: string;
   completed: boolean;
   createdAt: Date;
-  assignedTo?: string; // FamilyMember id (child)
+  assignedTo?: string; // FamilyMember id (child or adult)
+  earnsStar?: boolean; // only true for children — adults don't earn stars
 }
 
 export interface ShoppingItem {
