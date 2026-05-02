@@ -148,6 +148,7 @@ const Index = () => {
           <RewardsTab
             members={familyMembers}
             starHistory={starHistory}
+            routines={routines}
             rewards={rewards}
             onRewardsChange={setRewards}
             redemptions={redemptions}
