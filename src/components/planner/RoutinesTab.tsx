@@ -40,14 +40,16 @@ const ROUTINE_TEMPLATES = {
 
 export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, onChildTasksChange }: RoutinesTabProps) {
   const [newRoutineTitle, setNewRoutineTitle] = useState("");
-  const [newRoutineAssignee, setNewRoutineAssignee] = useState<string | undefined>();
   const [newRoutineTime, setNewRoutineTime] = useState<RoutineTime>("morning");
   const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
   const [newTaskTitle, setNewTaskTitle] = useState("");
-  const [newTaskAssignee, setNewTaskAssignee] = useState<string | undefined>();
 
   // Only show children in the member select for routines
   const childMembers = members.filter((m) => m.isChild);
+  const onlyChildId = childMembers.length === 1 ? childMembers[0].id : undefined;
+
+  const [newRoutineAssignee, setNewRoutineAssignee] = useState<string | undefined>(onlyChildId);
+  const [newTaskAssignee, setNewTaskAssignee] = useState<string | undefined>(onlyChildId);
 
   const addRoutine = (title?: string) => {
     const routineTitle = title || newRoutineTitle.trim();
@@ -63,7 +65,7 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
       onRoutinesChange([newRoutine, ...routines]);
       if (!title) {
         setNewRoutineTitle("");
-        setNewRoutineAssignee(undefined);
+        setNewRoutineAssignee(onlyChildId);
       }
     }
   };
@@ -337,7 +339,7 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
                         ...childTasks,
                       ]);
                       setNewTaskTitle("");
-                      setNewTaskAssignee(undefined);
+                      setNewTaskAssignee(onlyChildId);
                     }
                   }}
                   className="flex-1 min-w-[200px]"
@@ -356,7 +358,7 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
                         ...childTasks,
                       ]);
                       setNewTaskTitle("");
-                      setNewTaskAssignee(undefined);
+                      setNewTaskAssignee(onlyChildId);
                     }
                   }}
                   className="gap-1"
