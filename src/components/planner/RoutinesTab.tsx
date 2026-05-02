@@ -316,14 +316,14 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
             <ClipboardList className="h-5 w-5 text-primary" />
             Tagesaufgaben
             <span className="text-sm font-normal text-muted-foreground ml-1">
-              (einmalig, kein Reset)
+              (für alle Familienmitglieder, kein Reset)
             </span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {childMembers.length === 0 ? (
+          {members.length === 0 ? (
             <p className="text-center text-muted-foreground py-4">
-              Noch keine Kinder hinzugefügt.
+              Noch keine Familienmitglieder hinzugefügt.
             </p>
           ) : (
             <>
@@ -334,31 +334,33 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
                   onChange={(e) => setNewTaskTitle(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && newTaskTitle.trim()) {
+                      const isChildAssignee = members.find(m => m.id === newTaskAssignee)?.isChild ?? false;
                       onChildTasksChange([
-                        { id: generateUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee },
+                        { id: generateUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee, earnsStar: isChildAssignee },
                         ...childTasks,
                       ]);
                       setNewTaskTitle("");
-                      setNewTaskAssignee(onlyChildId);
+                      setNewTaskAssignee(defaultTaskAssignee);
                     }
                   }}
                   className="flex-1 min-w-[200px]"
                 />
                 <MemberSelect
-                  members={childMembers}
+                  members={members}
                   value={newTaskAssignee}
                   onValueChange={setNewTaskAssignee}
-                  placeholder="Kind zuweisen..."
+                  placeholder="Zuweisen an..."
                 />
                 <Button
                   onClick={() => {
                     if (newTaskTitle.trim()) {
+                      const isChildAssignee = members.find(m => m.id === newTaskAssignee)?.isChild ?? false;
                       onChildTasksChange([
-                        { id: generateUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee },
+                        { id: generateUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee, earnsStar: isChildAssignee },
                         ...childTasks,
                       ]);
                       setNewTaskTitle("");
-                      setNewTaskAssignee(onlyChildId);
+                      setNewTaskAssignee(defaultTaskAssignee);
                     }
                   }}
                   className="gap-1"
