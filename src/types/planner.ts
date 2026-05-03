@@ -114,4 +114,5 @@ export interface StickyNote {
   color: StickyNoteColor;
   createdAt: string;
   pinned?: boolean;
+  posX?: number; // horizontal position in px within the pinboard
 }

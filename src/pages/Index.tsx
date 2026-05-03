@@ -187,7 +187,7 @@ const Index = () => {
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background">
-      <header className="border-b bg-card/80 backdrop-blur-sm sticky top-0 z-10 shrink-0">
+      <header className="border-b bg-card/80 backdrop-blur-sm sticky top-0 z-50 shrink-0">
         <div className="container mx-auto px-3 py-2 md:px-4 md:py-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 md:gap-3 min-w-0">
