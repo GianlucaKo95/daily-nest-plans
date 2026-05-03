@@ -1,4 +1,5 @@
 import { generateUUID } from "@/lib/uuid";
+import { eventOccursOnDate as eventOccursOnDateUtil } from "@/lib/eventUtils";
 import { useState, useCallback } from "react";
 import { syncAssigneesByTitle } from "@/lib/calendarExport";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
@@ -172,49 +173,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
     }
   };
 
-  // Check if an event occurs on a specific date (including recurrences and multi-day spans)
-  const eventOccursOnDate = (event: CalendarEvent, checkDate: Date): boolean => {
-    const eventStartDate = startOfDay(new Date(event.date));
-    const targetDate = startOfDay(checkDate);
-    
-    // Determine the effective end date
-    const eventEndDate = event.endDate 
-      ? startOfDay(new Date(event.endDate)) 
-      : (!event.isAllDay && event.time && event.endTime && event.endTime < event.time)
-        ? startOfDay(addDays(new Date(event.date), 1)) // overnight event
-        : eventStartDate;
-    
-    // Check if target falls within the date range (start to end inclusive)
-    const isInRange = (start: Date) => {
-      const end = addDays(start, Math.round((eventEndDate.getTime() - eventStartDate.getTime()) / (1000 * 60 * 60 * 24)));
-      return (isSameDay(targetDate, start) || isAfter(targetDate, start)) && 
-             (isSameDay(targetDate, end) || isBefore(targetDate, end));
-    };
-    
-    if (isInRange(eventStartDate)) return true;
-    
-    if (event.recurrence === "none") return false;
-    
-    // Check recurrence (limit to 2 years ahead for performance)
-    const maxDate = addYears(eventStartDate, 2);
-    if (isAfter(targetDate, maxDate)) return false;
-    
-    let current = eventStartDate;
-    const addFn = {
-      daily: (d: Date) => addDays(d, 1),
-      weekly: (d: Date) => addWeeks(d, 1),
-      monthly: (d: Date) => addMonths(d, 1),
-      yearly: (d: Date) => addYears(d, 1),
-    }[event.recurrence];
-    
-    while (isBefore(current, addDays(targetDate, 1))) {
-      if (isInRange(current)) return true;
-      current = addFn(current);
-      if (isAfter(current, maxDate)) break;
-    }
-    
-    return false;
-  };
+  // Shared implementation from eventUtils (multi-day + overnight + recurrence aware)
+  const eventOccursOnDate = eventOccursOnDateUtil; // from @/lib/eventUtils
 
   const eventsForSelectedDate = sortEvents(
     events.filter((event) => {

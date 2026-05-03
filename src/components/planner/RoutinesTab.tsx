@@ -47,6 +47,7 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
   // Only show children in the member select for routines
   const childMembers = members.filter((m) => m.isChild);
   const onlyChildId = childMembers.length === 1 ? childMembers[0].id : undefined;
+  const defaultTaskAssignee = members.length === 1 ? members[0].id : undefined;
 
   const [newRoutineAssignee, setNewRoutineAssignee] = useState<string | undefined>(onlyChildId);
   const [newTaskAssignee, setNewTaskAssignee] = useState<string | undefined>(onlyChildId);

@@ -502,30 +502,32 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
             {uncheckedItems.length === 0 ? (
               <p className="text-center text-muted-foreground py-4">Keine Artikel auf der Einkaufsliste</p>
             ) : (
-              <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
-                {uncheckedItems.slice(0, 8).map((item, index) => (
-                  <div
-                    key={item.id}
-                    className="flex flex-col items-center gap-1 p-2 rounded-xl bg-muted animate-slide-in"
-                    style={{ animationDelay: `${index * 50}ms` }}
-                  >
-                    <span className="text-3xl select-none leading-none">
-                      {getShoppingEmoji(item.name)}
-                    </span>
-                    <span className="text-xs font-medium text-center leading-tight line-clamp-2 w-full">
-                      {item.name}
-                      {item.quantity && item.quantity > 1 && (
-                        <span className="block text-muted-foreground">×{item.quantity}</span>
-                      )}
-                    </span>
-                  </div>
-                ))}
-              </div>
-              {uncheckedItems.length > 8 && (
-                <p className="text-sm text-muted-foreground text-center mt-2">
-                  +{uncheckedItems.length - 8} weitere Artikel
-                </p>
-              )}
+              <>
+                <div className="grid grid-cols-4 sm:grid-cols-5 gap-2">
+                  {uncheckedItems.slice(0, 8).map((item, index) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-col items-center gap-1 p-2 rounded-xl bg-muted animate-slide-in"
+                      style={{ animationDelay: `${index * 50}ms` }}
+                    >
+                      <span className="text-3xl select-none leading-none">
+                        {getShoppingEmoji(item.name)}
+                      </span>
+                      <span className="text-xs font-medium text-center leading-tight line-clamp-2 w-full">
+                        {item.name}
+                        {item.quantity && item.quantity > 1 && (
+                          <span className="block text-muted-foreground">×{item.quantity}</span>
+                        )}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {uncheckedItems.length > 8 && (
+                  <p className="text-sm text-muted-foreground text-center mt-2">
+                    +{uncheckedItems.length - 8} weitere Artikel
+                  </p>
+                )}
+              </>
             )}
           </CardContent>
         </Card>
