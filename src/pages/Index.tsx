@@ -150,6 +150,7 @@ const Index = () => {
             members={familyMembers}
             starHistory={starHistory}
             routines={routines}
+            childTasks={childTasks}
             rewards={rewards}
             onRewardsChange={setRewards}
             redemptions={redemptions}

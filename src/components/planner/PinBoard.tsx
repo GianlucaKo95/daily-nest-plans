@@ -37,6 +37,10 @@ const PINBOARD_STYLES = `
     background: radial-gradient(circle at 40% 40%, #ff6b6b, #cc2222);
   }
 
+  .sticky-note textarea::placeholder {
+    color: rgba(30,20,10,0.4);
+  }
+
   .sticky-note-dragging {
     box-shadow: 6px 10px 24px rgba(0,0,0,0.35) !important;
     z-index: 999 !important;
@@ -230,7 +234,7 @@ export function PinBoard({ notes, onNotesChange }: PinBoardProps) {
                   value={newText}
                   onChange={(e) => setNewText(e.target.value)}
                   className="resize-none bg-transparent border-0 p-0 focus-visible:ring-0 w-full min-h-[60px]"
-                  style={{ fontFamily: "'Caveat', cursive", fontSize: "1.1rem", lineHeight: "1.4" }}
+                  style={{ fontFamily: "'Caveat', cursive", fontSize: "1.1rem", lineHeight: "1.4", color: "rgba(30,20,10,0.9)" }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) addNote();
                     if (e.key === "Escape") setIsAdding(false);
@@ -297,7 +301,7 @@ export function PinBoard({ notes, onNotesChange }: PinBoardProps) {
                       <Textarea autoFocus value={editText}
                         onChange={(e) => setEditText(e.target.value)}
                         className="resize-none min-h-[70px] bg-transparent border-0 p-0 focus-visible:ring-0 w-full"
-                        style={{ fontFamily: "'Caveat', cursive", fontSize: "1.1rem", lineHeight: "1.4" }}
+                        style={{ fontFamily: "'Caveat', cursive", fontSize: "1.1rem", lineHeight: "1.4", color: "rgba(30,20,10,0.9)" }}
                         onKeyDown={(e) => {
                           if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) saveEdit(note.id);
                           if (e.key === "Escape") setEditingId(null);
