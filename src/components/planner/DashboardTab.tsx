@@ -6,8 +6,8 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Progress } from "@/components/ui/progress";
-import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, Star, Trophy, ClipboardList } from "lucide-react";
-import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan, StarHistory, ChildTask, FamilySettings, StickyNote } from "@/types/planner";
+import { CalendarDays, Sun, Moon, ShoppingCart, UtensilsCrossed, Star, Trophy, ClipboardList, GraduationCap } from "lucide-react";
+import { CalendarEvent, Routine, ShoppingItem, FamilyMember, MealPlan, StarHistory, ChildTask, FamilySettings, StickyNote, WeekDay } from "@/types/planner";
 import { PinBoard } from "./PinBoard";
 import { MemberAvatar } from "./MemberSelect";
 import { cn } from "@/lib/utils";
@@ -80,6 +80,23 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
   const ActiveIcon = isMorningTime ? Sun : Moon;
 
   const childMembers = members.filter((m) => m.isChild);
+
+  const DAY_MAP: Record<number, WeekDay> = {
+    1: "monday", 2: "tuesday", 3: "wednesday", 4: "thursday", 5: "friday",
+  };
+  const todayDayIndex = new Date().getDay(); // 0=Sun, 6=Sat
+  const todayWeekDay: WeekDay | null = DAY_MAP[todayDayIndex] ?? null;
+
+  const getTodayLessons = (member: FamilyMember) => {
+    if (!member.isSchoolChild || !member.timetable || !todayWeekDay) return [];
+    return [...(member.timetable[todayWeekDay] ?? [])]
+      .sort((a, b) => a.startTime.localeCompare(b.startTime));
+  };
+
+  const getAge = (member: { birthYear?: number }): number | null => {
+    if (!member.birthYear) return null;
+    return new Date().getFullYear() - member.birthYear;
+  };
 
   // Group active routines by child
   const routinesByChild = activeRoutines
@@ -252,7 +269,12 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
               <CardHeader className="pb-2 pt-4 px-4 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => onTabChange("routines")}>
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                   <MemberAvatar member={child} size="sm" />
-                  {child.name}
+                  <span>
+                    {child.name}
+                    {getAge(child) !== null && (
+                      <span className="text-xs font-normal text-muted-foreground ml-1">({getAge(child)} J.)</span>
+                    )}
+                  </span>
                   <span className="text-sm font-normal text-muted-foreground ml-auto">
                     {completedCount}/{childRoutines.length} ⭐
                   </span>
@@ -365,7 +387,12 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
                 <div key={child.id} className="space-y-2">
                   <div className="flex items-center gap-2">
                     <MemberAvatar member={child} size="sm" />
-                    <span className="font-medium flex-1">{child.name}</span>
+                    <span className="font-medium flex-1">
+                      {child.name}
+                      {getAge(child) !== null && (
+                        <span className="text-xs font-normal text-muted-foreground ml-1">({getAge(child)} J.)</span>
+                      )}
+                    </span>
                     <span className="text-sm font-bold">
                       {totalStars}/{totalPossible} ⭐ ({percentage}%)
                     </span>

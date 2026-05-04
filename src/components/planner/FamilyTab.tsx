@@ -1,3 +1,4 @@
+import { format, addDays, startOfWeek } from "date-fns";
 import { generateUUID } from "@/lib/uuid";
 import { useState } from "react";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
@@ -5,7 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check, ImageIcon, X, Home } from "lucide-react";
-import { FamilyMember, FamilySettings, CalendarEvent, Routine, ShoppingItem, MealPlan, Reward, RewardRedemption } from "@/types/planner";
+import { ProfileEditDialog } from "./ProfileEditDialog";
+import { HolidaySync } from "./HolidaySync";
+import { FamilyMember, FamilySettings, CalendarEvent, Routine, ShoppingItem, MealPlan, Reward, RewardRedemption, WeekDay, Timetable } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -28,6 +31,7 @@ interface FamilyTabProps {
   familySettings: FamilySettings;
   onFamilySettingsChange: (settings: FamilySettings) => void;
   events: CalendarEvent[];
+  onEventsChange: (events: CalendarEvent[]) => void;
   routines: Routine[];
   shoppingItems: ShoppingItem[];
   meals: MealPlan[];
@@ -35,10 +39,11 @@ interface FamilyTabProps {
   redemptions: RewardRedemption[];
 }
 
-export function FamilyTab({ members, onMembersChange, familySettings, onFamilySettingsChange, events, routines, shoppingItems, meals, rewards, redemptions }: FamilyTabProps) {
+export function FamilyTab({ members, onMembersChange, familySettings, onFamilySettingsChange, events, onEventsChange, routines, shoppingItems, meals, rewards, redemptions }: FamilyTabProps) {
   const [newMemberName, setNewMemberName] = useState("");
   const [isNewMemberChild, setIsNewMemberChild] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [profileEditMember, setProfileEditMember] = useState<FamilyMember | null>(null);
   const [editingName, setEditingName] = useState("");
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
 
@@ -263,8 +268,102 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
     </div>
   );
 
+  const DAY_TO_WEEKDAY: Record<WeekDay, number> = {
+    monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5,
+  };
+  const WEEKDAY_LABEL: Record<WeekDay, string> = {
+    monday: "Montag", tuesday: "Dienstag", wednesday: "Mittwoch",
+    thursday: "Donnerstag", friday: "Freitag",
+  };
+
+  const syncSchoolEvents = (updated: FamilyMember, prev: FamilyMember) => {
+    if (!updated.isSchoolChild || !updated.timetable) {
+      // Remove all "Schule" events for this child
+      return events.filter(
+        (e) => !(e.title === "Schule" && e.assignedTo.includes(updated.id) && e.recurrence === "weekly")
+      );
+    }
+
+    const timetable = updated.timetable as Timetable;
+    const days = Object.keys(timetable) as WeekDay[];
+
+    // Build desired set of weekly school events (one per weekday that has lessons)
+    const desired: CalendarEvent[] = [];
+
+    // Find next occurrence of each weekday from today
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    for (const day of days) {
+      const lessons = timetable[day];
+      if (lessons.length === 0) continue;
+
+      const sorted = [...lessons].sort((a, b) => a.startTime.localeCompare(b.startTime));
+      const firstStart = sorted[0].startTime;
+      const lastEnd   = sorted[sorted.length - 1].endTime;
+
+      // Find next occurrence of this weekday
+      const targetWeekday = DAY_TO_WEEKDAY[day]; // 1=Mon..5=Fri
+      const todayWeekday  = today.getDay() === 0 ? 7 : today.getDay(); // 1=Mon..7=Sun
+      let daysUntil = targetWeekday - todayWeekday;
+      if (daysUntil < 0) daysUntil += 7;
+      const eventDate = addDays(today, daysUntil);
+
+      desired.push({
+        id:          generateUUID(),
+        title:       "Schule",
+        date:        format(eventDate, "yyyy-MM-dd"),
+        time:        firstStart,
+        endTime:     lastEnd,
+        isAllDay:    false,
+        recurrence:  "weekly",
+        assignedTo:  [updated.id],
+        eventType:   "default",
+      });
+    }
+
+    // Remove old school events for this child, add new ones
+    const withoutOld = events.filter(
+      (e) => !(e.title === "Schule" && e.assignedTo.includes(updated.id) && e.recurrence === "weekly")
+    );
+
+    return [...withoutOld, ...desired];
+  };
+
+  const handleProfileSave = (updated: FamilyMember) => {
+    const prev = members.find((m) => m.id === updated.id);
+
+    // Check if timetable changed or school status changed
+    const timetableChanged =
+      JSON.stringify(updated.timetable) !== JSON.stringify(prev?.timetable) ||
+      updated.isSchoolChild !== prev?.isSchoolChild;
+
+    onMembersChange(members.map((m) => (m.id === updated.id ? updated : m)));
+
+    if (timetableChanged) {
+      const updatedEvents = syncSchoolEvents(updated, prev!);
+      onEventsChange(updatedEvents);
+    }
+  };
+
   return (
-    <div className="space-y-6 animate-fade-in">
+    <>
+      <ProfileEditDialog
+        member={profileEditMember}
+        open={!!profileEditMember}
+        onOpenChange={(open) => { if (!open) setProfileEditMember(null); }}
+        onSave={handleProfileSave}
+      />
+      <div className="space-y-6 animate-fade-in">
+
+      {/* Feiertage & Ferien */}
+      <HolidaySync
+        events={events}
+        onEventsChange={onEventsChange}
+        familySettings={familySettings}
+        onFamilySettingsChange={onFamilySettingsChange}
+        hasSchoolChildren={members.some((m) => m.isChild && m.isSchoolChild)}
+      />
       {/* Family Name Card */}
       <Card className="card-hover">
         <CardHeader className="pb-3">
@@ -360,5 +459,6 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
         description={`Möchtest du „${members.find(m => m.id === deletingMemberId)?.name}" wirklich löschen? Alle Zuweisungen gehen verloren.`}
       />
     </div>
+    </>
   );
 }

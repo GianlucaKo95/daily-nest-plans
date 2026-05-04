@@ -9,19 +9,19 @@ interface TabNavigationProps {
 }
 
 const tabs = [
-  { id: "dashboard" as const, label: "Übersicht", icon: LayoutDashboard },
-  { id: "calendar" as const, label: "Kalender", icon: CalendarDays },
-  { id: "routines" as const, label: "Routinen", icon: Sun },
-  { id: "rewards" as const, label: "Belohnungen", icon: Gift },
-  { id: "shopping" as const, label: "Einkaufen", icon: ShoppingCart },
-  { id: "meals" as const, label: "Mahlzeiten", icon: UtensilsCrossed },
-  { id: "family" as const, label: "Familie", icon: Users },
+  { id: "dashboard" as const, label: "Übersicht",    icon: LayoutDashboard },
+  { id: "calendar"  as const, label: "Kalender",     icon: CalendarDays },
+  { id: "routines"  as const, label: "Routinen",     icon: Sun },
+  { id: "rewards"   as const, label: "Belohnungen",  icon: Gift },
+  { id: "shopping"  as const, label: "Einkaufen",    icon: ShoppingCart },
+  { id: "meals"     as const, label: "Mahlzeiten",   icon: UtensilsCrossed },
+  { id: "family"    as const, label: "Familie",      icon: Users },
 ];
 
 export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
   return (
     <>
-      {/* Desktop: horizontal nav in header */}
+      {/* ── Desktop: horizontal nav in header ── */}
       <nav className="hidden md:flex gap-1.5 p-1 bg-card rounded-xl shadow-sm border">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -42,8 +42,11 @@ export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
         })}
       </nav>
 
-      {/* Mobile/Tablet: fixed bottom tab bar for kiosk mode */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-md border-t safe-bottom flex justify-around items-stretch">
+      {/* ── Mobile: fixed bottom tab bar ── */}
+      <nav
+        className="md:hidden fixed bottom-0 left-0 right-0 z-50 flex items-stretch border-t bg-card/95 backdrop-blur-md"
+        style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+      >
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -52,14 +55,16 @@ export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
               className={cn(
-                "flex flex-col items-center justify-center gap-0.5 py-2 px-1 flex-1 text-[0.65rem] font-semibold transition-all duration-200 min-w-0",
+                "flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 flex-1 min-w-0 transition-all duration-200",
                 isActive
                   ? "text-primary border-t-2 border-primary bg-primary/5"
-                  : "text-muted-foreground hover:text-primary"
+                  : "text-muted-foreground hover:text-primary border-t-2 border-transparent"
               )}
             >
               <Icon className="h-5 w-5 shrink-0" />
-              <span className="truncate w-full text-center leading-tight">{tab.label}</span>
+              <span className="text-[0.6rem] font-semibold truncate w-full text-center leading-tight">
+                {tab.label}
+              </span>
             </button>
           );
         })}

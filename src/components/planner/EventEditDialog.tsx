@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { LocationAutocomplete, type LocationResult } from "./LocationAutocomplete";
+import { getMapsUrl } from "@/lib/getMapsUrl";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { CalendarEvent, FamilyMember, RecurrenceType, EventType } from "@/types/planner";
 import { MultiMemberSelect } from "./MultiMemberSelect";
-import { Repeat, CalendarDays, Cake } from "lucide-react";
+import { Repeat, CalendarDays, Cake, Navigation } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
@@ -59,6 +61,9 @@ export function EventEditDialog({
   const [endDate, setEndDate] = useState<Date | undefined>(undefined);
   const [eventType, setEventType] = useState<EventType>("default");
   const [birthYear, setBirthYear] = useState<string>("");
+  const [location, setLocation]   = useState("");
+  const [locationLat, setLocationLat] = useState<number | undefined>(undefined);
+  const [locationLng, setLocationLng] = useState<number | undefined>(undefined);
 
   useEffect(() => {
     if (event) {
@@ -72,6 +77,9 @@ export function EventEditDialog({
       setEndDate(event.endDate ? new Date(event.endDate) : undefined);
       setEventType(event.eventType || "default");
       setBirthYear(event.birthYear ? String(event.birthYear) : "");
+      setLocation(event.location || "");
+      setLocationLat(event.locationLat);
+      setLocationLng(event.locationLng);
     }
   }, [event]);
 
@@ -99,6 +107,9 @@ export function EventEditDialog({
         endTime: isBirthday ? undefined : (isAllDay ? undefined : endTime || undefined),
         eventType,
         birthYear: isBirthday && birthYear ? parseInt(birthYear) : undefined,
+        location: location.trim() || undefined,
+        locationLat,
+        locationLng,
       });
       onOpenChange(false);
     }
@@ -265,6 +276,40 @@ export function EventEditDialog({
               )}
             </div>
           </div>
+
+          {/* Location */}
+          {eventType !== "birthday" && (
+            <div className="space-y-2">
+              <Label>Ort (optional)</Label>
+              <div className="flex gap-2 items-center">
+                <LocationAutocomplete
+                  className="flex-1"
+                  value={location}
+                  onChange={(val, result?: LocationResult) => {
+                    setLocation(val);
+                    if (result) {
+                      setLocationLat(result.lat);
+                      setLocationLng(result.lng);
+                    } else {
+                      setLocationLat(undefined);
+                      setLocationLng(undefined);
+                    }
+                  }}
+                />
+                {location && (
+                  <a
+                    href={getMapsUrl(location, locationLat, locationLng)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Navigation starten"
+                    className="shrink-0 flex items-center justify-center h-9 w-9 rounded-md border bg-muted hover:bg-primary/10 hover:text-primary transition-colors"
+                  >
+                    <Navigation className="h-4 w-4" />
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { EventEditDialog } from "./EventEditDialog";
 import { HourlyDayView } from "./HourlyDayView";
+import { LocationAutocomplete, type LocationResult } from "./LocationAutocomplete";
 import { WeeklyView } from "./WeeklyView";
 import { MonthlyView } from "./MonthlyView";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -54,6 +55,9 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   const [newEventRecurrence, setNewEventRecurrence] = useState<RecurrenceType>("none");
   const [newEventType, setNewEventType] = useState<EventType>("default");
   const [newEventBirthYear, setNewEventBirthYear] = useState<string>("");
+  const [newEventLocation, setNewEventLocation] = useState<string>("");
+  const [newEventLocationLat, setNewEventLocationLat] = useState<number | undefined>(undefined);
+  const [newEventLocationLng, setNewEventLocationLng] = useState<number | undefined>(undefined);
   
   // Default to current time, not all-day
   const getCurrentTimeRounded = () => {
@@ -117,6 +121,9 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
         endTime: isBirthday ? undefined : (title ? endTime : (newEventIsAllDay ? undefined : newEventEndTime || undefined)),
         eventType: isBirthday ? "birthday" : "default",
         birthYear: isBirthday && newEventBirthYear ? parseInt(newEventBirthYear) : undefined,
+        location: newEventLocation.trim() || undefined,
+        locationLat: newEventLocationLat,
+        locationLng: newEventLocationLng,
       };
       onEventsChange([...events, newEvent]);
       

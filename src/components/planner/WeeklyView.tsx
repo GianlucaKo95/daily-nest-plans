@@ -268,71 +268,87 @@ export function WeeklyView({
                   />
                 ))}
 
-                {/* Events */}
-                {timedEvents.map((event) => {
-                  // Use local date parsing to avoid UTC midnight timezone bug
-                  const originalStartDay = (() => { const s = event.date instanceof Date ? event.date : (/^\d{4}-\d{2}-\d{2}$/.test(event.date) ? new Date(...(event.date.split("-").map(Number) as [number,number,number]).map((v,i) => i===1?v-1:v) as [number,number,number]) : new Date(event.date)); return s.toDateString(); })();
-                  const eventEndDay = event.endDate ? (() => { const e = event.endDate instanceof Date ? event.endDate : (/^\d{4}-\d{2}-\d{2}$/.test(event.endDate) ? new Date(...(event.endDate.split("-").map(Number) as [number,number,number]).map((v,i) => i===1?v-1:v) as [number,number,number]) : new Date(event.endDate)); return e.toDateString(); })() : originalStartDay;
-                  const currentDay = day.toDateString();
-                  const isRecurring = event.recurrence && event.recurrence !== "none";
-                  const isRecurrenceOccurrence = isRecurring && originalStartDay !== currentDay;
+                {/* Events — collision-aware layout */}
+                {(() => {
+                  // Compute top/height for each event
+                  type Pos = { event: CalendarEvent; top: number; height: number; duration: number };
+                  const positions: Pos[] = timedEvents.map((event) => {
+                    const parseLocal = (d: string | Date) => d instanceof Date ? d :
+                      (/^\d{4}-\d{2}-\d{2}$/.test(d as string)
+                        ? (() => { const [y,m,dd] = (d as string).split("-").map(Number); return new Date(y,m-1,dd); })()
+                        : new Date(d as string));
+                    const oStart = parseLocal(event.date).toDateString();
+                    const oEnd   = event.endDate ? parseLocal(event.endDate).toDateString() : oStart;
+                    const cur    = day.toDateString();
+                    const isRec  = event.recurrence && event.recurrence !== "none";
+                    const isRecOcc = isRec && oStart !== cur;
+                    let s: number, e: number;
+                    if (isRecOcc) {
+                      s = parseTime(event.time!); e = event.endTime ? parseTime(event.endTime) : s + 1;
+                      if (e <= s) e = s + 1;
+                    } else if (oStart === cur && oEnd === cur) {
+                      s = parseTime(event.time!); e = event.endTime ? parseTime(event.endTime) : s + 1;
+                      if (e <= s && !event.endDate) e = 24;
+                    } else if (oStart === cur) { s = parseTime(event.time!); e = 24;
+                    } else if (oEnd === cur)   { s = 0; e = event.endTime ? parseTime(event.endTime) : 24;
+                    } else                      { s = 0; e = 24; }
+                    const dur = Math.max(e - s, 0.5);
+                    return { event, top: s * HOUR_HEIGHT, height: Math.max(dur * HOUR_HEIGHT - 2, 16), duration: dur };
+                  });
 
-                  let startHour: number;
-                  let endHour: number;
-
-                  if (isRecurrenceOccurrence) {
-                    // Recurring occurrence: show at original time on this day
-                    startHour = parseTime(event.time!);
-                    endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
-                    if (endHour <= startHour) endHour = startHour + 1;
-                  } else if (originalStartDay === currentDay && eventEndDay === currentDay) {
-                    startHour = parseTime(event.time!);
-                    endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
-                    if (endHour <= startHour && !event.endDate) endHour = 24;
-                  } else if (originalStartDay === currentDay) {
-                    startHour = parseTime(event.time!);
-                    endHour = 24;
-                  } else if (eventEndDay === currentDay) {
-                    startHour = 0;
-                    endHour = event.endTime ? parseTime(event.endTime) : 24;
-                  } else {
-                    startHour = 0;
-                    endHour = 24;
+                  // Collision detection — greedy column assignment
+                  const cols      = new Array(positions.length).fill(0);
+                  const colCounts = new Array(positions.length).fill(1);
+                  for (let i = 0; i < positions.length; i++) {
+                    const group = positions
+                      .map((_, j) => j)
+                      .filter((j) => positions[i].top < positions[j].top + positions[j].height &&
+                                     positions[i].top + positions[i].height > positions[j].top);
+                    if (group.length > 1) {
+                      const used = new Set<number>();
+                      for (const idx of group) { let c = 0; while (used.has(c)) c++; cols[idx] = c; used.add(c); }
+                      for (const idx of group) colCounts[idx] = group.length;
+                    }
                   }
 
-                  const duration = Math.max(endHour - startHour, 0.5);
-
-                  return (
-                    <div
-                      key={event.id}
-                      draggable
-                      onDragStart={(e) => handleDragStart(e, event)}
-                      onDragEnd={handleDragEnd}
-                      className={cn(
-                        "absolute left-0.5 right-0.5 rounded text-xs text-white overflow-hidden group cursor-grab active:cursor-grabbing",
-                        draggedEvent?.id === event.id && "opacity-50"
-                      )}
-                      style={{
-                        top: startHour * HOUR_HEIGHT,
-                        height: Math.max(duration * HOUR_HEIGHT - 2, 16),
-                        ...getColorStyle(event),
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onEditEvent(event);
-                      }}
-                    >
-                      <div className="px-1 py-0.5 truncate font-medium">
-                        {getEventDisplayTitle(event, day.getFullYear())}
-                      </div>
-                      {duration >= 1 && (
-                        <div className="px-1 text-[10px] opacity-80">
-                          {event.time}
+                  return positions.map(({ event, top, height, duration }, i) => {
+                    const colIndex = cols[i];
+                    const colCount = colCounts[i];
+                    const widthPct = 100 / colCount;
+                    return (
+                      <div
+                        key={event.id}
+                        draggable
+                        onDragStart={(e) => handleDragStart(e, event)}
+                        onDragEnd={handleDragEnd}
+                        className={cn(
+                          "absolute rounded text-xs text-white overflow-hidden group cursor-grab active:cursor-grabbing",
+                          draggedEvent?.id === event.id && "opacity-50"
+                        )}
+                        style={{
+                          top,
+                          height,
+                          left:  `calc(${colIndex * widthPct}% + 2px)`,
+                          width: `calc(${widthPct}% - 4px)`,
+                          ...getColorStyle(event),
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onEditEvent(event);
+                        }}
+                      >
+                        <div className="px-1 py-0.5 truncate font-medium">
+                          {getEventDisplayTitle(event, day.getFullYear())}
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                        {duration >= 1 && (
+                          <div className="px-1 text-[10px] opacity-80">
+                            {event.time}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  });
+                })()}
               </div>
             );
           })}

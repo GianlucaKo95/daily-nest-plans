@@ -150,6 +150,7 @@ const Index = () => {
             members={familyMembers}
             starHistory={starHistory}
             routines={routines}
+            childTasks={childTasks}
             rewards={rewards}
             onRewardsChange={setRewards}
             redemptions={redemptions}
@@ -175,7 +176,7 @@ const Index = () => {
           />
         );
       case "family":
-        return <FamilyTab members={familyMembers} onMembersChange={setFamilyMembers} familySettings={familySettings} onFamilySettingsChange={setFamilySettings} events={events} routines={routines} shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />;
+        return <FamilyTab members={familyMembers} onMembersChange={setFamilyMembers} familySettings={familySettings} onFamilySettingsChange={setFamilySettings} events={events} onEventsChange={setEvents} routines={routines} shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />;
       default:
         return dashboardTab;
     }
@@ -217,7 +218,9 @@ const Index = () => {
               </div>
             </div>
             <div className="flex items-center gap-2 md:gap-3 shrink-0">
-              <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+              <div className="hidden md:block">
+                <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+              </div>
               <button
                 onClick={() => setIsDark(!isDark)}
                 className="p-2 md:p-2.5 rounded-lg bg-card border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"

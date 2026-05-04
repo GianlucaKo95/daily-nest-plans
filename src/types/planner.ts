@@ -3,12 +3,38 @@ export interface FamilyMember {
   name: string;
   color: string;
   avatar?: string;
-  isChild?: boolean; // Distinguishes children from adults for routines
+  isChild?: boolean;      // Distinguishes children from adults for routines
+  birthYear?: number;     // Year of birth — only used for children
+  isSchoolChild?: boolean; // Child aged 5+ attending school
+  timetable?: Timetable;  // Weekly school timetable
+}
+
+export type WeekDay = "monday" | "tuesday" | "wednesday" | "thursday" | "friday";
+
+export interface TimetableLesson {
+  id: string;
+  subject: string;       // e.g. "Mathe", "Deutsch"
+  startTime: string;     // "08:00"
+  endTime: string;       // "08:45"
+  room?: string;         // optional room number
+  teacher?: string;      // optional teacher name
+}
+
+export interface Timetable {
+  monday:    TimetableLesson[];
+  tuesday:   TimetableLesson[];
+  wednesday: TimetableLesson[];
+  thursday:  TimetableLesson[];
+  friday:    TimetableLesson[];
 }
 
 export interface FamilySettings {
   familyPhoto?: string; // base64 family photo used as dashboard banner
   familyName?: string;
+  holidayState?: string;          // selected Bundesland
+  holidayLastSync?: string;       // last sync timestamp
+  holidayIncludeSchool?: boolean;
+  holidayIncludePublic?: boolean;
 }
 
 export type RecurrenceType = "none" | "daily" | "weekly" | "monthly" | "yearly";

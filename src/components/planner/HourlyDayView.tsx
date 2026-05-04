@@ -4,7 +4,82 @@ import { MemberAvatar } from "./MemberSelect";
 import { cn } from "@/lib/utils";
 import { Clock, Pencil, X, GripVertical } from "lucide-react";
 import { getEventDisplayTitle } from "@/lib/eventUtils";
+import { getMapsUrl } from "@/lib/getMapsUrl";
 import { Button } from "@/components/ui/button";
+
+// ── Collision detection ───────────────────────────────────────────────────────
+// Groups overlapping events and assigns column positions so they render
+// side-by-side instead of on top of each other.
+interface EventLayout {
+  event: ReturnType<typeof getEventPosition> extends null ? never : object;
+  top: number;
+  height: number;
+  colIndex: number;
+  colCount: number;
+}
+
+function computeEventLayouts(
+  events: CalendarEvent[],
+  selectedDate: Date
+): Map<string, { top: number; height: number; colIndex: number; colCount: number }> {
+  const result = new Map<string, { top: number; height: number; colIndex: number; colCount: number }>();
+
+  // Only timed events with valid positions
+  const positioned = events
+    .map((e) => ({ event: e, pos: getEventPosition(e, selectedDate) }))
+    .filter((x): x is { event: CalendarEvent; pos: { top: number; height: number } } => x.pos !== null);
+
+  if (positioned.length === 0) return result;
+
+  // Build overlap groups using a sweep-line approach
+  const sorted = [...positioned].sort((a, b) => a.pos.top - b.pos.top);
+
+  // Each item: which column it occupies within its group
+  const cols: number[] = new Array(sorted.length).fill(0);
+  const groupSizes: number[] = new Array(sorted.length).fill(1);
+
+  for (let i = 0; i < sorted.length; i++) {
+    const aTop = sorted[i].pos.top;
+    const aBot = aTop + sorted[i].pos.height;
+
+    // Find all events that overlap with event i
+    const overlapping = [i];
+    for (let j = 0; j < sorted.length; j++) {
+      if (i === j) continue;
+      const bTop = sorted[j].pos.top;
+      const bBot = bTop + sorted[j].pos.height;
+      if (aTop < bBot && aBot > bTop) overlapping.push(j);
+    }
+
+    if (overlapping.length > 1) {
+      // Assign columns greedily
+      const usedCols = new Set<number>();
+      for (let k = 0; k < overlapping.length; k++) {
+        const idx = overlapping[k];
+        // Find the lowest unused column
+        let col = 0;
+        while (usedCols.has(col)) col++;
+        cols[idx] = col;
+        usedCols.add(col);
+      }
+      const colCount = overlapping.length;
+      for (const idx of overlapping) {
+        groupSizes[idx] = colCount;
+      }
+    }
+  }
+
+  for (let i = 0; i < sorted.length; i++) {
+    result.set(sorted[i].event.id, {
+      top:      sorted[i].pos.top,
+      height:   sorted[i].pos.height,
+      colIndex: cols[i],
+      colCount: groupSizes[i],
+    });
+  }
+
+  return result;
+}
 
 // Parse a date string safely in local timezone (avoids UTC midnight → previous day bug)
 function parseLocalDate(dateInput: string | Date): Date {
@@ -458,35 +533,49 @@ export function HourlyDayView({
                   {/* Current time indicator for member columns */}
                   {isToday() && <CurrentTimeIndicator />}
 
-                  {/* Events */}
-                  {memberEvents.map((event) => {
-                    const position = getEventPosition(event, selectedDate);
-                    if (!position) return null;
+                  {/* Events — collision-aware layout */}
+                  {(() => {
+                    const layouts = computeEventLayouts(memberEvents, selectedDate);
+                    return memberEvents.map((event) => {
+                      const layout = layouts.get(event.id);
+                      if (!layout) return null;
 
-                    return (
-                      <div
-                        key={event.id}
-                        className="absolute left-1 right-1 z-10"
-                        style={{
-                          top: position.top,
-                          height: Math.max(position.height, 24),
-                        }}
-                      >
-                        <EventCard
-                          event={event}
-                          member={member}
-                          onEdit={() => onEditEvent(event)}
-                          onDelete={() => onDeleteEvent(event.id)}
-                          onDragStart={(e) => handleDragStart(e, event)}
-                          onDragEnd={handleDragEnd}
-                          onResizeStart={(e) => handleResizeStart(e, event)}
-                          showTime
-                          draggable
-                          resizable
-                        />
-                      </div>
-                    );
-                  })}
+                      const { top, height, colIndex, colCount } = layout;
+                      const widthPct  = 100 / colCount;
+                      const leftPct   = colIndex * widthPct;
+                      // Small gap between overlapping columns
+                      const GAP = 2;
+                      const adjustedLeft  = leftPct + (colIndex === 0 ? 4 : GAP);
+                      const adjustedWidth = widthPct - (colIndex === 0 ? 4 + GAP / 2 : GAP * 1.5);
+
+                      return (
+                        <div
+                          key={event.id}
+                          className="absolute z-10"
+                          style={{
+                            top,
+                            height:    Math.max(height, 24),
+                            left:      `${adjustedLeft}px`,
+                            width:     `calc(${widthPct}% - ${colIndex === 0 ? 6 : GAP * 2}px)`,
+                            right:     colIndex === colCount - 1 ? "4px" : undefined,
+                          }}
+                        >
+                          <EventCard
+                            event={event}
+                            member={member}
+                            onEdit={() => onEditEvent(event)}
+                            onDelete={() => onDeleteEvent(event.id)}
+                            onDragStart={(e) => handleDragStart(e, event)}
+                            onDragEnd={handleDragEnd}
+                            onResizeStart={(e) => handleResizeStart(e, event)}
+                            showTime
+                            draggable
+                            resizable
+                          />
+                        </div>
+                      );
+                    });
+                  })()}
                 </div>
               );
             })}
@@ -606,6 +695,20 @@ function EventCard({
               <div className="text-xs opacity-80">
                 {event.time}
                 {event.endTime && ` – ${event.endTime}`}
+              </div>
+            )}
+            {event.location && (
+              <div className="text-xs opacity-75 truncate flex items-center gap-0.5 mt-0.5">
+                <MapPin className="h-2.5 w-2.5 shrink-0" />
+                <a
+                  href={getMapsUrl(event.location, event.locationLat, event.locationLng)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:underline truncate"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {event.location}
+                </a>
               </div>
             )}
           </div>

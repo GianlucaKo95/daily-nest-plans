@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Star, Trophy, Gift, Plus, Pencil, Trash2 } from "lucide-react";
-import { FamilyMember, StarHistory, Reward, RewardRedemption, Routine } from "@/types/planner";
+import { FamilyMember, StarHistory, Reward, RewardRedemption, Routine, ChildTask } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ interface RewardsTabProps {
   members: FamilyMember[];
   starHistory: StarHistory[];
   routines: Routine[]; // live routines for today's real-time star count
+  childTasks: ChildTask[]; // live tasks for today's real-time star count (children only)
   rewards: Reward[];
   onRewardsChange: (rewards: Reward[]) => void;
   redemptions: RewardRedemption[];
@@ -28,6 +29,7 @@ export function RewardsTab({
   members,
   starHistory,
   routines,
+  childTasks,
   rewards,
   onRewardsChange,
   redemptions,
@@ -45,11 +47,15 @@ export function RewardsTab({
 
   const todayStr = format(new Date(), "yyyy-MM-dd");
 
-  // Calculate today's stars live from current routines (not yet in starHistory)
+  // Calculate today's stars live from routines + child tasks (not yet in starHistory)
   const getTodayLiveStars = (childId: string): number => {
-    return routines
+    const routineStars = routines
       .filter((r) => r.assignedTo === childId && r.completed)
       .length;
+    const taskStars = childTasks
+      .filter((t) => t.assignedTo === childId && t.completed && t.earnsStar === true)
+      .length;
+    return routineStars + taskStars;
   };
 
   const getChildTotalStars = (childId: string): number => {
