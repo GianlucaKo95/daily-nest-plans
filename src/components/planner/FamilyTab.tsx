@@ -368,6 +368,13 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
         title="Familienmitglied löschen"
         description={`Möchtest du „${members.find(m => m.id === deletingMemberId)?.name}" wirklich löschen? Alle Zuweisungen gehen verloren.`}
       />
+
+      <ProfileEditDialog
+        member={profileEditMember}
+        open={!!profileEditMember}
+        onOpenChange={(open) => { if (!open) setProfileEditMember(null); }}
+        onSave={(updated) => onMembersChange(members.map((m) => (m.id === updated.id ? updated : m)))}
+      />
     </div>
   );
 }
