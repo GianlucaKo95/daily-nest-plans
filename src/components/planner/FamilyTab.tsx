@@ -215,12 +215,19 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
                 </div>
               ) : (
                 <span
-                  className="flex-1 font-semibold cursor-pointer hover:text-primary transition-colors flex items-center gap-1 group/name"
-                  onClick={() => startEditing(member)}
-                  title="Klicken zum Bearbeiten"
+                  className="flex-1 font-semibold cursor-pointer hover:text-primary transition-colors flex items-center gap-2 group/name"
+                  onClick={() => setProfileEditMember(member)}
+                  title="Profil bearbeiten"
                 >
-                  {member.name}
-                  <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover/name:opacity-100 transition-opacity" />
+                  <span className="flex items-center gap-1">
+                    {member.name}
+                    <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover/name:opacity-100 transition-opacity" />
+                  </span>
+                  {member.isChild && getMemberAge(member) !== null && (
+                    <span className="text-xs font-normal text-muted-foreground bg-background px-2 py-0.5 rounded-full">
+                      {getMemberAge(member)} Jahre
+                    </span>
+                  )}
                 </span>
               )}
               
