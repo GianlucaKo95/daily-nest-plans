@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { FamilySharingCard } from "./FamilySharingCard";
+import { ProfileEditDialog, getMemberAge } from "./ProfileEditDialog";
 
 const AVATAR_COLORS = [
   "#2F8FA3",
@@ -41,6 +42,7 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
+  const [profileEditMember, setProfileEditMember] = useState<FamilyMember | null>(null);
 
   const handleFamilyPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -213,12 +215,19 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
                 </div>
               ) : (
                 <span
-                  className="flex-1 font-semibold cursor-pointer hover:text-primary transition-colors flex items-center gap-1 group/name"
-                  onClick={() => startEditing(member)}
-                  title="Klicken zum Bearbeiten"
+                  className="flex-1 font-semibold cursor-pointer hover:text-primary transition-colors flex items-center gap-2 group/name"
+                  onClick={() => setProfileEditMember(member)}
+                  title="Profil bearbeiten"
                 >
-                  {member.name}
-                  <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover/name:opacity-100 transition-opacity" />
+                  <span className="flex items-center gap-1">
+                    {member.name}
+                    <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover/name:opacity-100 transition-opacity" />
+                  </span>
+                  {member.isChild && getMemberAge(member) !== null && (
+                    <span className="text-xs font-normal text-muted-foreground bg-background px-2 py-0.5 rounded-full">
+                      {getMemberAge(member)} Jahre
+                    </span>
+                  )}
                 </span>
               )}
               
@@ -358,6 +367,13 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
         }}
         title="Familienmitglied löschen"
         description={`Möchtest du „${members.find(m => m.id === deletingMemberId)?.name}" wirklich löschen? Alle Zuweisungen gehen verloren.`}
+      />
+
+      <ProfileEditDialog
+        member={profileEditMember}
+        open={!!profileEditMember}
+        onOpenChange={(open) => { if (!open) setProfileEditMember(null); }}
+        onSave={(updated) => onMembersChange(members.map((m) => (m.id === updated.id ? updated : m)))}
       />
     </div>
   );

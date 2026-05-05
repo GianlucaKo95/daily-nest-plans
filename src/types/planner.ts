@@ -4,6 +4,7 @@ export interface FamilyMember {
   color: string;
   avatar?: string;
   isChild?: boolean; // Distinguishes children from adults for routines
+  birthDate?: string; // ISO date (yyyy-MM-dd), used to calculate age (mainly for children)
 }
 
 export interface FamilySettings {
