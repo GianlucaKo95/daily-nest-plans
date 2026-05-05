@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { FamilySharingCard } from "./FamilySharingCard";
+import { ProfileEditDialog, getMemberAge } from "./ProfileEditDialog";
 
 const AVATAR_COLORS = [
   "#2F8FA3",
@@ -41,6 +42,7 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState("");
   const [deletingMemberId, setDeletingMemberId] = useState<string | null>(null);
+  const [profileEditMember, setProfileEditMember] = useState<FamilyMember | null>(null);
 
   const handleFamilyPhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
