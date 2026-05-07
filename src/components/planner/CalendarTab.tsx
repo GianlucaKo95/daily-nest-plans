@@ -344,6 +344,26 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                   <span className="text-sm text-muted-foreground">(optional, für Altersberechnung)</span>
                 </div>
               )}
+
+              {/* Location field */}
+              {newEventType !== "birthday" && (
+                <div className="space-y-1">
+                  <Label>Ort (optional)</Label>
+                  <LocationAutocomplete
+                    value={newEventLocation}
+                    onChange={(val, result?: LocationResult) => {
+                      setNewEventLocation(val);
+                      if (result) {
+                        setNewEventLocationLat(result.lat);
+                        setNewEventLocationLng(result.lng);
+                      } else {
+                        setNewEventLocationLat(undefined);
+                        setNewEventLocationLng(undefined);
+                      }
+                    }}
+                  />
+                </div>
+              )}
               {newEventType !== "birthday" && (
                 <div className="flex flex-wrap gap-4 items-center">
                   <div className="flex items-center space-x-2">

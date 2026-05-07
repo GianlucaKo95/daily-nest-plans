@@ -1,10 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { CalendarDays, RefreshCw, MapPin, Loader2, Check } from "lucide-react";
+import { CalendarDays, RefreshCw, MapPin, Loader2 } from "lucide-react";
 import {
   getPublicHolidays,
   fetchSchoolHolidays,
@@ -12,9 +12,8 @@ import {
   GERMAN_STATES,
   type Holiday,
 } from "@/lib/holidays";
-import { CalendarEvent } from "@/types/planner";
+import { CalendarEvent, FamilySettings } from "@/types/planner";
 import { generateUUID } from "@/lib/uuid";
-import { FamilySettings } from "@/types/planner";
 
 interface HolidaySyncProps {
   events: CalendarEvent[];

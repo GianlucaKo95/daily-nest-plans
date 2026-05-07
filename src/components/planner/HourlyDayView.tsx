@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { CalendarEvent, FamilyMember } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { cn } from "@/lib/utils";
-import { Clock, Pencil, X, GripVertical } from "lucide-react";
+import { Clock, Pencil, X, GripVertical, MapPin } from "lucide-react";
 import { getEventDisplayTitle } from "@/lib/eventUtils";
 import { getMapsUrl } from "@/lib/getMapsUrl";
 import { Button } from "@/components/ui/button";
