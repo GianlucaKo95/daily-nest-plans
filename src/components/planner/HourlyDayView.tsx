@@ -24,57 +24,78 @@ function computeEventLayouts(
 ): Map<string, { top: number; height: number; colIndex: number; colCount: number }> {
   const result = new Map<string, { top: number; height: number; colIndex: number; colCount: number }>();
 
-  // Only timed events with valid positions
   const positioned = events
     .map((e) => ({ event: e, pos: getEventPosition(e, selectedDate) }))
     .filter((x): x is { event: CalendarEvent; pos: { top: number; height: number } } => x.pos !== null);
 
   if (positioned.length === 0) return result;
 
-  // Build overlap groups using a sweep-line approach
-  const sorted = [...positioned].sort((a, b) => a.pos.top - b.pos.top);
+  const n = positioned.length;
+  const cols      = new Array<number>(n).fill(0);
+  const colCounts = new Array<number>(n).fill(1);
 
-  // Each item: which column it occupies within its group
-  const cols: number[] = new Array(sorted.length).fill(0);
-  const groupSizes: number[] = new Array(sorted.length).fill(1);
+  // Build full overlap graph
+  const overlaps = (i: number, j: number) => {
+    const aTop = positioned[i].pos.top, aBot = aTop + positioned[i].pos.height;
+    const bTop = positioned[j].pos.top, bBot = bTop + positioned[j].pos.height;
+    return aTop < bBot && aBot > bTop;
+  };
 
-  for (let i = 0; i < sorted.length; i++) {
-    const aTop = sorted[i].pos.top;
-    const aBot = aTop + sorted[i].pos.height;
+  // Find connected components (cliques of overlapping events)
+  const visited = new Array<boolean>(n).fill(false);
 
-    // Find all events that overlap with event i
-    const overlapping = [i];
-    for (let j = 0; j < sorted.length; j++) {
-      if (i === j) continue;
-      const bTop = sorted[j].pos.top;
-      const bBot = bTop + sorted[j].pos.height;
-      if (aTop < bBot && aBot > bTop) overlapping.push(j);
+  for (let start = 0; start < n; start++) {
+    if (visited[start]) continue;
+
+    // BFS to find all events in this overlap cluster
+    const cluster: number[] = [];
+    const queue = [start];
+    while (queue.length) {
+      const i = queue.shift()!;
+      if (visited[i]) continue;
+      visited[i] = true;
+      cluster.push(i);
+      for (let j = 0; j < n; j++) {
+        if (!visited[j] && overlaps(i, j)) queue.push(j);
+      }
     }
 
-    if (overlapping.length > 1) {
-      // Assign columns greedily
-      const usedCols = new Set<number>();
-      for (let k = 0; k < overlapping.length; k++) {
-        const idx = overlapping[k];
-        // Find the lowest unused column
-        let col = 0;
-        while (usedCols.has(col)) col++;
-        cols[idx] = col;
-        usedCols.add(col);
+    if (cluster.length === 1) continue; // no overlap, default col=0 count=1
+
+    // Assign columns within cluster greedily (sorted by start time)
+    const sortedCluster = [...cluster].sort(
+      (a, b) => positioned[a].pos.top - positioned[b].pos.top
+    );
+
+    // For each event, find lowest column not occupied by any overlapping event
+    const assignedCols = new Map<number, number>();
+    for (const idx of sortedCluster) {
+      const usedByNeighbors = new Set<number>();
+      for (const other of sortedCluster) {
+        if (other !== idx && overlaps(idx, other) && assignedCols.has(other)) {
+          usedByNeighbors.add(assignedCols.get(other)!);
+        }
       }
-      const colCount = overlapping.length;
-      for (const idx of overlapping) {
-        groupSizes[idx] = colCount;
-      }
+      let col = 0;
+      while (usedByNeighbors.has(col)) col++;
+      assignedCols.set(idx, col);
+      cols[idx] = col;
+    }
+
+    // colCount = max column used in this cluster + 1
+    const maxCol = Math.max(...[...assignedCols.values()]);
+    const colCount = maxCol + 1;
+    for (const idx of cluster) {
+      colCounts[idx] = colCount;
     }
   }
 
-  for (let i = 0; i < sorted.length; i++) {
-    result.set(sorted[i].event.id, {
-      top:      sorted[i].pos.top,
-      height:   sorted[i].pos.height,
+  for (let i = 0; i < n; i++) {
+    result.set(positioned[i].event.id, {
+      top:      positioned[i].pos.top,
+      height:   positioned[i].pos.height,
       colIndex: cols[i],
-      colCount: groupSizes[i],
+      colCount: colCounts[i],
     });
   }
 
@@ -541,12 +562,9 @@ export function HourlyDayView({
                       if (!layout) return null;
 
                       const { top, height, colIndex, colCount } = layout;
-                      const widthPct  = 100 / colCount;
-                      const leftPct   = colIndex * widthPct;
-                      // Small gap between overlapping columns
-                      const GAP = 2;
-                      const adjustedLeft  = leftPct + (colIndex === 0 ? 4 : GAP);
-                      const adjustedWidth = widthPct - (colIndex === 0 ? 4 + GAP / 2 : GAP * 1.5);
+                      const GAP_PX = 2;
+                      const widthPct = 100 / colCount;
+                      const leftPct  = colIndex * widthPct;
 
                       return (
                         <div
@@ -554,10 +572,9 @@ export function HourlyDayView({
                           className="absolute z-10"
                           style={{
                             top,
-                            height:    Math.max(height, 24),
-                            left:      `${adjustedLeft}px`,
-                            width:     `calc(${widthPct}% - ${colIndex === 0 ? 6 : GAP * 2}px)`,
-                            right:     colIndex === colCount - 1 ? "4px" : undefined,
+                            height: Math.max(height, 24),
+                            left:   `calc(${leftPct}% + ${colIndex === 0 ? 4 : GAP_PX}px)`,
+                            width:  `calc(${widthPct}% - ${colIndex === 0 ? 4 + GAP_PX : GAP_PX * 2}px)`,
                           }}
                         >
                           <EventCard
