@@ -219,7 +219,7 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
               ) : (
                 <span
                   className="flex-1 font-semibold cursor-pointer hover:text-primary transition-colors flex items-center gap-1 group/name"
-                  onClick={() => startEditing(member)}
+                  onClick={() => setProfileEditMember(member)}
                   title="Klicken zum Bearbeiten"
                 >
                   {member.name}
