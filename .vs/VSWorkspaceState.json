@@ -3,8 +3,11 @@
     "",
     "\\src",
     "\\src\\components",
-    "\\src\\components\\planner"
+    "\\src\\components\\planner",
+    "\\src\\lib",
+    "\\src\\pages",
+    "\\src\\types"
   ],
-  "SelectedNode": "\\src\\components\\planner\\CalendarTab.tsx",
+  "SelectedNode": "\\src\\index.css",
   "PreviewInSolutionExplorer": false
 }

@@ -8,42 +8,138 @@ import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
 import { OnboardingScreen } from "@/components/planner/OnboardingScreen";
-import { FamilyMember, FamilySettings, CalendarEvent, Routine, ShoppingItem, MealPlan, StarHistory, ChildTask, Reward, RewardRedemption, StickyNote } from "@/types/planner";
-import { Users, Moon, Sun } from "lucide-react";
+import { AuthScreen } from "@/components/auth/AuthScreen";
+import {
+  FamilyMember,
+  FamilySettings,
+  CalendarEvent,
+  Routine,
+  ShoppingItem,
+  MealPlan,
+  StarHistory,
+  ChildTask,
+  Reward,
+  RewardRedemption,
+  StickyNote,
+} from "@/types/planner";
+import { Users, Moon, Sun, LogOut, CloudOff, Cloud } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
+import { useSupabaseSync } from "@/hooks/useSupabaseSync";
+import { useAuth } from "@/hooks/useAuth";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { format, startOfDay } from "date-fns";
 import { parseInviteLink, getOrCreateDeviceId } from "@/lib/familySharing";
 import { useSearchParams } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { isSupabaseAvailable } from "@/lib/supabase";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 const Index = () => {
   useWakeLock();
   const [isDark, setIsDark] = useDarkMode();
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
-  const [familyMembers, setFamilyMembers] = useLocalStorage<FamilyMember[]>("family-planner-members", []);
-  const [hasCompletedOnboarding, setHasCompletedOnboarding] = useLocalStorage<boolean>("family-planner-onboarded", false);
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast } = useToast();
-  const [events, setEvents] = useLocalStorage<CalendarEvent[]>("family-planner-events", []);
-  const [routines, setRoutines] = useLocalStorage<Routine[]>("family-planner-tasks", []);
-  const [shoppingItems, setShoppingItems] = useLocalStorage<ShoppingItem[]>("family-planner-shopping", []);
-  const [meals, setMeals] = useLocalStorage<MealPlan[]>("family-planner-meals", []);
-  const [lastResetDate, setLastResetDate] = useLocalStorage<string>("family-planner-routine-reset", "");
-  const [starHistory, setStarHistory] = useLocalStorage<StarHistory[]>("family-planner-star-history", []);
-  const [childTasks, setChildTasks] = useLocalStorage<ChildTask[]>("family-planner-child-tasks", []);
-  const [rewards, setRewards] = useLocalStorage<Reward[]>("family-planner-rewards", []);
-  const [redemptions, setRedemptions] = useLocalStorage<RewardRedemption[]>("family-planner-redemptions", []);
-  const [familySettings, setFamilySettings] = useLocalStorage<FamilySettings>("family-planner-settings", {});
-  const [stickyNotes, setStickyNotes] = useLocalStorage<StickyNote[]>("family-planner-sticky-notes", []);
 
-  // Initialize device ID on first visit
+  // ── Auth ──────────────────────────────────────────────────────────────
+  const { authState, signIn, signUp, signOut, resetPassword, familyId } =
+    useAuth();
+
+  // Offline mode: user explicitly chose to skip login
+  const [offlineMode, setOfflineMode] = useLocalStorage<boolean>(
+    "family-planner-offline-mode",
+    false
+  );
+
+  // ── Data (hybrid: Supabase when authenticated, localStorage otherwise) ──
+  const [familyMembers, setFamilyMembers] = useSupabaseSync<FamilyMember[]>(
+    "family_members",
+    "family-planner-members",
+    familyId,
+    []
+  );
+  const [hasCompletedOnboarding, setHasCompletedOnboarding] =
+    useLocalStorage<boolean>("family-planner-onboarded", false);
+  const [events, setEvents] = useSupabaseSync<CalendarEvent[]>(
+    "events",
+    "family-planner-events",
+    familyId,
+    []
+  );
+  const [routines, setRoutines] = useSupabaseSync<Routine[]>(
+    "routines",
+    "family-planner-tasks",
+    familyId,
+    []
+  );
+  const [shoppingItems, setShoppingItems] = useSupabaseSync<ShoppingItem[]>(
+    "shopping_items",
+    "family-planner-shopping",
+    familyId,
+    []
+  );
+  const [meals, setMeals] = useSupabaseSync<MealPlan[]>(
+    "meals",
+    "family-planner-meals",
+    familyId,
+    []
+  );
+  const [lastResetDate, setLastResetDate] = useSupabaseSync<string>(
+    "routine_reset",
+    "family-planner-routine-reset",
+    familyId,
+    ""
+  );
+  const [starHistory, setStarHistory] = useSupabaseSync<StarHistory[]>(
+    "star_history",
+    "family-planner-star-history",
+    familyId,
+    []
+  );
+  const [childTasks, setChildTasks] = useSupabaseSync<ChildTask[]>(
+    "child_tasks",
+    "family-planner-child-tasks",
+    familyId,
+    []
+  );
+  const [rewards, setRewards] = useSupabaseSync<Reward[]>(
+    "rewards",
+    "family-planner-rewards",
+    familyId,
+    []
+  );
+  const [redemptions, setRedemptions] = useSupabaseSync<RewardRedemption[]>(
+    "redemptions",
+    "family-planner-redemptions",
+    familyId,
+    []
+  );
+  const [familySettings, setFamilySettings] =
+    useSupabaseSync<FamilySettings>(
+      "family_settings",
+      "family-planner-settings",
+      familyId,
+      {}
+    );
+  const [stickyNotes, setStickyNotes] = useSupabaseSync<StickyNote[]>(
+    "sticky_notes",
+    "family-planner-sticky-notes",
+    familyId,
+    []
+  );
+
+  // ── Initialize device ID ───────────────────────────────────────────────
   useEffect(() => {
     getOrCreateDeviceId();
   }, []);
 
-  // Handle invite link (?join=...)
+  // ── Handle invite link (?join=...) ─────────────────────────────────────
   useEffect(() => {
     const joinParam = searchParams.get("join");
     if (joinParam) {
@@ -66,36 +162,36 @@ const Index = () => {
     }
   }, [searchParams, setSearchParams, setFamilyMembers, setHasCompletedOnboarding, toast, setEvents, setRoutines, setShoppingItems, setMeals, setRewards, setRedemptions]);
 
-  // Show onboarding if never completed
-  const showOnboarding = !hasCompletedOnboarding && familyMembers.length === 0;
-
-  const handleOnboardingComplete = (members: FamilyMember[]) => {
-    setFamilyMembers(members);
-    setHasCompletedOnboarding(true);
-  };
-
-  // Reset routines daily and save star history
+  // ── Reset routines daily and save star history ─────────────────────────
   useEffect(() => {
     const todayStr = format(startOfDay(new Date()), "yyyy-MM-dd");
     if (lastResetDate !== todayStr) {
-      // Save yesterday's stars before resetting
       if (lastResetDate && routines.length > 0) {
-        const childMembers = familyMembers.filter(m => m.isChild);
-        const newHistory: StarHistory[] = childMembers.map(child => {
-          const childMorning = routines.filter(r => r.routineTime === "morning" && r.assignedTo === child.id);
-          const childEvening = routines.filter(r => r.routineTime === "evening" && r.assignedTo === child.id);
-          return {
-            date: lastResetDate,
-            childId: child.id,
-            morningTotal: childMorning.length,
-            morningCompleted: childMorning.filter(r => r.completed).length,
-            eveningTotal: childEvening.length,
-            eveningCompleted: childEvening.filter(r => r.completed).length,
-          };
-        }).filter(h => h.morningTotal > 0 || h.eveningTotal > 0);
-        
+        const childMembers = familyMembers.filter((m) => m.isChild);
+        const newHistory: StarHistory[] = childMembers
+          .map((child) => {
+            const childMorning = routines.filter(
+              (r) => r.routineTime === "morning" && r.assignedTo === child.id
+            );
+            const childEvening = routines.filter(
+              (r) => r.routineTime === "evening" && r.assignedTo === child.id
+            );
+            return {
+              date: lastResetDate,
+              childId: child.id,
+              morningTotal: childMorning.length,
+              morningCompleted: childMorning.filter((r) => r.completed).length,
+              eveningTotal: childEvening.length,
+              eveningCompleted: childEvening.filter((r) => r.completed).length,
+            };
+          })
+          .filter((h) => h.morningTotal > 0 || h.eveningTotal > 0);
+
         if (newHistory.length > 0) {
-          setStarHistory(prev => [...prev.filter(h => h.date !== lastResetDate), ...newHistory]);
+          setStarHistory((prev) => [
+            ...prev.filter((h) => h.date !== lastResetDate),
+            ...newHistory,
+          ]);
         }
       }
       setRoutines((prev) => prev.map((r) => ({ ...r, completed: false })));
@@ -103,29 +199,63 @@ const Index = () => {
     }
   }, [lastResetDate, setLastResetDate, setRoutines, familyMembers, routines, setStarHistory]);
 
-  const dashboardTab = (
-    <DashboardTab
-      members={familyMembers}
-      events={events}
-      routines={routines}
-      shoppingItems={shoppingItems}
-      meals={meals}
-      onEventsChange={setEvents}
-      onRoutinesChange={setRoutines}
-      starHistory={starHistory}
-      childTasks={childTasks}
-      onChildTasksChange={setChildTasks}
-      familySettings={familySettings}
-      stickyNotes={stickyNotes}
-      onStickyNotesChange={setStickyNotes}
-      onTabChange={setActiveTab}
-    />
-  );
+  // ── Auth gate ──────────────────────────────────────────────────────────
+  if (isSupabaseAvailable && authState.status === "unauthenticated" && !offlineMode) {
+    return (
+      <AuthScreen
+        onSignIn={signIn}
+        onSignUp={signUp}
+        onResetPassword={resetPassword}
+        onContinueOffline={() => setOfflineMode(true)}
+      />
+    );
+  }
 
+  if (authState.status === "loading") {
+    return (
+      <div className="min-h-[100dvh] flex items-center justify-center bg-background">
+        <div className="h-8 w-8 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+      </div>
+    );
+  }
+
+  // ── Onboarding ─────────────────────────────────────────────────────────
+  const showOnboarding = !hasCompletedOnboarding && familyMembers.length === 0;
+
+  const handleOnboardingComplete = (members: FamilyMember[]) => {
+    setFamilyMembers(members);
+    setHasCompletedOnboarding(true);
+  };
+
+  if (showOnboarding) {
+    return <OnboardingScreen onComplete={handleOnboardingComplete} />;
+  }
+
+  const isAuthenticated = authState.status === "authenticated";
+  const userEmail = authState.status === "authenticated" ? authState.user.email : null;
+
+  // ── Render ─────────────────────────────────────────────────────────────
   const renderActiveTab = () => {
     switch (activeTab) {
       case "dashboard":
-        return dashboardTab;
+        return (
+          <DashboardTab
+            members={familyMembers}
+            events={events}
+            routines={routines}
+            shoppingItems={shoppingItems}
+            meals={meals}
+            onEventsChange={setEvents}
+            onRoutinesChange={setRoutines}
+            starHistory={starHistory}
+            childTasks={childTasks}
+            onChildTasksChange={setChildTasks}
+            familySettings={familySettings}
+            stickyNotes={stickyNotes}
+            onStickyNotesChange={setStickyNotes}
+            onTabChange={setActiveTab}
+          />
+        );
       case "calendar":
         return (
           <CalendarTab
@@ -171,20 +301,34 @@ const Index = () => {
             members={familyMembers}
             meals={meals}
             onMealsChange={setMeals}
-            onAddShoppingItems={(items) => setShoppingItems([...shoppingItems, ...items])}
-            onUpdateShoppingItems={(updater) => setShoppingItems((prev) => updater(prev))}
+            onAddShoppingItems={(items) =>
+              setShoppingItems([...shoppingItems, ...items])
+            }
+            onUpdateShoppingItems={(updater) =>
+              setShoppingItems((prev) => updater(prev))
+            }
           />
         );
       case "family":
-        return <FamilyTab members={familyMembers} onMembersChange={setFamilyMembers} familySettings={familySettings} onFamilySettingsChange={setFamilySettings} events={events} onEventsChange={setEvents} routines={routines} shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />;
+        return (
+          <FamilyTab
+            members={familyMembers}
+            onMembersChange={setFamilyMembers}
+            familySettings={familySettings}
+            onFamilySettingsChange={setFamilySettings}
+            events={events}
+            onEventsChange={setEvents}
+            routines={routines}
+            shoppingItems={shoppingItems}
+            meals={meals}
+            rewards={rewards}
+            redemptions={redemptions}
+          />
+        );
       default:
-        return dashboardTab;
+        return null;
     }
   };
-
-  if (showOnboarding) {
-    return <OnboardingScreen onComplete={handleOnboardingComplete} />;
-  }
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background">
@@ -217,10 +361,54 @@ const Index = () => {
                 )}
               </div>
             </div>
+
             <div className="flex items-center gap-2 md:gap-3 shrink-0">
               <div className="hidden md:block">
                 <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
               </div>
+
+              {/* Sync status icon */}
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="p-2 rounded-lg text-muted-foreground cursor-default">
+                      {isAuthenticated ? (
+                        <Cloud className="h-4 w-4 text-primary" />
+                      ) : (
+                        <CloudOff className="h-4 w-4" />
+                      )}
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {isAuthenticated
+                      ? `Synchronisiert als ${userEmail}`
+                      : "Nur lokal gespeichert"}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              {/* Sign out button */}
+              {isAuthenticated && (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button
+                        onClick={async () => {
+                          await signOut();
+                          setOfflineMode(false);
+                        }}
+                        className="p-2 md:p-2.5 rounded-lg bg-card border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                        aria-label="Abmelden"
+                      >
+                        <LogOut className="h-4 w-4" />
+                      </button>
+                    </TooltipTrigger>
+                    <TooltipContent>Abmelden</TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+
+              {/* Dark mode toggle */}
               <button
                 onClick={() => setIsDark(!isDark)}
                 className="p-2 md:p-2.5 rounded-lg bg-card border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
