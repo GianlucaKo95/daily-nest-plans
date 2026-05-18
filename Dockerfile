@@ -1,19 +1,24 @@
 # ===== 1) Build-Stage =====
 FROM oven/bun:1-alpine AS builder
- 
+
 WORKDIR /app
 COPY package.json bun.lock ./
 RUN bunx update-browserslist-db@latest
 RUN bun install --frozen-lockfile
 RUN bun add @supabase/supabase-js
- 
+
+ARG VITE_SUPABASE_URL
+ARG VITE_SUPABASE_ANON_KEY
+ENV VITE_SUPABASE_URL=$VITE_SUPABASE_URL
+ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
+
 COPY . .
 RUN bun run build
- 
+
 # ===== 2) Runtime-Stage =====
 FROM nginx:alpine
- 
+
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
- 
+
 CMD ["nginx", "-g", "daemon off;"]

@@ -1,13 +1,10 @@
 {
   "ExpandedNodes": [
     "",
-    "\\src",
     "\\src\\components",
-    "\\src\\components\\planner",
-    "\\src\\lib",
-    "\\src\\pages",
-    "\\src\\types"
+    "\\src\\components\\auth",
+    "\\src\\components\\planner"
   ],
-  "SelectedNode": "\\src\\index.css",
+  "SelectedNode": "\\package.json",
   "PreviewInSolutionExplorer": false
 }

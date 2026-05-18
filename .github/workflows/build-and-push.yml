@@ -1,16 +1,13 @@
 name: Build and Push Docker Image
-
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
-
 jobs:
   build:
     if: github.event_name != 'push' || github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
-
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
@@ -43,6 +40,9 @@ jobs:
         tags: |
           ghcr.io/${{ env.REPO_NAME }}:latest
           ghcr.io/${{ env.REPO_NAME }}:${{ env.SHORT_HASH }}
+        build-args: |
+          VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY=${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
     - name: Update add-on config with short hash
       if: github.event_name == 'push'
