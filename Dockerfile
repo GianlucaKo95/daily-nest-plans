@@ -2,10 +2,10 @@
 FROM oven/bun:1-alpine AS builder
  
 WORKDIR /app
-
 COPY package.json bun.lock ./
 RUN bunx update-browserslist-db@latest
 RUN bun install --frozen-lockfile
+RUN bun add @supabase/supabase-js
  
 COPY . .
 RUN bun run build
