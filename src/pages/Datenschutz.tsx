@@ -40,13 +40,12 @@ export default function Datenschutz() {
         <section className="space-y-3">
           <h2 className="text-base font-bold">1. Verantwortlicher</h2>
           <div className="bg-muted rounded-xl p-4 space-y-1">
-            <p className="font-medium">[DEIN NAME / FIRMENNAME]</p>
-            <p>[STRASSE UND HAUSNUMMER]</p>
-            <p>[PLZ ORT]</p>
-            <p>E-Mail: <a href="mailto:[DEINE@EMAIL.DE]" className="text-primary hover:underline">[DEINE@EMAIL.DE]</a></p>
+            <p className="font-medium">KoeVen</p>
+            <p>Waldstrasse 1c</p>
+            <p>47199 Duisburg</p>
+            <p>E-Mail: <a href="mailto:info@koeven.de" className="text-primary hover:underline">info@koeven.de</a></p>
           </div>
           <p className="text-muted-foreground text-xs">
-            ⚠️ Bitte ersetze die Platzhalter in eckigen Klammern mit deinen echten Kontaktdaten.
           </p>
         </section>
 
