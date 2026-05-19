@@ -30,7 +30,7 @@ export function clearCachedFamilyId() {
 
 // ── Generate a random 6-digit invite code ─────────────────────────────────
 function generateInviteCode(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return Math.floor(10000000 + Math.random() * 90000000).toString();
 }
 
 // ── Create a new family and store mapping in Supabase ─────────────────────
