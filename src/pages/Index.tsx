@@ -9,23 +9,17 @@ import { MealsTab } from "@/components/planner/MealsTab";
 import { FamilyTab } from "@/components/planner/FamilyTab";
 import { OnboardingScreen } from "@/components/planner/OnboardingScreen";
 import { AuthScreen } from "@/components/auth/AuthScreen";
+import { FamilySetupScreen } from "@/components/auth/FamilySetupScreen";
 import {
-  FamilyMember,
-  FamilySettings,
-  CalendarEvent,
-  Routine,
-  ShoppingItem,
-  MealPlan,
-  StarHistory,
-  ChildTask,
-  Reward,
-  RewardRedemption,
-  StickyNote,
+  FamilyMember, FamilySettings, CalendarEvent, Routine,
+  ShoppingItem, MealPlan, StarHistory, ChildTask, Reward,
+  RewardRedemption, StickyNote,
 } from "@/types/planner";
 import { Users, Moon, Sun, LogOut, CloudOff, Cloud } from "lucide-react";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useSupabaseSync } from "@/hooks/useSupabaseSync";
 import { useAuth } from "@/hooks/useAuth";
+import { useFamily } from "@/hooks/useFamily";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { format, startOfDay } from "date-fns";
@@ -34,10 +28,7 @@ import { useSearchParams } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { isSupabaseAvailable } from "@/lib/supabase";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
+  Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
 } from "@/components/ui/tooltip";
 
 const Index = () => {
@@ -48,121 +39,89 @@ const Index = () => {
   const { toast } = useToast();
 
   // ── Auth ──────────────────────────────────────────────────────────────
-  const { authState, signIn, signUp, signOut, resetPassword, familyId } =
-    useAuth();
+  const { authState, signIn, signUp, signOut, resetPassword } = useAuth();
+  const userId = authState.status === "authenticated" ? authState.user.id : null;
+  const userEmail = authState.status === "authenticated" ? authState.user.email : null;
 
-  // Offline mode: user explicitly chose to skip login
+  // ── Family ────────────────────────────────────────────────────────────
+  const {
+    familyState,
+    familyId,
+    inviteCode,
+    createNewFamily,
+    joinFamily,
+    leaveCurrentFamily,
+    refreshInviteCode,
+  } = useFamily(userId);
+
+  // Offline mode
   const [offlineMode, setOfflineMode] = useLocalStorage<boolean>(
-    "family-planner-offline-mode",
-    false
+    "family-planner-offline-mode", false
   );
 
-  // ── Data (hybrid: Supabase when authenticated, localStorage otherwise) ──
+  // ── Data (all keyed by familyId) ──────────────────────────────────────
   const [familyMembers, setFamilyMembers] = useSupabaseSync<FamilyMember[]>(
-    "family_members",
-    "family-planner-members",
-    familyId,
-    []
+    "family_members", "family-planner-members", familyId, []
   );
   const [hasCompletedOnboarding, setHasCompletedOnboarding] =
     useLocalStorage<boolean>("family-planner-onboarded", false);
   const [events, setEvents] = useSupabaseSync<CalendarEvent[]>(
-    "events",
-    "family-planner-events",
-    familyId,
-    []
+    "events", "family-planner-events", familyId, []
   );
   const [routines, setRoutines] = useSupabaseSync<Routine[]>(
-    "routines",
-    "family-planner-tasks",
-    familyId,
-    []
+    "routines", "family-planner-tasks", familyId, []
   );
   const [shoppingItems, setShoppingItems] = useSupabaseSync<ShoppingItem[]>(
-    "shopping_items",
-    "family-planner-shopping",
-    familyId,
-    []
+    "shopping_items", "family-planner-shopping", familyId, []
   );
   const [meals, setMeals] = useSupabaseSync<MealPlan[]>(
-    "meals",
-    "family-planner-meals",
-    familyId,
-    []
+    "meals", "family-planner-meals", familyId, []
   );
   const [lastResetDate, setLastResetDate] = useSupabaseSync<string>(
-    "routine_reset",
-    "family-planner-routine-reset",
-    familyId,
-    ""
+    "routine_reset", "family-planner-routine-reset", familyId, ""
   );
   const [starHistory, setStarHistory] = useSupabaseSync<StarHistory[]>(
-    "star_history",
-    "family-planner-star-history",
-    familyId,
-    []
+    "star_history", "family-planner-star-history", familyId, []
   );
   const [childTasks, setChildTasks] = useSupabaseSync<ChildTask[]>(
-    "child_tasks",
-    "family-planner-child-tasks",
-    familyId,
-    []
+    "child_tasks", "family-planner-child-tasks", familyId, []
   );
   const [rewards, setRewards] = useSupabaseSync<Reward[]>(
-    "rewards",
-    "family-planner-rewards",
-    familyId,
-    []
+    "rewards", "family-planner-rewards", familyId, []
   );
   const [redemptions, setRedemptions] = useSupabaseSync<RewardRedemption[]>(
-    "redemptions",
-    "family-planner-redemptions",
-    familyId,
-    []
+    "redemptions", "family-planner-redemptions", familyId, []
   );
-  const [familySettings, setFamilySettings] =
-    useSupabaseSync<FamilySettings>(
-      "family_settings",
-      "family-planner-settings",
-      familyId,
-      {}
-    );
+  const [familySettings, setFamilySettings] = useSupabaseSync<FamilySettings>(
+    "family_settings", "family-planner-settings", familyId, {}
+  );
   const [stickyNotes, setStickyNotes] = useSupabaseSync<StickyNote[]>(
-    "sticky_notes",
-    "family-planner-sticky-notes",
-    familyId,
-    []
+    "sticky_notes", "family-planner-sticky-notes", familyId, []
   );
 
-  // ── Initialize device ID ───────────────────────────────────────────────
-  useEffect(() => {
-    getOrCreateDeviceId();
-  }, []);
+  useEffect(() => { getOrCreateDeviceId(); }, []);
 
-  // ── Handle invite link (?join=...) ─────────────────────────────────────
+  // ── Handle invite link (?join=...) ────────────────────────────────────
   useEffect(() => {
     const joinParam = searchParams.get("join");
     if (joinParam) {
       const data = parseInviteLink(joinParam);
-      if (data && data.members && Array.isArray(data.members) && data.members.length > 0) {
+      if (data?.members && Array.isArray(data.members) && data.members.length > 0) {
         setFamilyMembers(data.members as FamilyMember[]);
-        if (data.events && Array.isArray(data.events)) setEvents(data.events as CalendarEvent[]);
-        if (data.routines && Array.isArray(data.routines)) setRoutines(data.routines as Routine[]);
-        if (data.shoppingItems && Array.isArray(data.shoppingItems)) setShoppingItems(data.shoppingItems as ShoppingItem[]);
-        if (data.meals && Array.isArray(data.meals)) setMeals(data.meals as MealPlan[]);
-        if (data.rewards && Array.isArray(data.rewards)) setRewards(data.rewards as Reward[]);
-        if (data.redemptions && Array.isArray(data.redemptions)) setRedemptions(data.redemptions as RewardRedemption[]);
+        if (data.events) setEvents(data.events as CalendarEvent[]);
+        if (data.routines) setRoutines(data.routines as Routine[]);
+        if (data.shoppingItems) setShoppingItems(data.shoppingItems as ShoppingItem[]);
+        if (data.meals) setMeals(data.meals as MealPlan[]);
+        if (data.rewards) setRewards(data.rewards as Reward[]);
+        if (data.redemptions) setRedemptions(data.redemptions as RewardRedemption[]);
         setHasCompletedOnboarding(true);
-        toast({
-          title: "Familie beigetreten! 🎉",
-          description: `Du bist jetzt mit ${(data.members as FamilyMember[]).length} Familienmitgliedern verbunden. Alle Daten wurden synchronisiert.`,
-        });
+        toast({ title: "Familie beigetreten! 🎉", description: `${(data.members as FamilyMember[]).length} Familienmitglieder synchronisiert.` });
       }
       setSearchParams({}, { replace: true });
     }
   }, [searchParams, setSearchParams, setFamilyMembers, setHasCompletedOnboarding, toast, setEvents, setRoutines, setShoppingItems, setMeals, setRewards, setRedemptions]);
 
-  // ── Reset routines daily and save star history ─────────────────────────
+  // ── Daily routine reset ───────────────────────────────────────────────
   useEffect(() => {
     const todayStr = format(startOfDay(new Date()), "yyyy-MM-dd");
     if (lastResetDate !== todayStr) {
@@ -170,28 +129,17 @@ const Index = () => {
         const childMembers = familyMembers.filter((m) => m.isChild);
         const newHistory: StarHistory[] = childMembers
           .map((child) => {
-            const childMorning = routines.filter(
-              (r) => r.routineTime === "morning" && r.assignedTo === child.id
-            );
-            const childEvening = routines.filter(
-              (r) => r.routineTime === "evening" && r.assignedTo === child.id
-            );
+            const childMorning = routines.filter((r) => r.routineTime === "morning" && r.assignedTo === child.id);
+            const childEvening = routines.filter((r) => r.routineTime === "evening" && r.assignedTo === child.id);
             return {
-              date: lastResetDate,
-              childId: child.id,
-              morningTotal: childMorning.length,
-              morningCompleted: childMorning.filter((r) => r.completed).length,
-              eveningTotal: childEvening.length,
-              eveningCompleted: childEvening.filter((r) => r.completed).length,
+              date: lastResetDate, childId: child.id,
+              morningTotal: childMorning.length, morningCompleted: childMorning.filter((r) => r.completed).length,
+              eveningTotal: childEvening.length, eveningCompleted: childEvening.filter((r) => r.completed).length,
             };
           })
           .filter((h) => h.morningTotal > 0 || h.eveningTotal > 0);
-
         if (newHistory.length > 0) {
-          setStarHistory((prev) => [
-            ...prev.filter((h) => h.date !== lastResetDate),
-            ...newHistory,
-          ]);
+          setStarHistory((prev) => [...prev.filter((h) => h.date !== lastResetDate), ...newHistory]);
         }
       }
       setRoutines((prev) => prev.map((r) => ({ ...r, completed: false })));
@@ -199,7 +147,7 @@ const Index = () => {
     }
   }, [lastResetDate, setLastResetDate, setRoutines, familyMembers, routines, setStarHistory]);
 
-  // ── Auth gate ──────────────────────────────────────────────────────────
+  // ── Auth gate ─────────────────────────────────────────────────────────
   if (isSupabaseAvailable && authState.status === "unauthenticated" && !offlineMode) {
     return (
       <AuthScreen
@@ -219,110 +167,84 @@ const Index = () => {
     );
   }
 
-  // ── Onboarding ─────────────────────────────────────────────────────────
-  const showOnboarding = !hasCompletedOnboarding && familyMembers.length === 0;
+  // ── Family setup gate ─────────────────────────────────────────────────
+  if (isSupabaseAvailable && userId && (familyState.status === "loading" || familyState.status === "no_family")) {
+    return (
+      <FamilySetupScreen
+        loading={familyState.status === "loading"}
+        onCreateFamily={createNewFamily}
+        onJoinFamily={joinFamily}
+        onSignOut={async () => { await signOut(); setOfflineMode(false); }}
+      />
+    );
+  }
 
-  const handleOnboardingComplete = (members: FamilyMember[]) => {
-    setFamilyMembers(members);
-    setHasCompletedOnboarding(true);
-  };
-
-  if (showOnboarding) {
-    return <OnboardingScreen onComplete={handleOnboardingComplete} />;
+  // ── Onboarding ────────────────────────────────────────────────────────
+  if (!hasCompletedOnboarding && familyMembers.length === 0) {
+    return (
+      <OnboardingScreen
+        onComplete={(members) => {
+          setFamilyMembers(members);
+          setHasCompletedOnboarding(true);
+        }}
+      />
+    );
   }
 
   const isAuthenticated = authState.status === "authenticated";
-  const userEmail = authState.status === "authenticated" ? authState.user.email : null;
 
-  // ── Render ─────────────────────────────────────────────────────────────
   const renderActiveTab = () => {
     switch (activeTab) {
       case "dashboard":
         return (
           <DashboardTab
-            members={familyMembers}
-            events={events}
-            routines={routines}
-            shoppingItems={shoppingItems}
-            meals={meals}
-            onEventsChange={setEvents}
-            onRoutinesChange={setRoutines}
-            starHistory={starHistory}
-            childTasks={childTasks}
-            onChildTasksChange={setChildTasks}
-            familySettings={familySettings}
-            stickyNotes={stickyNotes}
-            onStickyNotesChange={setStickyNotes}
+            members={familyMembers} events={events} routines={routines}
+            shoppingItems={shoppingItems} meals={meals}
+            onEventsChange={setEvents} onRoutinesChange={setRoutines}
+            starHistory={starHistory} childTasks={childTasks}
+            onChildTasksChange={setChildTasks} familySettings={familySettings}
+            stickyNotes={stickyNotes} onStickyNotesChange={setStickyNotes}
             onTabChange={setActiveTab}
           />
         );
       case "calendar":
-        return (
-          <CalendarTab
-            members={familyMembers}
-            events={events}
-            onEventsChange={setEvents}
-          />
-        );
+        return <CalendarTab members={familyMembers} events={events} onEventsChange={setEvents} />;
       case "routines":
         return (
           <RoutinesTab
-            members={familyMembers}
-            routines={routines}
-            onRoutinesChange={setRoutines}
-            childTasks={childTasks}
-            onChildTasksChange={setChildTasks}
+            members={familyMembers} routines={routines} onRoutinesChange={setRoutines}
+            childTasks={childTasks} onChildTasksChange={setChildTasks}
           />
         );
       case "rewards":
         return (
           <RewardsTab
-            members={familyMembers}
-            starHistory={starHistory}
-            routines={routines}
-            childTasks={childTasks}
-            rewards={rewards}
-            onRewardsChange={setRewards}
-            redemptions={redemptions}
-            onRedemptionsChange={setRedemptions}
+            members={familyMembers} starHistory={starHistory} routines={routines}
+            childTasks={childTasks} rewards={rewards} onRewardsChange={setRewards}
+            redemptions={redemptions} onRedemptionsChange={setRedemptions}
           />
         );
       case "shopping":
-        return (
-          <ShoppingTab
-            members={familyMembers}
-            items={shoppingItems}
-            onItemsChange={setShoppingItems}
-          />
-        );
+        return <ShoppingTab members={familyMembers} items={shoppingItems} onItemsChange={setShoppingItems} />;
       case "meals":
         return (
           <MealsTab
-            members={familyMembers}
-            meals={meals}
-            onMealsChange={setMeals}
-            onAddShoppingItems={(items) =>
-              setShoppingItems([...shoppingItems, ...items])
-            }
-            onUpdateShoppingItems={(updater) =>
-              setShoppingItems((prev) => updater(prev))
-            }
+            members={familyMembers} meals={meals} onMealsChange={setMeals}
+            onAddShoppingItems={(items) => setShoppingItems([...shoppingItems, ...items])}
+            onUpdateShoppingItems={(updater) => setShoppingItems((prev) => updater(prev))}
           />
         );
       case "family":
         return (
           <FamilyTab
-            members={familyMembers}
-            onMembersChange={setFamilyMembers}
-            familySettings={familySettings}
-            onFamilySettingsChange={setFamilySettings}
-            events={events}
-            onEventsChange={setEvents}
-            routines={routines}
-            shoppingItems={shoppingItems}
-            meals={meals}
-            rewards={rewards}
+            members={familyMembers} onMembersChange={setFamilyMembers}
+            familySettings={familySettings} onFamilySettingsChange={setFamilySettings}
+            events={events} onEventsChange={setEvents} routines={routines}
+            shoppingItems={shoppingItems} meals={meals} rewards={rewards}
             redemptions={redemptions}
+            inviteCode={inviteCode}
+            onRegenerateInviteCode={refreshInviteCode}
+            onLeaveFamily={leaveCurrentFamily}
           />
         );
       default:
@@ -340,18 +262,8 @@ const Index = () => {
                 <Users className="h-4 w-4 md:h-5 md:w-5 text-primary-foreground" />
               </div>
               <div className="min-w-0">
-                <h1
-                  className={[
-                    "font-bold text-foreground leading-tight break-words",
-                    familySettings.familyName
-                      ? familySettings.familyName.length > 20
-                        ? "text-sm md:text-base"
-                        : familySettings.familyName.length > 12
-                        ? "text-base md:text-lg"
-                        : "text-base md:text-xl"
-                      : "text-base md:text-xl truncate",
-                  ].join(" ")}
-                >
+                <h1 className={["font-bold text-foreground leading-tight break-words",
+                  familySettings.familyName ? familySettings.familyName.length > 20 ? "text-sm md:text-base" : familySettings.familyName.length > 12 ? "text-base md:text-lg" : "text-base md:text-xl" : "text-base md:text-xl truncate"].join(" ")}>
                   {familySettings.familyName || "Familienplaner"}
                 </h1>
                 {!familySettings.familyName && (
@@ -367,36 +279,25 @@ const Index = () => {
                 <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
               </div>
 
-              {/* Sync status icon */}
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <div className="p-2 rounded-lg text-muted-foreground cursor-default">
-                      {isAuthenticated ? (
-                        <Cloud className="h-4 w-4 text-primary" />
-                      ) : (
-                        <CloudOff className="h-4 w-4" />
-                      )}
+                      {isAuthenticated && familyId ? <Cloud className="h-4 w-4 text-primary" /> : <CloudOff className="h-4 w-4" />}
                     </div>
                   </TooltipTrigger>
                   <TooltipContent>
-                    {isAuthenticated
-                      ? `Synchronisiert als ${userEmail}`
-                      : "Nur lokal gespeichert"}
+                    {isAuthenticated && familyId ? `Synchronisiert als ${userEmail}` : "Nur lokal gespeichert"}
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
 
-              {/* Sign out button */}
               {isAuthenticated && (
                 <TooltipProvider>
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <button
-                        onClick={async () => {
-                          await signOut();
-                          setOfflineMode(false);
-                        }}
+                        onClick={async () => { await signOut(); setOfflineMode(false); }}
                         className="p-2 md:p-2.5 rounded-lg bg-card border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                         aria-label="Abmelden"
                       >
@@ -408,7 +309,6 @@ const Index = () => {
                 </TooltipProvider>
               )}
 
-              {/* Dark mode toggle */}
               <button
                 onClick={() => setIsDark(!isDark)}
                 className="p-2 md:p-2.5 rounded-lg bg-card border text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
