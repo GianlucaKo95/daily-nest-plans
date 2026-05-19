@@ -1,42 +1,42 @@
-#root {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  text-align: center;
-}
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Index from "./pages/Index";
+import Datenschutz from "./pages/Datenschutz";
+import NotFound from "./pages/NotFound";
 
-.logo {
-  height: 6em;
-  padding: 1.5em;
-  will-change: filter;
-  transition: filter 300ms;
-}
-.logo:hover {
-  filter: drop-shadow(0 0 2em #646cffaa);
-}
-.logo.react:hover {
-  filter: drop-shadow(0 0 2em #61dafbaa);
-}
+const queryClient = new QueryClient();
 
-@keyframes logo-spin {
-  from {
-    transform: rotate(0deg);
+// Get basename from window.location.pathname for Home Assistant Ingress support
+// If running under /api/hassio_ingress/TOKEN/, use that as basename
+const getBasename = () => {
+  const pathname = window.location.pathname;
+  // Match ingress pattern: /api/hassio_ingress/TOKEN/
+  const ingressMatch = pathname.match(/^\/api\/hassio_ingress\/[^\/]+\//);
+  if (ingressMatch) {
+    return ingressMatch[0].slice(0, -1); // Remove trailing slash
   }
-  to {
-    transform: rotate(360deg);
-  }
-}
+  // Default to root
+  return "/";
+};
 
-@media (prefers-reduced-motion: no-preference) {
-  a:nth-of-type(2) .logo {
-    animation: logo-spin infinite 20s linear;
-  }
-}
+const App = () => (
+  <QueryClientProvider client={queryClient}>
+    <TooltipProvider>
+      <Toaster />
+      <Sonner />
+      <BrowserRouter basename={getBasename()}>
+        <Routes>
+          <Route path="/" element={<Index />} />
+          <Route path="/datenschutz" element={<Datenschutz />} />
+          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </BrowserRouter>
+    </TooltipProvider>
+  </QueryClientProvider>
+);
 
-.card {
-  padding: 2em;
-}
-
-.read-the-docs {
-  color: #888;
-}
+export default App;
