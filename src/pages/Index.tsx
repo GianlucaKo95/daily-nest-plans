@@ -245,6 +245,12 @@ const Index = () => {
             inviteCode={inviteCode}
             onRegenerateInviteCode={refreshInviteCode}
             onLeaveFamily={leaveCurrentFamily}
+            userEmail={userEmail}
+            familyId={familyId}
+            onAccountDeleted={async () => { await signOut(); setOfflineMode(false); }}
+            starHistory={starHistory}
+            childTasks={childTasks}
+            stickyNotes={stickyNotes}
           />
         );
       default:
