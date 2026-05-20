@@ -18,6 +18,7 @@ import { EventEditDialog } from "./EventEditDialog";
 import { MealType } from "@/types/planner";
 import { getEventDisplayTitle, eventOccursOnDate } from "@/lib/eventUtils";
 import { getShoppingEmoji } from "@/lib/shoppingEmoji";
+import { WeatherWidget } from "./WeatherWidget";
 
 const mealTypeStyles: Record<MealType, { bg: string; text: string }> = {
   breakfast: { bg: "bg-pastel-peach", text: "text-orange-700 dark:text-orange-300" },
@@ -230,9 +231,12 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
       {/* Today's Hourly View - Main Component */}
       <Card className="card-hover">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-xl font-semibold">
-            <CalendarDays className="h-6 w-6 text-primary" />
-            Heute – {format(today, "EEEE, d. MMMM yyyy", { locale: de })}
+          <CardTitle className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-2 text-xl font-semibold">
+              <CalendarDays className="h-6 w-6 text-primary" />
+              Heute – {format(today, "EEEE, d. MMMM yyyy", { locale: de })}
+            </span>
+            <WeatherWidget />
           </CardTitle>
         </CardHeader>
         <CardContent>
