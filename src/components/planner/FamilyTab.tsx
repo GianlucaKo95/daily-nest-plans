@@ -5,7 +5,7 @@ import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check, ImageIcon, X, Home } from "lucide-react";
+import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check, X, Home, Shield, MapPin } from "lucide-react";
 import { ProfileEditDialog } from "./ProfileEditDialog";
 import { HolidaySync } from "./HolidaySync";
 import { FamilyMember, FamilySettings, CalendarEvent, Routine, ShoppingItem, MealPlan, Reward, RewardRedemption, WeekDay, Timetable } from "@/types/planner";
@@ -13,16 +13,13 @@ import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { FamilySharingCard } from "./FamilySharingCard";
+import { InviteCodeCard } from "@/components/auth/FamilySetupScreen";
+import { PrivacyScreen } from "@/components/auth/PrivacyScreen";
+import { LocationCard } from "./LocationCard";
 
 const AVATAR_COLORS = [
-  "#2F8FA3",
-  "#9FC3CC",
-  "#4F6F3A",
-  "#B8C86C",
-  "#F2C15C",
-  "#E38A5A",
-  "#E7B3C7",
-  "#D94A55",
+  "#2F8FA3", "#9FC3CC", "#4F6F3A", "#B8C86C",
+  "#F2C15C", "#E38A5A", "#E7B3C7", "#D94A55",
 ];
 
 interface FamilyTabProps {
@@ -37,9 +34,32 @@ interface FamilyTabProps {
   meals: MealPlan[];
   rewards: Reward[];
   redemptions: RewardRedemption[];
+  // New: Supabase family sharing
+  inviteCode?: string | null;
+  onRegenerateInviteCode?: () => Promise<void>;
+  onLeaveFamily?: () => Promise<boolean>;
+  // New: Privacy
+  userEmail?: string | null;
+  familyId?: string | null;
+  userId?: string | null;
+  memberId?: string | null;
+  onAccountDeleted?: () => void;
+  // Export data (passed from Index)
+  starHistory?: unknown;
+  childTasks?: unknown;
+  stickyNotes?: unknown;
 }
 
-export function FamilyTab({ members, onMembersChange, familySettings, onFamilySettingsChange, events, onEventsChange, routines, shoppingItems, meals, rewards, redemptions }: FamilyTabProps) {
+type TabView = "members" | "sharing" | "location" | "privacy";
+
+export function FamilyTab({
+  members, onMembersChange, familySettings, onFamilySettingsChange,
+  events, onEventsChange, routines, shoppingItems, meals, rewards, redemptions,
+  inviteCode, onRegenerateInviteCode, onLeaveFamily,
+  userEmail, familyId, userId, memberId, onAccountDeleted,
+  starHistory, childTasks, stickyNotes,
+}: FamilyTabProps) {
+  const [activeView, setActiveView] = useState<TabView>("members");
   const [newMemberName, setNewMemberName] = useState("");
   const [isNewMemberChild, setIsNewMemberChild] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -57,10 +77,6 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
     reader.readAsDataURL(file);
   };
 
-  const removeFamilyPhoto = () => {
-    onFamilySettingsChange({ ...familySettings, familyPhoto: undefined });
-  };
-
   const startEditing = (member: FamilyMember) => {
     setEditingId(member.id);
     setEditingName(member.name);
@@ -68,9 +84,7 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
 
   const confirmEditing = () => {
     if (editingId && editingName.trim()) {
-      onMembersChange(
-        members.map((m) => (m.id === editingId ? { ...m, name: editingName.trim() } : m))
-      );
+      onMembersChange(members.map((m) => m.id === editingId ? { ...m, name: editingName.trim() } : m));
     }
     setEditingId(null);
     setEditingName("");
@@ -78,68 +92,39 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
 
   const getNextColor = () => {
     const usedColors = members.map((m) => m.color);
-    const availableColor = AVATAR_COLORS.find((c) => !usedColors.includes(c));
-    return availableColor || AVATAR_COLORS[members.length % AVATAR_COLORS.length];
+    return AVATAR_COLORS.find((c) => !usedColors.includes(c)) || AVATAR_COLORS[members.length % AVATAR_COLORS.length];
   };
 
   const addMember = () => {
     if (newMemberName.trim()) {
-      const newMember: FamilyMember = {
-        id: generateUUID(),
-        name: newMemberName.trim(),
-        color: getNextColor(),
-        isChild: isNewMemberChild,
-      };
-      onMembersChange([...members, newMember]);
+      onMembersChange([...members, {
+        id: generateUUID(), name: newMemberName.trim(),
+        color: getNextColor(), isChild: isNewMemberChild,
+      }]);
       setNewMemberName("");
       setIsNewMemberChild(false);
     }
   };
 
-  const removeMember = (id: string) => {
-    onMembersChange(members.filter((m) => m.id !== id));
-  };
-
-  const updateMemberColor = (id: string, color: string) => {
-    onMembersChange(
-      members.map((m) => (m.id === id ? { ...m, color } : m))
-    );
-  };
-
-  const toggleMemberIsChild = (id: string) => {
-    onMembersChange(
-      members.map((m) => (m.id === id ? { ...m, isChild: !m.isChild } : m))
-    );
-  };
+  const removeMember = (id: string) => onMembersChange(members.filter((m) => m.id !== id));
+  const updateMemberColor = (id: string, color: string) =>
+    onMembersChange(members.map((m) => m.id === id ? { ...m, color } : m));
+  const toggleMemberIsChild = (id: string) =>
+    onMembersChange(members.map((m) => m.id === id ? { ...m, isChild: !m.isChild } : m));
 
   const handleAvatarUpload = (id: string, file: File) => {
-    if (file.size > 2 * 1024 * 1024) {
-      return; // Max 2MB
-    }
+    if (file.size > 2 * 1024 * 1024) return;
     const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64 = reader.result as string;
-      onMembersChange(
-        members.map((m) => (m.id === id ? { ...m, avatar: base64 } : m))
-      );
-    };
+    reader.onloadend = () =>
+      onMembersChange(members.map((m) => m.id === id ? { ...m, avatar: reader.result as string } : m));
     reader.readAsDataURL(file);
   };
 
-  const removeAvatar = (id: string) => {
-    onMembersChange(
-      members.map((m) => (m.id === id ? { ...m, avatar: undefined } : m))
-    );
-  };
+  const removeAvatar = (id: string) =>
+    onMembersChange(members.map((m) => m.id === id ? { ...m, avatar: undefined } : m));
 
-  const getInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
+  const getInitials = (name: string) =>
+    name.split(" ").map((n) => n[0]).join("").toUpperCase().slice(0, 2);
 
   const adults = members.filter((m) => !m.isChild);
   const children = members.filter((m) => m.isChild);
@@ -147,118 +132,61 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
   const renderMemberList = (memberList: FamilyMember[], title: string, icon: React.ReactNode) => (
     <div className="space-y-3">
       <h3 className="text-sm font-semibold text-muted-foreground flex items-center gap-2">
-        {icon}
-        {title} ({memberList.length})
+        {icon}{title} ({memberList.length})
       </h3>
       {memberList.length === 0 ? (
         <p className="text-sm text-muted-foreground/60 pl-6">Noch keine hinzugefügt</p>
       ) : (
         <ul className="space-y-3">
           {memberList.map((member, index) => (
-            <li
-              key={member.id}
-              className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
-              style={{ animationDelay: `${index * 30}ms` }}
-            >
+            <li key={member.id} className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
+              style={{ animationDelay: `${index * 30}ms` }}>
               <div className="relative group shrink-0">
                 {member.avatar ? (
-                  <img
-                    src={member.avatar}
-                    alt={member.name}
-                    className="h-10 w-10 rounded-full object-cover"
-                  />
+                  <img src={member.avatar} alt={member.name} className="h-10 w-10 rounded-full object-cover" />
                 ) : (
-                  <div
-                    className="h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold text-white"
-                    style={{ backgroundColor: member.color }}
-                  >
-                    {getInitials(member.name)}
-                  </div>
+                  <div className="h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold text-white"
+                    style={{ backgroundColor: member.color }}>{getInitials(member.name)}</div>
                 )}
-                <label
-                  className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                  title="Foto ändern"
-                >
+                <label className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
                   <Camera className="h-4 w-4 text-white" />
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleAvatarUpload(member.id, file);
-                    }}
-                  />
+                  <input type="file" accept="image/*" className="hidden"
+                    onChange={(e) => { const f = e.target.files?.[0]; if (f) handleAvatarUpload(member.id, f); }} />
                 </label>
                 {member.avatar && (
-                  <button
-                    className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-destructive text-destructive-foreground text-[8px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={() => removeAvatar(member.id)}
-                    title="Foto entfernen"
-                  >
-                    ×
-                  </button>
+                  <button className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-destructive text-destructive-foreground text-[8px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                    onClick={() => removeAvatar(member.id)}>×</button>
                 )}
               </div>
               {editingId === member.id ? (
                 <div className="flex-1 flex items-center gap-1">
-                  <Input
-                    value={editingName}
-                    onChange={(e) => setEditingName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") confirmEditing();
-                      if (e.key === "Escape") { setEditingId(null); setEditingName(""); }
-                    }}
-                    className="h-8 text-sm"
-                    autoFocus
-                  />
+                  <Input value={editingName} onChange={(e) => setEditingName(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") confirmEditing(); if (e.key === "Escape") { setEditingId(null); setEditingName(""); } }}
+                    className="h-8 text-sm" autoFocus />
                   <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={confirmEditing}>
                     <Check className="h-4 w-4" />
                   </Button>
                 </div>
               ) : (
-                <span
-                  className="flex-1 font-semibold cursor-pointer hover:text-primary transition-colors flex items-center gap-1 group/name"
-                  onClick={() => setProfileEditMember(member)}
-                  title="Klicken zum Bearbeiten"
-                >
+                <span className="flex-1 font-semibold cursor-pointer hover:text-primary transition-colors flex items-center gap-1 group/name"
+                  onClick={() => setProfileEditMember(member)}>
                   {member.name}
                   <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover/name:opacity-100 transition-opacity" />
                 </span>
               )}
-              
               <div className="flex items-center gap-2">
-                <Label htmlFor={`child-${member.id}`} className="text-xs text-muted-foreground">
-                  Kind
-                </Label>
-                <Switch
-                  id={`child-${member.id}`}
-                  checked={member.isChild || false}
-                  onCheckedChange={() => toggleMemberIsChild(member.id)}
-                />
+                <Label htmlFor={`child-${member.id}`} className="text-xs text-muted-foreground">Kind</Label>
+                <Switch id={`child-${member.id}`} checked={member.isChild || false} onCheckedChange={() => toggleMemberIsChild(member.id)} />
               </div>
-              
               <div className="flex gap-1">
                 {AVATAR_COLORS.map((color) => (
-                  <button
-                    key={color}
-                    onClick={() => updateMemberColor(member.id, color)}
-                    className={cn(
-                      "h-6 w-6 rounded-full transition-transform hover:scale-110",
-                      member.color === color && "ring-2 ring-offset-2 ring-foreground"
-                    )}
-                    style={{ backgroundColor: color }}
-                    title="Farbe ändern"
-                  />
+                  <button key={color} onClick={() => updateMemberColor(member.id, color)}
+                    className={cn("h-6 w-6 rounded-full transition-transform hover:scale-110", member.color === color && "ring-2 ring-offset-2 ring-foreground")}
+                    style={{ backgroundColor: color }} />
                 ))}
               </div>
-              
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                onClick={() => setDeletingMemberId(member.id)}
-              >
+              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                onClick={() => setDeletingMemberId(member.id)}>
                 <Trash2 className="h-4 w-4" />
               </Button>
             </li>
@@ -268,197 +196,192 @@ export function FamilyTab({ members, onMembersChange, familySettings, onFamilySe
     </div>
   );
 
-  const DAY_TO_WEEKDAY: Record<WeekDay, number> = {
-    monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5,
-  };
-  const WEEKDAY_LABEL: Record<WeekDay, string> = {
-    monday: "Montag", tuesday: "Dienstag", wednesday: "Mittwoch",
-    thursday: "Donnerstag", friday: "Freitag",
-  };
+  const DAY_TO_WEEKDAY: Record<WeekDay, number> = { monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5 };
 
   const syncSchoolEvents = (updated: FamilyMember, prev: FamilyMember) => {
     if (!updated.isSchoolChild || !updated.timetable) {
-      // Remove all "Schule" events for this child
-      return events.filter(
-        (e) => !(e.title === "Schule" && e.assignedTo.includes(updated.id) && e.recurrence === "weekly")
-      );
+      return events.filter((e) => !(e.title === "Schule" && e.assignedTo.includes(updated.id) && e.recurrence === "weekly"));
     }
-
     const timetable = updated.timetable as Timetable;
     const days = Object.keys(timetable) as WeekDay[];
-
-    // Build desired set of weekly school events (one per weekday that has lessons)
     const desired: CalendarEvent[] = [];
-
-    // Find next occurrence of each weekday from today
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-
     for (const day of days) {
       const lessons = timetable[day];
       if (lessons.length === 0) continue;
-
       const sorted = [...lessons].sort((a, b) => a.startTime.localeCompare(b.startTime));
       const firstStart = sorted[0].startTime;
-      const lastEnd   = sorted[sorted.length - 1].endTime;
-
-      // Find next occurrence of this weekday
-      const targetWeekday = DAY_TO_WEEKDAY[day]; // 1=Mon..5=Fri
-      const todayWeekday  = today.getDay() === 0 ? 7 : today.getDay(); // 1=Mon..7=Sun
+      const lastEnd = sorted[sorted.length - 1].endTime;
+      const targetWeekday = DAY_TO_WEEKDAY[day];
+      const todayWeekday = today.getDay() === 0 ? 7 : today.getDay();
       let daysUntil = targetWeekday - todayWeekday;
       if (daysUntil < 0) daysUntil += 7;
       const eventDate = addDays(today, daysUntil);
-
       desired.push({
-        id:          generateUUID(),
-        title:       "Schule",
-        date:        format(eventDate, "yyyy-MM-dd"),
-        time:        firstStart,
-        endTime:     lastEnd,
-        isAllDay:    false,
-        recurrence:  "weekly",
-        assignedTo:  [updated.id],
-        eventType:   "default",
+        id: generateUUID(), title: "Schule", date: format(eventDate, "yyyy-MM-dd"),
+        time: firstStart, endTime: lastEnd, isAllDay: false, recurrence: "weekly",
+        assignedTo: [updated.id], eventType: "default",
       });
     }
-
-    // Remove old school events for this child, add new ones
-    const withoutOld = events.filter(
-      (e) => !(e.title === "Schule" && e.assignedTo.includes(updated.id) && e.recurrence === "weekly")
-    );
-
-    return [...withoutOld, ...desired];
+    return [...events.filter((e) => !(e.title === "Schule" && e.assignedTo.includes(updated.id) && e.recurrence === "weekly")), ...desired];
   };
 
   const handleProfileSave = (updated: FamilyMember) => {
     const prev = members.find((m) => m.id === updated.id);
-
-    // Check if timetable changed or school status changed
-    const timetableChanged =
-      JSON.stringify(updated.timetable) !== JSON.stringify(prev?.timetable) ||
-      updated.isSchoolChild !== prev?.isSchoolChild;
-
-    onMembersChange(members.map((m) => (m.id === updated.id ? updated : m)));
-
-    if (timetableChanged) {
-      const updatedEvents = syncSchoolEvents(updated, prev!);
-      onEventsChange(updatedEvents);
-    }
+    const timetableChanged = JSON.stringify(updated.timetable) !== JSON.stringify(prev?.timetable) || updated.isSchoolChild !== prev?.isSchoolChild;
+    onMembersChange(members.map((m) => m.id === updated.id ? updated : m));
+    if (timetableChanged) onEventsChange(syncSchoolEvents(updated, prev!));
   };
+
+  // ── Sub-navigation tabs ───────────────────────────────────────────────
+  const tabs: { id: TabView; label: string; icon: React.ReactNode }[] = [
+    { id: "members", label: "Mitglieder", icon: <Users className="h-4 w-4" /> },
+    { id: "sharing", label: "Teilen", icon: <Users className="h-4 w-4" /> },
+    { id: "location", label: "Standorte", icon: <MapPin className="h-4 w-4" /> },
+    { id: "privacy", label: "Datenschutz", icon: <Shield className="h-4 w-4" /> },
+  ];
 
   return (
     <>
-      <ProfileEditDialog
-        member={profileEditMember}
-        open={!!profileEditMember}
-        onOpenChange={(open) => { if (!open) setProfileEditMember(null); }}
-        onSave={handleProfileSave}
-      />
-      <div className="space-y-6 animate-fade-in">
+      <ProfileEditDialog member={profileEditMember} open={!!profileEditMember}
+        onOpenChange={(open) => { if (!open) setProfileEditMember(null); }} onSave={handleProfileSave} />
 
-      {/* Feiertage & Ferien */}
-      <HolidaySync
-        events={events}
-        onEventsChange={onEventsChange}
-        familySettings={familySettings}
-        onFamilySettingsChange={onFamilySettingsChange}
-        hasSchoolChildren={members.some((m) => m.isChild && m.isSchoolChild)}
-      />
-      {/* Family Name Card */}
-      <Card className="card-hover">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-            <Home className="h-5 w-5 text-primary" />
-            Familienname
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="flex gap-3 items-center">
-            <Input
-              placeholder="z.B. Familie Müller"
-              value={familySettings.familyName || ""}
-              onChange={(e) =>
-                onFamilySettingsChange({ ...familySettings, familyName: e.target.value })
-              }
-              className="flex-1"
-            />
-            {familySettings.familyName && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onFamilySettingsChange({ ...familySettings, familyName: undefined })}
-              >
-                <X className="h-4 w-4" />
-              </Button>
+      <div className="space-y-6 animate-fade-in">
+        {/* Sub-navigation */}
+        <div className="flex gap-1 bg-muted p-1 rounded-xl">
+          {tabs.map((tab) => (
+            <button key={tab.id} onClick={() => setActiveView(tab.id)}
+              className={cn("flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-medium transition-all",
+                activeView === tab.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+              {tab.icon}{tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* Members view */}
+        {activeView === "members" && (
+          <>
+            <HolidaySync events={events} onEventsChange={onEventsChange}
+              familySettings={familySettings} onFamilySettingsChange={onFamilySettingsChange}
+              hasSchoolChildren={members.some((m) => m.isChild && m.isSchoolChild)} />
+
+            <Card className="card-hover">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+                  <Home className="h-5 w-5 text-primary" />Familienname
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex gap-3 items-center">
+                  <Input placeholder="z.B. Familie Müller" value={familySettings.familyName || ""}
+                    onChange={(e) => onFamilySettingsChange({ ...familySettings, familyName: e.target.value })} className="flex-1" />
+                  {familySettings.familyName && (
+                    <Button variant="ghost" size="sm" onClick={() => onFamilySettingsChange({ ...familySettings, familyName: undefined })}>
+                      <X className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground mt-2">Wird oben in der App angezeigt.</p>
+              </CardContent>
+            </Card>
+
+            <Card className="card-hover">
+              <CardHeader className="pb-3">
+                <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+                  <Users className="h-5 w-5 text-primary" />Familienmitglieder
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex flex-wrap gap-2 items-center">
+                  <Input placeholder="Familienmitglied hinzufügen..." value={newMemberName}
+                    onChange={(e) => setNewMemberName(e.target.value)}
+                    onKeyDown={(e) => e.key === "Enter" && addMember()} className="flex-1 min-w-[200px]" />
+                  <div className="flex items-center gap-2 px-3 py-2 bg-muted rounded-lg">
+                    <Label htmlFor="new-member-child" className="text-sm text-muted-foreground whitespace-nowrap">Ist Kind</Label>
+                    <Switch id="new-member-child" checked={isNewMemberChild} onCheckedChange={setIsNewMemberChild} />
+                  </div>
+                  <Button onClick={addMember} className="gap-1">
+                    <Plus className="h-4 w-4" />Hinzufügen
+                  </Button>
+                </div>
+                {members.length === 0 ? (
+                  <div className="text-center py-12">
+                    <User className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
+                    <p className="text-muted-foreground">Noch keine Familienmitglieder.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {renderMemberList(adults, "Erwachsene", <User className="h-4 w-4" />)}
+                    {renderMemberList(children, "Kinder", <Baby className="h-4 w-4" />)}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <FamilySharingCard members={members} events={events} routines={routines}
+              shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />
+          </>
+        )}
+
+        {/* Sharing view */}
+        {activeView === "sharing" && (
+          <div className="space-y-4">
+            {inviteCode !== undefined && onRegenerateInviteCode && onLeaveFamily ? (
+              <InviteCodeCard
+                inviteCode={inviteCode}
+                onRegenerate={onRegenerateInviteCode}
+                onLeave={onLeaveFamily}
+              />
+            ) : (
+              <Card>
+                <CardContent className="pt-5">
+                  <p className="text-sm text-muted-foreground">
+                    Melde dich an und erstelle eine Familie um den Einladungscode zu sehen.
+                  </p>
+                </CardContent>
+              </Card>
             )}
           </div>
-          <p className="text-xs text-muted-foreground mt-2">
-            Wird oben in der App anstelle von "Familienplaner" angezeigt.
-          </p>
-        </CardContent>
-      </Card>
+        )}
 
-      <Card className="card-hover">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-            <Users className="h-5 w-5 text-primary" />
-            Familienmitglieder
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap gap-2 items-center">
-            <Input
-              placeholder="Familienmitglied hinzufügen..."
-              value={newMemberName}
-              onChange={(e) => setNewMemberName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addMember()}
-              className="flex-1 min-w-[200px]"
-            />
-            <div className="flex items-center gap-2 px-3 py-2 bg-muted rounded-lg">
-              <Label htmlFor="new-member-child" className="text-sm text-muted-foreground whitespace-nowrap">
-                Ist Kind
-              </Label>
-              <Switch
-                id="new-member-child"
-                checked={isNewMemberChild}
-                onCheckedChange={setIsNewMemberChild}
-              />
-            </div>
-            <Button onClick={addMember} className="gap-1">
-              <Plus className="h-4 w-4" />
-              Hinzufügen
-            </Button>
-          </div>
+        {/* Location view */}
+        {activeView === "location" && (
+          <LocationCard
+            familyId={familyId ?? null}
+            memberId={memberId ?? null}
+            userId={userId ?? null}
+            members={members}
+          />
+        )}
 
-          {members.length === 0 ? (
-            <div className="text-center py-12">
-              <User className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
-              <p className="text-muted-foreground">
-                Noch keine Familienmitglieder. Füge jemanden oben hinzu!
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {renderMemberList(adults, "Erwachsene", <User className="h-4 w-4" />)}
-              {renderMemberList(children, "Kinder", <Baby className="h-4 w-4" />)}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+        {/* Privacy view */}
+        {activeView === "privacy" && (
+          <PrivacyScreen
+            userEmail={userEmail ?? null}
+            familyId={familyId ?? null}
+            onAccountDeleted={onAccountDeleted ?? (() => {})}
+            exportData={{
+              familyMembers: members,
+              events,
+              routines,
+              shoppingItems,
+              meals,
+              childTasks,
+              rewards,
+              redemptions,
+              starHistory,
+              stickyNotes,
+              familySettings,
+            }}
+          />
+        )}
+      </div>
 
-      <FamilySharingCard members={members} events={events} routines={routines} shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />
-
-      <DeleteConfirmDialog
-        open={!!deletingMemberId}
-        onOpenChange={(open) => { if (!open) setDeletingMemberId(null); }}
-        onConfirm={() => {
-          if (deletingMemberId) removeMember(deletingMemberId);
-          setDeletingMemberId(null);
-        }}
+      <DeleteConfirmDialog open={!!deletingMemberId} onOpenChange={(open) => { if (!open) setDeletingMemberId(null); }}
+        onConfirm={() => { if (deletingMemberId) removeMember(deletingMemberId); setDeletingMemberId(null); }}
         title="Familienmitglied löschen"
-        description={`Möchtest du „${members.find(m => m.id === deletingMemberId)?.name}" wirklich löschen? Alle Zuweisungen gehen verloren.`}
-      />
-    </div>
+        description={`Möchtest du „${members.find(m => m.id === deletingMemberId)?.name}" wirklich löschen?`} />
     </>
   );
 }

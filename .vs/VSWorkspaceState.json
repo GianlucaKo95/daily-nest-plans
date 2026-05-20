@@ -1,10 +1,9 @@
 {
   "ExpandedNodes": [
     "",
-    "\\src\\components",
-    "\\src\\components\\auth",
-    "\\src\\components\\planner"
+    "\\.github",
+    "\\.github\\workflows"
   ],
-  "SelectedNode": "\\package.json",
+  "SelectedNode": "\\Dockerfile",
   "PreviewInSolutionExplorer": false
 }
