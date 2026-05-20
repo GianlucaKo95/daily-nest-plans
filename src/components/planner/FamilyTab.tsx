@@ -5,7 +5,7 @@ import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check, X, Home, Shield, MapPin } from "lucide-react";
+import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check, ImageIcon, X, Home } from "lucide-react";
 import { ProfileEditDialog } from "./ProfileEditDialog";
 import { HolidaySync } from "./HolidaySync";
 import { FamilyMember, FamilySettings, CalendarEvent, Routine, ShoppingItem, MealPlan, Reward, RewardRedemption, WeekDay, Timetable } from "@/types/planner";
@@ -13,9 +13,6 @@ import { cn } from "@/lib/utils";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { FamilySharingCard } from "./FamilySharingCard";
-import { InviteCodeCard } from "@/components/auth/FamilySetupScreen";
-import { PrivacyScreen } from "@/components/auth/PrivacyScreen";
-import { LocationCard } from "./LocationCard";
 
 const AVATAR_COLORS = [
   "#2F8FA3", "#9FC3CC", "#4F6F3A", "#B8C86C",
@@ -34,32 +31,9 @@ interface FamilyTabProps {
   meals: MealPlan[];
   rewards: Reward[];
   redemptions: RewardRedemption[];
-  // New: Supabase family sharing
-  inviteCode?: string | null;
-  onRegenerateInviteCode?: () => Promise<void>;
-  onLeaveFamily?: () => Promise<boolean>;
-  // New: Privacy
-  userEmail?: string | null;
-  familyId?: string | null;
-  userId?: string | null;
-  memberId?: string | null;
-  onAccountDeleted?: () => void;
-  // Export data (passed from Index)
-  starHistory?: unknown;
-  childTasks?: unknown;
-  stickyNotes?: unknown;
 }
 
-type TabView = "members" | "sharing" | "location" | "privacy";
-
-export function FamilyTab({
-  members, onMembersChange, familySettings, onFamilySettingsChange,
-  events, onEventsChange, routines, shoppingItems, meals, rewards, redemptions,
-  inviteCode, onRegenerateInviteCode, onLeaveFamily,
-  userEmail, familyId, userId, memberId, onAccountDeleted,
-  starHistory, childTasks, stickyNotes,
-}: FamilyTabProps) {
-  const [activeView, setActiveView] = useState<TabView>("members");
+export function FamilyTab({ members, onMembersChange, familySettings, onFamilySettingsChange, events, onEventsChange, routines, shoppingItems, meals, rewards, redemptions }: FamilyTabProps) {
   const [newMemberName, setNewMemberName] = useState("");
   const [isNewMemberChild, setIsNewMemberChild] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -234,13 +208,11 @@ export function FamilyTab({
     if (timetableChanged) onEventsChange(syncSchoolEvents(updated, prev!));
   };
 
-  // ── Sub-navigation tabs ───────────────────────────────────────────────
-  const tabs: { id: TabView; label: string; icon: React.ReactNode }[] = [
-    { id: "members", label: "Mitglieder", icon: <Users className="h-4 w-4" /> },
-    { id: "sharing", label: "Teilen", icon: <Users className="h-4 w-4" /> },
-    { id: "location", label: "Standorte", icon: <MapPin className="h-4 w-4" /> },
-    { id: "privacy", label: "Datenschutz", icon: <Shield className="h-4 w-4" /> },
-  ];
+    if (timetableChanged) {
+      const updatedEvents = syncSchoolEvents(updated, prev!);
+      onEventsChange(updatedEvents);
+    }
+  };
 
   return (
     <>
@@ -286,74 +258,55 @@ export function FamilyTab({
               </CardContent>
             </Card>
 
-            <Card className="card-hover">
-              <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                  <Users className="h-5 w-5 text-primary" />Familienmitglieder
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex flex-wrap gap-2 items-center">
-                  <Input placeholder="Familienmitglied hinzufügen..." value={newMemberName}
-                    onChange={(e) => setNewMemberName(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && addMember()} className="flex-1 min-w-[200px]" />
-                  <div className="flex items-center gap-2 px-3 py-2 bg-muted rounded-lg">
-                    <Label htmlFor="new-member-child" className="text-sm text-muted-foreground whitespace-nowrap">Ist Kind</Label>
-                    <Switch id="new-member-child" checked={isNewMemberChild} onCheckedChange={setIsNewMemberChild} />
-                  </div>
-                  <Button onClick={addMember} className="gap-1">
-                    <Plus className="h-4 w-4" />Hinzufügen
-                  </Button>
-                </div>
-                {members.length === 0 ? (
-                  <div className="text-center py-12">
-                    <User className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
-                    <p className="text-muted-foreground">Noch keine Familienmitglieder.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    {renderMemberList(adults, "Erwachsene", <User className="h-4 w-4" />)}
-                    {renderMemberList(children, "Kinder", <Baby className="h-4 w-4" />)}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            <FamilySharingCard members={members} events={events} routines={routines}
-              shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />
-          </>
-        )}
-
-        {/* Sharing view */}
-        {activeView === "sharing" && (
-          <div className="space-y-4">
-            {inviteCode !== undefined && onRegenerateInviteCode && onLeaveFamily ? (
-              <InviteCodeCard
-                inviteCode={inviteCode}
-                onRegenerate={onRegenerateInviteCode}
-                onLeave={onLeaveFamily}
+      <Card className="card-hover">
+        <CardHeader className="pb-3">
+          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+            <Users className="h-5 w-5 text-primary" />
+            Familienmitglieder
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex flex-wrap gap-2 items-center">
+            <Input
+              placeholder="Familienmitglied hinzufügen..."
+              value={newMemberName}
+              onChange={(e) => setNewMemberName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && addMember()}
+              className="flex-1 min-w-[200px]"
+            />
+            <div className="flex items-center gap-2 px-3 py-2 bg-muted rounded-lg">
+              <Label htmlFor="new-member-child" className="text-sm text-muted-foreground whitespace-nowrap">
+                Ist Kind
+              </Label>
+              <Switch
+                id="new-member-child"
+                checked={isNewMemberChild}
+                onCheckedChange={setIsNewMemberChild}
               />
-            ) : (
-              <Card>
-                <CardContent className="pt-5">
-                  <p className="text-sm text-muted-foreground">
-                    Melde dich an und erstelle eine Familie um den Einladungscode zu sehen.
-                  </p>
-                </CardContent>
-              </Card>
-            )}
+            </div>
+            <Button onClick={addMember} className="gap-1">
+              <Plus className="h-4 w-4" />
+              Hinzufügen
+            </Button>
           </div>
-        )}
 
-        {/* Location view */}
-        {activeView === "location" && (
-          <LocationCard
-            familyId={familyId ?? null}
-            memberId={memberId ?? null}
-            userId={userId ?? null}
-            members={members}
-          />
-        )}
+          {members.length === 0 ? (
+            <div className="text-center py-12">
+              <User className="h-12 w-12 text-muted-foreground/40 mx-auto mb-3" />
+              <p className="text-muted-foreground">
+                Noch keine Familienmitglieder. Füge jemanden oben hinzu!
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {renderMemberList(adults, "Erwachsene", <User className="h-4 w-4" />)}
+              {renderMemberList(children, "Kinder", <Baby className="h-4 w-4" />)}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <FamilySharingCard members={members} events={events} routines={routines} shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />
 
         {/* Privacy view */}
         {activeView === "privacy" && (

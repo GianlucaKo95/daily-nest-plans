@@ -242,17 +242,6 @@ const Index = () => {
             events={events} onEventsChange={setEvents} routines={routines}
             shoppingItems={shoppingItems} meals={meals} rewards={rewards}
             redemptions={redemptions}
-            inviteCode={inviteCode}
-            onRegenerateInviteCode={refreshInviteCode}
-            onLeaveFamily={leaveCurrentFamily}
-            userEmail={userEmail}
-            familyId={familyId}
-            userId={userId}
-            memberId={familyMembers[0]?.id ?? null}
-            onAccountDeleted={async () => { await signOut(); setOfflineMode(false); }}
-            starHistory={starHistory}
-            childTasks={childTasks}
-            stickyNotes={stickyNotes}
           />
         );
       default:
