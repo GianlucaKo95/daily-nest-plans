@@ -12,7 +12,19 @@ export function clearCachedFamilyId() {
   localStorage.removeItem(LS_FAMILY_ID_KEY);
 }
 
-// ── Generate a random 6-digit invite code ─────────────────────────────────
+// ── UUID fallback (works in all browsers incl. older WebViews) ────────────
+function generateUUID(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  // Fallback for older browsers
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
 function generateInviteCode(): string {
   return Math.floor(10000000 + Math.random() * 90000000).toString();
 }
