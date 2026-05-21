@@ -2,8 +2,12 @@
   "ExpandedNodes": [
     "",
     "\\.github",
-    "\\.github\\workflows"
+    "\\.github\\workflows",
+    "\\src",
+    "\\src\\components",
+    "\\src\\components\\planner",
+    "\\src\\pages"
   ],
-  "SelectedNode": "\\Dockerfile",
+  "SelectedNode": "\\src\\components\\planner\\FamilyTab.tsx",
   "PreviewInSolutionExplorer": false
 }
