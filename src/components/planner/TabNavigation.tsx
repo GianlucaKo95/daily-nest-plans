@@ -42,12 +42,11 @@ export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
         })}
       </nav>
 
-      {/* ── Mobile: sticky bottom tab bar ── */}
-      {/* Uses sticky instead of fixed to work inside HA ingress iframes */}
+      {/* ── Mobile: fixed bottom tab bar ── */}
       <nav
         className="md:hidden"
         style={{
-          position: "sticky",
+          position: "fixed",
           bottom: 0,
           left: 0,
           right: 0,
@@ -59,6 +58,7 @@ export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
           backdropFilter: "blur(12px)",
           WebkitBackdropFilter: "blur(12px)",
           paddingBottom: "env(safe-area-inset-bottom, 0px)",
+          height: "64px",
         }}
       >
         {tabs.map((tab) => {
@@ -84,6 +84,9 @@ export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
           );
         })}
       </nav>
+
+      {/* Spacer so content isn't hidden behind fixed nav on mobile */}
+      <div className="md:hidden" style={{ height: "64px" }} />
     </>
   );
 }

@@ -332,11 +332,6 @@ const Index = () => {
       <main className="container mx-auto px-3 py-3 md:px-4 md:py-6 flex-1 pb-4 md:pb-6">
         {renderActiveTab()}
       </main>
-
-      {/* Mobile bottom navigation — outside main so sticky works in iframe */}
-      <div className="md:hidden shrink-0">
-        <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
-      </div>
     </div>
   );
 };

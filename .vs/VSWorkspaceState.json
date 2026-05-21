@@ -5,9 +5,8 @@
     "\\.github\\workflows",
     "\\src",
     "\\src\\components",
-    "\\src\\components\\planner",
     "\\src\\pages"
   ],
-  "SelectedNode": "\\src\\components\\planner\\FamilyTab.tsx",
+  "SelectedNode": "\\src\\pages\\Index.tsx",
   "PreviewInSolutionExplorer": false
 }
