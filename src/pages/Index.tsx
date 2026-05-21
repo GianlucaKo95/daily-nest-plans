@@ -22,7 +22,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useFamily } from "@/hooks/useFamily";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { useKeyboard } from "@/hooks/useKeyboard";
 import { format, startOfDay } from "date-fns";
 import { parseInviteLink, getOrCreateDeviceId } from "@/lib/familySharing";
 import { useSearchParams } from "react-router-dom";
@@ -34,7 +33,6 @@ import {
 
 const Index = () => {
   useWakeLock();
-  useKeyboard(); // iOS keyboard height → CSS variable --keyboard-height
   const [isDark, setIsDark] = useDarkMode();
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
   const [searchParams, setSearchParams] = useSearchParams();
