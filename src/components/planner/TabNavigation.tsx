@@ -9,13 +9,13 @@ interface TabNavigationProps {
 }
 
 const tabs = [
-  { id: "dashboard" as const, label: "Übersicht",    icon: LayoutDashboard },
-  { id: "calendar"  as const, label: "Kalender",     icon: CalendarDays },
-  { id: "routines"  as const, label: "Routinen",     icon: Sun },
-  { id: "rewards"   as const, label: "Belohnungen",  icon: Gift },
-  { id: "shopping"  as const, label: "Einkaufen",    icon: ShoppingCart },
-  { id: "meals"     as const, label: "Mahlzeiten",   icon: UtensilsCrossed },
-  { id: "family"    as const, label: "Familie",      icon: Users },
+  { id: "dashboard" as const, label: "Übersicht",   icon: LayoutDashboard },
+  { id: "calendar"  as const, label: "Kalender",    icon: CalendarDays },
+  { id: "routines"  as const, label: "Routinen",    icon: Sun },
+  { id: "rewards"   as const, label: "Belohnungen", icon: Gift },
+  { id: "shopping"  as const, label: "Einkaufen",   icon: ShoppingCart },
+  { id: "meals"     as const, label: "Mahlzeiten",  icon: UtensilsCrossed },
+  { id: "family"    as const, label: "Familie",     icon: Users },
 ];
 
 export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
@@ -42,10 +42,24 @@ export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
         })}
       </nav>
 
-      {/* ── Mobile: fixed bottom tab bar ── */}
+      {/* ── Mobile: sticky bottom tab bar ── */}
+      {/* Uses sticky instead of fixed to work inside HA ingress iframes */}
       <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 z-50 flex items-stretch border-t bg-card/95 backdrop-blur-md"
-        style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
+        className="md:hidden"
+        style={{
+          position: "sticky",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          zIndex: 9999,
+          display: "flex",
+          alignItems: "stretch",
+          borderTop: "1px solid hsl(var(--border))",
+          background: "hsl(var(--card) / 0.97)",
+          backdropFilter: "blur(12px)",
+          WebkitBackdropFilter: "blur(12px)",
+          paddingBottom: "env(safe-area-inset-bottom, 0px)",
+        }}
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -54,11 +68,12 @@ export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
             <button
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
+              style={{ flex: 1 }}
               className={cn(
-                "flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 flex-1 min-w-0 transition-all duration-200",
+                "flex flex-col items-center justify-center gap-0.5 py-2 px-0.5 min-w-0 transition-all duration-200",
                 isActive
                   ? "text-primary border-t-2 border-primary bg-primary/5"
-                  : "text-muted-foreground hover:text-primary border-t-2 border-transparent"
+                  : "text-muted-foreground border-t-2 border-transparent"
               )}
             >
               <Icon className="h-5 w-5 shrink-0" />

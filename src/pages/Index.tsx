@@ -22,6 +22,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useFamily } from "@/hooks/useFamily";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { useWakeLock } from "@/hooks/useWakeLock";
+import { useKeyboard } from "@/hooks/useKeyboard";
 import { format, startOfDay } from "date-fns";
 import { parseInviteLink, getOrCreateDeviceId } from "@/lib/familySharing";
 import { useSearchParams } from "react-router-dom";
@@ -33,6 +34,7 @@ import {
 
 const Index = () => {
   useWakeLock();
+  useKeyboard(); // iOS keyboard height → CSS variable --keyboard-height
   const [isDark, setIsDark] = useDarkMode();
   const [activeTab, setActiveTab] = useState<TabType>("dashboard");
   const [searchParams, setSearchParams] = useSearchParams();
@@ -329,9 +331,14 @@ const Index = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-3 py-3 md:px-4 md:py-6 flex-1 pb-20 md:pb-6">
+      <main className="container mx-auto px-3 py-3 md:px-4 md:py-6 flex-1 pb-4 md:pb-6">
         {renderActiveTab()}
       </main>
+
+      {/* Mobile bottom navigation — outside main so sticky works in iframe */}
+      <div className="md:hidden shrink-0">
+        <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+      </div>
     </div>
   );
 };
