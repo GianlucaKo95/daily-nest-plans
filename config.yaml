@@ -10,8 +10,11 @@ boot: auto
 host_network: false
 init: true
 healthcheck: true
-ingress: true
-ingress_port: 8099
+ingress: false
+ports:
+  8099/tcp: 8099
+ports_description:
+  8099/tcp: "Familienplaner Web UI"
 arch:
   - amd64
   - aarch64
