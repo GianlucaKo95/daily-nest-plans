@@ -5,9 +5,10 @@
     "\\.github\\workflows",
     "\\src",
     "\\src\\components",
+    "\\src\\components\\auth",
     "\\src\\components\\planner",
     "\\src\\pages"
   ],
-  "SelectedNode": "\\src\\components\\planner\\HourlyDayView.tsx",
+  "SelectedNode": "\\src\\components\\auth\\FamilySetupScreen.tsx",
   "PreviewInSolutionExplorer": false
 }

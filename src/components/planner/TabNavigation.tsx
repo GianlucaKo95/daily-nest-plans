@@ -21,7 +21,7 @@ const tabs = [
 // Desktop nav only — mobile nav is rendered directly in Index.tsx
 export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
   return (
-    <nav className="hidden md:flex gap-1.5 p-1 bg-card rounded-xl shadow-sm border">
+    <nav className="hidden lg:flex gap-1.5 p-1 bg-card rounded-xl shadow-sm border">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
@@ -65,7 +65,7 @@ export function MobileTabBar({ activeTab, onTabChange }: TabNavigationProps) {
         WebkitTransform: "translate3d(0,0,0)",
         willChange: "transform",
       }}
-      className="md:hidden"
+      className="lg:hidden"
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;

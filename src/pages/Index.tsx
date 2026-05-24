@@ -270,8 +270,7 @@ const Index = () => {
                 <Users className="h-4 w-4 md:h-5 md:w-5 text-primary-foreground" />
               </div>
               <div className="min-w-0">
-                <h1 className={["font-bold text-foreground leading-tight break-words",
-                  familySettings.familyName ? familySettings.familyName.length > 20 ? "text-sm md:text-base" : familySettings.familyName.length > 12 ? "text-base md:text-lg" : "text-base md:text-xl" : "text-base md:text-xl truncate"].join(" ")}>
+                <h1 className="font-bold text-foreground leading-tight truncate text-sm md:text-base lg:text-xl max-w-[140px] md:max-w-[200px] lg:max-w-none">
                   {familySettings.familyName || "Familienplaner"}
                 </h1>
                 {!familySettings.familyName && (
@@ -283,7 +282,7 @@ const Index = () => {
             </div>
 
             <div className="flex items-center gap-2 md:gap-3 shrink-0">
-              <div className="hidden md:block">
+              <div className="hidden lg:block">
                 <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
               </div>
 
@@ -329,7 +328,7 @@ const Index = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-3 py-3 md:px-4 md:py-6 flex-1 pb-4 md:pb-6" style={{ paddingBottom: "calc(64px + env(safe-area-inset-bottom, 0px))" }}>
+      <main className="container mx-auto px-3 py-3 md:px-4 md:py-6 flex-1" style={{ paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))" }}>
         {renderActiveTab()}
       </main>
 

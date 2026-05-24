@@ -140,56 +140,66 @@ export function FamilyTab({
       ) : (
         <ul className="space-y-3">
           {memberList.map((member, index) => (
-            <li key={member.id} className="flex items-center gap-3 p-3 bg-muted rounded-lg animate-slide-in"
+            <li key={member.id} className="flex flex-col gap-2 p-3 bg-muted rounded-lg animate-slide-in"
               style={{ animationDelay: `${index * 30}ms` }}>
-              <div className="relative group shrink-0">
-                {member.avatar ? (
-                  <img src={member.avatar} alt={member.name} className="h-10 w-10 rounded-full object-cover" />
-                ) : (
-                  <div className="h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold text-white"
-                    style={{ backgroundColor: member.color }}>{getInitials(member.name)}</div>
-                )}
-                <label className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                  <Camera className="h-4 w-4 text-white" />
-                  <input type="file" accept="image/*" className="hidden"
-                    onChange={(e) => { const f = e.target.files?.[0]; if (f) handleAvatarUpload(member.id, f); }} />
-                </label>
-                {member.avatar && (
-                  <button className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-destructive text-destructive-foreground text-[8px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                    onClick={() => removeAvatar(member.id)}>×</button>
-                )}
-              </div>
-              {editingId === member.id ? (
-                <div className="flex-1 flex items-center gap-1">
-                  <Input value={editingName} onChange={(e) => setEditingName(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === "Enter") confirmEditing(); if (e.key === "Escape") { setEditingId(null); setEditingName(""); } }}
-                    className="h-8 text-sm" autoFocus />
-                  <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={confirmEditing}>
-                    <Check className="h-4 w-4" />
-                  </Button>
+
+              {/* Row 1: Avatar + Name + Kind-Toggle + Löschen */}
+              <div className="flex items-center gap-3">
+                <div className="relative group shrink-0">
+                  {member.avatar ? (
+                    <img src={member.avatar} alt={member.name} className="h-10 w-10 rounded-full object-cover" />
+                  ) : (
+                    <div className="h-10 w-10 rounded-full flex items-center justify-center text-sm font-bold text-white"
+                      style={{ backgroundColor: member.color }}>{getInitials(member.name)}</div>
+                  )}
+                  <label className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                    <Camera className="h-4 w-4 text-white" />
+                    <input type="file" accept="image/*" className="hidden"
+                      onChange={(e) => { const f = e.target.files?.[0]; if (f) handleAvatarUpload(member.id, f); }} />
+                  </label>
+                  {member.avatar && (
+                    <button className="absolute -top-1 -right-1 h-4 w-4 rounded-full bg-destructive text-destructive-foreground text-[8px] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => removeAvatar(member.id)}>×</button>
+                  )}
                 </div>
-              ) : (
-                <span className="flex-1 font-semibold cursor-pointer hover:text-primary transition-colors flex items-center gap-1 group/name"
-                  onClick={() => setProfileEditMember(member)}>
-                  {member.name}
-                  <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover/name:opacity-100 transition-opacity" />
-                </span>
-              )}
-              <div className="flex items-center gap-2">
-                <Label htmlFor={`child-${member.id}`} className="text-xs text-muted-foreground">Kind</Label>
-                <Switch id={`child-${member.id}`} checked={member.isChild || false} onCheckedChange={() => toggleMemberIsChild(member.id)} />
+
+                {editingId === member.id ? (
+                  <div className="flex-1 flex items-center gap-1">
+                    <Input value={editingName} onChange={(e) => setEditingName(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === "Enter") confirmEditing(); if (e.key === "Escape") { setEditingId(null); setEditingName(""); } }}
+                      className="h-8 text-sm" autoFocus />
+                    <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={confirmEditing}>
+                      <Check className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <span className="flex-1 font-semibold cursor-pointer hover:text-primary transition-colors flex items-center gap-1 group/name min-w-0 truncate"
+                    onClick={() => setProfileEditMember(member)}>
+                    {member.name}
+                    <Pencil className="h-3 w-3 text-muted-foreground opacity-0 group-hover/name:opacity-100 transition-opacity shrink-0" />
+                  </span>
+                )}
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <Label htmlFor={`child-${member.id}`} className="text-xs text-muted-foreground">Kind</Label>
+                  <Switch id={`child-${member.id}`} checked={member.isChild || false} onCheckedChange={() => toggleMemberIsChild(member.id)} />
+                </div>
+
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive shrink-0"
+                  onClick={() => setDeletingMemberId(member.id)}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
               </div>
-              <div className="flex gap-1">
+
+              {/* Row 2: Color picker — full width, wraps naturally */}
+              <div className="flex flex-wrap gap-1.5 pl-1">
                 {AVATAR_COLORS.map((color) => (
                   <button key={color} onClick={() => updateMemberColor(member.id, color)}
-                    className={cn("h-6 w-6 rounded-full transition-transform hover:scale-110", member.color === color && "ring-2 ring-offset-2 ring-foreground")}
+                    className={cn("h-6 w-6 rounded-full transition-transform hover:scale-110 shrink-0", member.color === color && "ring-2 ring-offset-2 ring-foreground")}
                     style={{ backgroundColor: color }} />
                 ))}
               </div>
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                onClick={() => setDeletingMemberId(member.id)}>
-                <Trash2 className="h-4 w-4" />
-              </Button>
+
             </li>
           ))}
         </ul>
@@ -253,9 +263,10 @@ export function FamilyTab({
         <div className="flex gap-1 bg-muted p-1 rounded-xl">
           {tabs.map((tab) => (
             <button key={tab.id} onClick={() => setActiveView(tab.id)}
-              className={cn("flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-sm font-medium transition-all",
+              className={cn("flex-1 flex items-center justify-center gap-1.5 py-2 px-1 rounded-lg text-sm font-medium transition-all",
                 activeView === tab.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-              {tab.icon}{tab.label}
+              {tab.icon}
+              <span className="hidden sm:inline truncate">{tab.label}</span>
             </button>
           ))}
         </div>

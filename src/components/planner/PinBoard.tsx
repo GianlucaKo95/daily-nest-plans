@@ -104,7 +104,12 @@ export function PinBoard({ notes, onNotesChange }: PinBoardProps) {
   // ── Click on board → open new-note form ──────────────────────────────────
   const handleBoardClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest(".sticky-note")) return;
-    if (isAdding) { setIsAdding(false); return; }
+    if (isAdding) {
+      // Save if content exists, discard if empty
+      if (newText.trim()) addNote();
+      else setIsAdding(false);
+      return;
+    }
     const rect = boardRef.current!.getBoundingClientRect();
     setAddX(clampX(e.clientX - rect.left - NOTE_WIDTH / 2));
     setIsAdding(true);
@@ -237,7 +242,19 @@ export function PinBoard({ notes, onNotesChange }: PinBoardProps) {
                   style={{ fontFamily: "'Caveat', cursive", fontSize: "1.1rem", lineHeight: "1.4", color: "rgba(30,20,10,0.9)" }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) addNote();
-                    if (e.key === "Escape") setIsAdding(false);
+                    if (e.key === "Escape") { if (newText.trim()) addNote(); else setIsAdding(false); }
+                  }}
+                  onBlur={(e) => {
+                    // Don't save if the cancel (X) button was clicked
+                    const related = e.relatedTarget as HTMLElement | null;
+                    if (related?.dataset?.cancel === "true") {
+                      setIsAdding(false);
+                      return;
+                    }
+                    setTimeout(() => {
+                      if (newText.trim()) addNote();
+                      else setIsAdding(false);
+                    }, 150);
                   }}
                 />
                 <div className="flex items-center gap-1 mt-2 flex-wrap">
@@ -249,7 +266,7 @@ export function PinBoard({ notes, onNotesChange }: PinBoardProps) {
                     />
                   ))}
                   <div className="flex-1" />
-                  <button onClick={() => setIsAdding(false)} className="w-5 h-5 flex items-center justify-center rounded bg-black/10 hover:bg-black/20">
+                  <button data-cancel="true" onClick={() => setIsAdding(false)} className="w-5 h-5 flex items-center justify-center rounded bg-black/10 hover:bg-black/20">
                     <X className="h-3 w-3" />
                   </button>
                   <button onClick={addNote} disabled={!newText.trim()}
