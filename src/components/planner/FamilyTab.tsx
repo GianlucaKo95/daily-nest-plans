@@ -16,6 +16,7 @@ import { FamilySharingCard } from "./FamilySharingCard";
 import { InviteCodeCard } from "@/components/auth/FamilySetupScreen";
 import { PrivacyScreen } from "@/components/auth/PrivacyScreen";
 import { LocationCard } from "./LocationCard";
+import { NotificationCard } from "./NotificationCard";
 
 const AVATAR_COLORS = [
   "#2F8FA3", "#9FC3CC", "#4F6F3A", "#B8C86C",
@@ -342,6 +343,10 @@ export function FamilyTab({
                 </CardContent>
               </Card>
             )}
+            <NotificationCard
+              familyId={familyId ?? null}
+              userId={userId ?? null}
+            />
           </div>
         )}
 
