@@ -32,8 +32,8 @@ export function FamilySetupScreen({
   };
 
   const handleJoin = async () => {
-    if (code.trim().length !== 6) {
-      toast({ title: "Bitte einen 6-stelligen Code eingeben.", variant: "destructive" });
+    if (code.trim().length !== 8) {
+      toast({ title: "Bitte einen 8-stelligen Code eingeben.", variant: "destructive" });
       return;
     }
     setBusy(true);

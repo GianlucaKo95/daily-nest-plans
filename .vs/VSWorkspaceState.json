@@ -5,7 +5,9 @@
     "\\.github\\workflows",
     "\\src",
     "\\src\\components",
+    "\\src\\components\\planner",
     "\\src\\pages"
   ],
+  "SelectedNode": "\\src\\components\\planner\\HourlyDayView.tsx",
   "PreviewInSolutionExplorer": false
 }
