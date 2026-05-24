@@ -97,7 +97,7 @@ export function FamilySetupScreen({
                 </div>
                 <div>
                   <p className="font-semibold text-foreground">Familie beitreten</p>
-                  <p className="text-sm text-muted-foreground">Mit einem 6-stelligen Einladungscode</p>
+                  <p className="text-sm text-muted-foreground">Mit einem 8-stelligen Einladungscode</p>
                 </div>
               </div>
             </button>
@@ -108,11 +108,11 @@ export function FamilySetupScreen({
           <div className="bg-card border rounded-2xl p-6 space-y-4">
             <h2 className="font-semibold text-foreground">Einladungscode eingeben</h2>
             <Input
-              placeholder="123456"
+              placeholder="12345678"
               value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))}
               className="text-center text-2xl tracking-widest font-mono"
-              maxLength={6}
+              maxLength={8}
               onKeyDown={(e) => e.key === "Enter" && handleJoin()}
               autoFocus
             />
