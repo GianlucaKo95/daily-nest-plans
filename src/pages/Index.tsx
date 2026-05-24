@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { TabNavigation, TabType } from "@/components/planner/TabNavigation";
+import { TabNavigation, MobileTabBar, TabType } from "@/components/planner/TabNavigation";
 import { DashboardTab } from "@/components/planner/DashboardTab";
 import { CalendarTab } from "@/components/planner/CalendarTab";
 import { RoutinesTab } from "@/components/planner/RoutinesTab";
@@ -329,9 +329,12 @@ const Index = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-3 py-3 md:px-4 md:py-6 flex-1 pb-4 md:pb-6">
+      <main className="container mx-auto px-3 py-3 md:px-4 md:py-6 flex-1 pb-4 md:pb-6" style={{ paddingBottom: "calc(64px + env(safe-area-inset-bottom, 0px))" }}>
         {renderActiveTab()}
       </main>
+
+      {/* Mobile bottom navigation — always rendered last, fixed position */}
+      <MobileTabBar activeTab={activeTab} onTabChange={setActiveTab} />
     </div>
   );
 };
