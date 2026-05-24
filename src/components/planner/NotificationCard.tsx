@@ -42,8 +42,8 @@ export function NotificationCard({ familyId, userId }: NotificationCardProps) {
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Erhalte sofortige Benachrichtigungen wenn Familienmitglieder Kalender, Einkaufsliste,
-          Mahlzeiten, Aufgaben oder andere Inhalte ändern — auch wenn die App geschlossen ist.
+          Erhalte sofortige Benachrichtigungen wenn Familienmitglieder Kalender, Einkaufsliste und
+          Mahlzeiten ändern — auch wenn die App geschlossen ist.
         </p>
 
         <div className="flex items-center justify-between p-3 rounded-xl bg-muted">
@@ -72,10 +72,6 @@ export function NotificationCard({ familyId, userId }: NotificationCardProps) {
               "📅 Kalender-Events",
               "🛒 Einkaufsliste",
               "🍽️ Mahlzeiten",
-              "⭐ Routinen & Aufgaben",
-              "🎁 Belohnungen",
-              "📝 Notizen",
-              "👨‍👩‍👧 Familienmitglieder",
             ].map((item) => (
               <div key={item} className="flex items-center gap-2 text-sm text-muted-foreground">
                 <span>{item}</span>
