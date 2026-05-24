@@ -7,6 +7,23 @@ import { getEventDisplayTitle } from "@/lib/eventUtils";
 import { getMapsUrl } from "@/lib/getMapsUrl";
 import { Button } from "@/components/ui/button";
 
+// ── Responsive avatar size based on screen width ─────────────────────────────
+function useAvatarSize(): "sm" | "md" | "lg" | "xl" | "xxl" {
+  const [width, setWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    const handler = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
+  }, []);
+
+  if (width >= 1920) return "xxl";  // 24" Touchscreen / large desktop
+  if (width >= 1280) return "xl";   // Desktop / large laptop
+  if (width >= 1024) return "lg";   // iPad landscape / small desktop
+  if (width >= 768)  return "lg";   // iPad portrait
+  return "md";                       // iPhone / small mobile
+}
+
 // ── Collision detection ───────────────────────────────────────────────────────
 // Groups overlapping events and assigns column positions so they render
 // side-by-side instead of on top of each other.
@@ -234,6 +251,7 @@ export function HourlyDayView({
   onUpdateEvent,
   onCreateEvent,
 }: HourlyDayViewProps) {
+  const avatarSize = useAvatarSize();
   const [draggedEvent, setDraggedEvent] = useState<CalendarEvent | null>(null);
   const [dragOverMember, setDragOverMember] = useState<string | null>(null);
   const [dragOverHour, setDragOverHour] = useState<number | null>(null);
@@ -479,15 +497,18 @@ export function HourlyDayView({
 
       {/* Hourly grid with sticky header */}
       <div className="relative border rounded-lg overflow-hidden">
-        {/* Single scroll container — horizontal + vertical */}
+        {/* Single scroll container — vertical only on mobile */}
         <div className="overflow-x-auto overflow-y-auto max-h-[700px]" ref={gridRef}>
           {/* One unified grid: header row + time rows share identical column widths */}
           <div
-            className="grid min-w-[600px]"
-            style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}
+            className="grid"
+            style={{ 
+              gridTemplateColumns: `${["xxl","xl"].includes(avatarSize) ? "80px" : "56px"} repeat(${members.length}, minmax(0, 1fr))`,
+              minWidth: members.length > 3 ? `${members.length * 80 + 56}px` : 'auto'
+            }}
           >
             {/* ── Header row ── */}
-            <div className="sticky top-0 z-20 bg-background border-b py-2 px-2 flex items-center justify-end">
+            <div className="sticky top-0 z-20 bg-background border-b py-2 px-1 flex items-center justify-end">
               <span className="text-xs text-muted-foreground">Zeit</span>
             </div>
             {members.map((member) => (
@@ -495,12 +516,10 @@ export function HourlyDayView({
                 key={`header-${member.id}`}
                 className="sticky top-0 z-30 bg-background border-b border-l py-2 flex flex-col items-center gap-1"
               >
-                <MemberAvatar member={member} size={member.avatar ? "xxl" : "xl"} />
-                {!member.avatar && (
-                  <span className="text-sm font-medium truncate max-w-full px-1">
-                    {member.name}
-                  </span>
-                )}
+                <MemberAvatar member={member} size={avatarSize} />
+                <span className="text-[0.6rem] font-medium truncate max-w-full px-1 text-center leading-tight">
+                  {member.name}
+                </span>
               </div>
             ))}
 
@@ -509,7 +528,7 @@ export function HourlyDayView({
               {HOURS.map((hour) => (
                 <div
                   key={hour}
-                  className="h-12 border-b border-dashed border-muted text-xs text-muted-foreground pr-2 text-right"
+                  className="h-12 border-b border-dashed border-muted text-[0.6rem] text-muted-foreground pr-1 text-right"
                   style={{ lineHeight: "12px" }}
                 >
                   {formatHour(hour)}
