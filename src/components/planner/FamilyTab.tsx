@@ -17,6 +17,7 @@ import { InviteCodeCard } from "@/components/auth/FamilySetupScreen";
 import { PrivacyScreen } from "@/components/auth/PrivacyScreen";
 import { LocationCard } from "./LocationCard";
 import { NotificationCard } from "./NotificationCard";
+import { IdentityCard } from "./IdentityCard";
 
 const AVATAR_COLORS = [
   "#2F8FA3", "#9FC3CC", "#4F6F3A", "#B8C86C",
@@ -44,6 +45,8 @@ interface FamilyTabProps {
   familyId?: string | null;
   userId?: string | null;
   memberId?: string | null;
+  onSetIdentity?: (memberId: string) => Promise<boolean>;
+  identityLoading?: boolean;
   onAccountDeleted?: () => void;
   // Export data (passed from Index)
   starHistory?: unknown;
@@ -57,7 +60,7 @@ export function FamilyTab({
   members, onMembersChange, familySettings, onFamilySettingsChange,
   events, onEventsChange, routines, shoppingItems, meals, rewards, redemptions,
   inviteCode, onRegenerateInviteCode, onLeaveFamily,
-  userEmail, familyId, userId, memberId, onAccountDeleted,
+  userEmail, familyId, userId, memberId, onSetIdentity, identityLoading, onAccountDeleted,
   starHistory, childTasks, stickyNotes,
 }: FamilyTabProps) {
   const [activeView, setActiveView] = useState<TabView>("members");
@@ -358,6 +361,14 @@ export function FamilyTab({
               familyId={familyId ?? null}
               userId={userId ?? null}
             />
+            {onSetIdentity && (
+              <IdentityCard
+                members={members}
+                myMemberId={memberId ?? null}
+                onSetIdentity={onSetIdentity}
+                loading={identityLoading}
+              />
+            )}
           </div>
         )}
 

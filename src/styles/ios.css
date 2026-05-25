@@ -1,0 +1,88 @@
+/**
+ * iOS / Capacitor specific styles
+ */
+
+/* ── Safe area CSS variables ─────────────────────────────────────────── */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --keyboard-height: 0px;
+}
+
+/* ── Momentum scroll ─────────────────────────────────────────────────── */
+* {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ── No tap highlight flash ──────────────────────────────────────────── */
+a, button, [role="button"], input, select, textarea, label {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* ── No text selection on UI chrome ─────────────────────────────────── */
+button, [role="button"], nav, header {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* ── App root: side safe areas only (top handled by header) ─────────── */
+#root {
+  padding-bottom: var(--sab);
+  padding-left: var(--sal);
+  padding-right: var(--sar);
+}
+
+/* ── Sticky header: accounts for Dynamic Island / notch ─────────────── */
+header {
+  padding-top: env(safe-area-inset-top, 0px) !important;
+}
+
+/* ── Main shifts up with keyboard ────────────────────────────────────── */
+main {
+  transition: padding-bottom 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  padding-bottom: calc(var(--keyboard-height) + var(--sab));
+}
+
+/* ── 16px font prevents iOS auto-zoom on input focus ─────────────────── */
+input, textarea, select {
+  font-size: 16px !important;
+  border-radius: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* ── Smooth momentum scroll in containers ────────────────────────────── */
+.scroll-container,
+[data-radix-scroll-area-viewport],
+.overflow-y-auto,
+.overflow-auto {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  scroll-behavior: smooth;
+}
+
+/* ── Dialogs respect keyboard height ─────────────────────────────────── */
+[role="dialog"] {
+  padding-bottom: max(var(--keyboard-height), var(--sab));
+}
+
+/* ── No hover effects on touch screens ───────────────────────────────── */
+@media (hover: none) {
+  .card-hover:hover {
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+/* ── Smooth tab transitions ──────────────────────────────────────────── */
+.animate-fade-in {
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

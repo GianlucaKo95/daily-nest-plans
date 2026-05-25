@@ -20,6 +20,7 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useSupabaseSync } from "@/hooks/useSupabaseSync";
 import { useAuth } from "@/hooks/useAuth";
 import { useFamily } from "@/hooks/useFamily";
+import { useMyIdentity } from "@/hooks/useMyIdentity";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { format, startOfDay } from "date-fns";
@@ -59,7 +60,8 @@ const Index = () => {
     "family-planner-offline-mode", false
   );
 
-  // ── Data (all keyed by familyId) ──────────────────────────────────────
+  // ── Identity ──────────────────────────────────────────────────────────────
+  const { myMemberId, setIdentity, loading: identityLoading } = useMyIdentity(userId, familyId);
   const [familyMembers, setFamilyMembers] = useSupabaseSync<FamilyMember[]>(
     "family_members", "family-planner-members", familyId, []
   );
@@ -248,7 +250,9 @@ const Index = () => {
             userEmail={userEmail}
             familyId={familyId}
             userId={userId}
-            memberId={familyMembers[0]?.id ?? null}
+            memberId={myMemberId}
+            onSetIdentity={setIdentity}
+            identityLoading={identityLoading}
             onAccountDeleted={async () => { await signOut(); setOfflineMode(false); }}
             starHistory={starHistory}
             childTasks={childTasks}
@@ -262,7 +266,8 @@ const Index = () => {
 
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background">
-      <header className="border-b bg-card/80 backdrop-blur-sm sticky top-0 z-50 shrink-0">
+      <header className="border-b bg-card/80 backdrop-blur-sm sticky top-0 z-50 shrink-0"
+        style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}>
         <div className="container mx-auto px-3 py-2 md:px-4 md:py-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 md:gap-3 min-w-0">

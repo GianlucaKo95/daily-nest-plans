@@ -173,3 +173,41 @@ export async function leaveFamily(userId: string, familyId: string): Promise<boo
   clearCachedFamilyId();
   return true;
 }
+
+// ── Member identity: link auth user to a FamilyMember profile ─────────────
+
+export async function setMyMemberId(
+  userId: string,
+  familyId: string,
+  memberId: string
+): Promise<boolean> {
+  if (!supabase) return false;
+  const { error } = await supabase
+    .from("family_memberships")
+    .update({ member_id: memberId })
+    .eq("user_id", userId)
+    .eq("family_id", familyId);
+  if (error) { console.error("[setMyMemberId] error:", error); return false; }
+  localStorage.setItem("family-planner-my-member-id", memberId);
+  return true;
+}
+
+export async function getMyMemberId(userId: string): Promise<string | null> {
+  // Check cache first
+  const cached = localStorage.getItem("family-planner-my-member-id");
+  if (cached) return cached;
+
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("family_memberships")
+    .select("member_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (error || !data?.member_id) return null;
+  localStorage.setItem("family-planner-my-member-id", data.member_id);
+  return data.member_id;
+}
+
+export function clearMyMemberId() {
+  localStorage.removeItem("family-planner-my-member-id");
+}
