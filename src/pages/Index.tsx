@@ -195,8 +195,14 @@ const Index = () => {
 
   const isAuthenticated = authState.status === "authenticated";
 
+  // Derived: are there any children in the family?
+  const hasChildren = familyMembers.some((m) => m.isChild);
+
+  // If the active tab requires children but there are none, fall back to dashboard
+  const safeActiveTab: TabType = (!hasChildren && activeTab === "rewards") ? "dashboard" : activeTab;
+
   const renderActiveTab = () => {
-    switch (activeTab) {
+    switch (safeActiveTab) {
       case "dashboard":
         return (
           <DashboardTab
@@ -288,7 +294,7 @@ const Index = () => {
 
             <div className="flex items-center gap-2 md:gap-3 shrink-0">
               <div className="hidden lg:block">
-                <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+                <TabNavigation activeTab={safeActiveTab} onTabChange={setActiveTab} hasChildren={hasChildren} />
               </div>
 
               <TooltipProvider>
@@ -338,7 +344,7 @@ const Index = () => {
       </main>
 
       {/* Mobile bottom navigation — always rendered last, fixed position */}
-      <MobileTabBar activeTab={activeTab} onTabChange={setActiveTab} />
+      <MobileTabBar activeTab={safeActiveTab} onTabChange={setActiveTab} hasChildren={hasChildren} />
     </div>
   );
 };

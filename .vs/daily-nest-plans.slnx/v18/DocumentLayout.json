@@ -3,40 +3,20 @@
   "WorkspaceRootPath": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\pages\\Index.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\pages\\Index.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\TabNavigation.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\TabNavigation.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\RoutinesTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\RoutinesTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\DashboardTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\DashboardTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\types\\planner.ts||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\types\\planner.ts||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\lib\\eventColors.ts||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\lib\\eventColors.ts||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\WeeklyView.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\WeeklyView.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\MonthlyView.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\MonthlyView.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\HourlyDayView.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\HourlyDayView.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\HolidaySync.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\HolidaySync.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\EventEditDialog.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\EventEditDialog.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalendarTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\CalendarTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
     }
   ],
   "DocumentGroupContainers": [
@@ -46,127 +26,66 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 1,
+          "SelectedChildIndex": 2,
           "Children": [
             {
               "$type": "Bookmark",
               "Name": "ST:128:0:{75188d03-9892-4ae2-abf1-207126247ce5}"
             },
             {
-              "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "DashboardTab.tsx",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\DashboardTab.tsx",
-              "RelativeDocumentMoniker": "src\\components\\planner\\DashboardTab.tsx",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\DashboardTab.tsx",
-              "RelativeToolTip": "src\\components\\planner\\DashboardTab.tsx",
-              "ViewState": "AgIAACMCAAAAAAAAAAAcwGACAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-26T07:53:05.127Z",
-              "EditorCaption": ""
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
-              "Title": "HourlyDayView.tsx",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\HourlyDayView.tsx",
-              "RelativeDocumentMoniker": "src\\components\\planner\\HourlyDayView.tsx",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\HourlyDayView.tsx",
-              "RelativeToolTip": "src\\components\\planner\\HourlyDayView.tsx",
-              "ViewState": "AgIAAOsCAAAAAAAAAAAcwCgDAAAAAAAAAAAAAA==",
+              "DocumentIndex": 0,
+              "Title": "Index.tsx",
+              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\pages\\Index.tsx",
+              "RelativeDocumentMoniker": "src\\pages\\Index.tsx",
+              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\pages\\Index.tsx",
+              "RelativeToolTip": "src\\pages\\Index.tsx",
+              "ViewState": "AgIAACMBAAAAAAAAAAAgwGABAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-26T07:49:15.057Z",
+              "WhenOpened": "2026-05-26T13:08:18.935Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 1,
-              "Title": "planner.ts",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\types\\planner.ts",
-              "RelativeDocumentMoniker": "src\\types\\planner.ts",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\types\\planner.ts",
-              "RelativeToolTip": "src\\types\\planner.ts",
-              "ViewState": "AgIAAFcAAAAAAAAAAAAcwJQAAAAAAAAAAAAAAA==",
+              "Title": "TabNavigation.tsx",
+              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\TabNavigation.tsx",
+              "RelativeDocumentMoniker": "src\\components\\planner\\TabNavigation.tsx",
+              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\TabNavigation.tsx",
+              "RelativeToolTip": "src\\components\\planner\\TabNavigation.tsx",
+              "ViewState": "AgIAACQAAAAAAAAAAAAgwGEAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-26T07:43:04.697Z",
+              "WhenOpened": "2026-05-26T13:08:06.952Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 2,
-              "Title": "eventColors.ts",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\lib\\eventColors.ts",
-              "RelativeDocumentMoniker": "src\\lib\\eventColors.ts",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\lib\\eventColors.ts",
-              "RelativeToolTip": "src\\lib\\eventColors.ts",
-              "ViewState": "AgIAACAAAAAAAAAAAAAcwF0AAAAAAAAAAAAAAA==",
+              "Title": "RoutinesTab.tsx",
+              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\RoutinesTab.tsx",
+              "RelativeDocumentMoniker": "src\\components\\planner\\RoutinesTab.tsx",
+              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\RoutinesTab.tsx",
+              "RelativeToolTip": "src\\components\\planner\\RoutinesTab.tsx",
+              "ViewState": "AgIAAHABAAAAAAAAAAAiwK0BAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-26T07:42:43.265Z",
+              "WhenOpened": "2026-05-26T13:07:53.445Z",
               "EditorCaption": ""
             },
             {
               "$type": "Document",
               "DocumentIndex": 3,
-              "Title": "WeeklyView.tsx",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\WeeklyView.tsx",
-              "RelativeDocumentMoniker": "src\\components\\planner\\WeeklyView.tsx",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\WeeklyView.tsx",
-              "RelativeToolTip": "src\\components\\planner\\WeeklyView.tsx",
-              "ViewState": "AgIAADkBAAAAAAAAAAAcwHYBAAAAAAAAAAAAAA==",
+              "Title": "DashboardTab.tsx",
+              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\DashboardTab.tsx",
+              "RelativeDocumentMoniker": "src\\components\\planner\\DashboardTab.tsx",
+              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\DashboardTab.tsx",
+              "RelativeToolTip": "src\\components\\planner\\DashboardTab.tsx",
+              "ViewState": "AgIAACMCAAAAAAAAAAAgwGACAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-26T07:41:19.663Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 4,
-              "Title": "MonthlyView.tsx",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\MonthlyView.tsx",
-              "RelativeDocumentMoniker": "src\\components\\planner\\MonthlyView.tsx",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\MonthlyView.tsx",
-              "RelativeToolTip": "src\\components\\planner\\MonthlyView.tsx",
-              "ViewState": "AgIAABQBAAAAAAAAAAAcwFEBAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-26T07:40:56.249Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 8,
-              "Title": "CalendarTab.tsx",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalendarTab.tsx",
-              "RelativeDocumentMoniker": "src\\components\\planner\\CalendarTab.tsx",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalendarTab.tsx",
-              "RelativeToolTip": "src\\components\\planner\\CalendarTab.tsx",
-              "ViewState": "AgIAAAQCAAAAAAAAAAAcwEECAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-26T07:40:35.82Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 7,
-              "Title": "EventEditDialog.tsx",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\EventEditDialog.tsx",
-              "RelativeDocumentMoniker": "src\\components\\planner\\EventEditDialog.tsx",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\EventEditDialog.tsx",
-              "RelativeToolTip": "src\\components\\planner\\EventEditDialog.tsx",
-              "ViewState": "AgIAAFoCAAAAAAAAAAAcwJcCAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-26T07:40:25.543Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 6,
-              "Title": "HolidaySync.tsx",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\HolidaySync.tsx",
-              "RelativeDocumentMoniker": "src\\components\\planner\\HolidaySync.tsx",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\HolidaySync.tsx",
-              "RelativeToolTip": "src\\components\\planner\\HolidaySync.tsx",
-              "ViewState": "AgIAAKcAAAAAAAAAAAAcwOQAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-26T07:39:58.239Z",
+              "WhenOpened": "2026-05-26T13:07:26.79Z",
               "EditorCaption": ""
             }
           ]

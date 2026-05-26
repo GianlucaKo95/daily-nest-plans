@@ -259,8 +259,8 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
       {/* Pinnwand */}
       <PinBoard notes={stickyNotes} onNotesChange={onStickyNotesChange} />
 
-      {/* Active Routines Checklist - separated per child */}
-      {activeRoutines && activeRoutines.length > 0 && (
+      {/* Active Routines Checklist - only shown when family has children */}
+      {childMembers.length > 0 && activeRoutines && activeRoutines.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <ActiveIcon className="h-5 w-5 text-primary" />

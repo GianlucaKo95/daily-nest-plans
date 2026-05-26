@@ -6,20 +6,22 @@ export type TabType = "dashboard" | "calendar" | "routines" | "rewards" | "shopp
 interface TabNavigationProps {
   activeTab: TabType;
   onTabChange: (tab: TabType) => void;
+  hasChildren?: boolean;
 }
 
-const tabs = [
-  { id: "dashboard" as const, label: "Übersicht",   icon: LayoutDashboard },
-  { id: "calendar"  as const, label: "Kalender",    icon: CalendarDays },
-  { id: "routines"  as const, label: "Routinen",    icon: Sun },
-  { id: "rewards"   as const, label: "Belohnungen", icon: Gift },
-  { id: "shopping"  as const, label: "Einkaufen",   icon: ShoppingCart },
-  { id: "meals"     as const, label: "Mahlzeiten",  icon: UtensilsCrossed },
-  { id: "family"    as const, label: "Familie",     icon: Users },
+const allTabs = [
+  { id: "dashboard" as const, label: "Übersicht",   icon: LayoutDashboard, requiresChildren: false },
+  { id: "calendar"  as const, label: "Kalender",    icon: CalendarDays,    requiresChildren: false },
+  { id: "routines"  as const, label: "Aufgaben",    icon: Sun,             requiresChildren: false },
+  { id: "rewards"   as const, label: "Belohnungen", icon: Gift,            requiresChildren: true  },
+  { id: "shopping"  as const, label: "Einkaufen",   icon: ShoppingCart,    requiresChildren: false },
+  { id: "meals"     as const, label: "Mahlzeiten",  icon: UtensilsCrossed, requiresChildren: false },
+  { id: "family"    as const, label: "Familie",     icon: Users,           requiresChildren: false },
 ];
 
 // Desktop nav only — mobile nav is rendered directly in Index.tsx
-export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
+export function TabNavigation({ activeTab, onTabChange, hasChildren = false }: TabNavigationProps) {
+  const tabs = allTabs.filter((t) => !t.requiresChildren || hasChildren);
   return (
     <nav className="hidden lg:flex gap-1.5 p-1 bg-card rounded-xl shadow-sm border">
       {tabs.map((tab) => {
@@ -44,7 +46,8 @@ export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
 }
 
 // Mobile bottom nav — exported separately so Index.tsx can place it optimally
-export function MobileTabBar({ activeTab, onTabChange }: TabNavigationProps) {
+export function MobileTabBar({ activeTab, onTabChange, hasChildren = false }: TabNavigationProps) {
+  const tabs = allTabs.filter((t) => !t.requiresChildren || hasChildren);
   return (
     <div
       style={{

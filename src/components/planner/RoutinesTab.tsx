@@ -231,7 +231,9 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <Card className="card-hover">
+      {childMembers.length > 0 && (
+        <>
+        <Card className="card-hover">
         <CardHeader className="pb-3">
           <CardTitle className="flex items-center gap-2 text-lg font-semibold">
             <Sun className="h-5 w-5 text-primary" />
@@ -239,66 +241,56 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {childMembers.length === 0 ? (
-            <div className="text-center py-8 bg-muted/50 rounded-lg">
-              <p className="text-muted-foreground">
-                Noch keine Kinder hinzugefügt. Gehe zum Familie-Tab und markiere Familienmitglieder als Kinder, um Routinen für sie zu erstellen.
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="flex flex-wrap gap-2">
-                <Input
-                  placeholder="Neue Routine hinzufügen..."
-                  value={newRoutineTitle}
-                  onChange={(e) => setNewRoutineTitle(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && addRoutine()}
-                  className="flex-1 min-w-[200px]"
-                />
-                <MemberSelect
-                  members={childMembers}
-                  value={newRoutineAssignee}
-                  onValueChange={setNewRoutineAssignee}
-                  placeholder="Kind zuweisen..."
-                />
-                <Tabs value={newRoutineTime} onValueChange={(v) => setNewRoutineTime(v as RoutineTime)} className="w-auto">
-                  <TabsList className="h-10">
-                    <TabsTrigger value="morning" className="gap-1 px-3">
-                      <Sun className="h-4 w-4" />
-                      <span className="hidden sm:inline">Morgens</span>
-                    </TabsTrigger>
-                    <TabsTrigger value="evening" className="gap-1 px-3">
-                      <Moon className="h-4 w-4" />
-                      <span className="hidden sm:inline">Abends</span>
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-                <Button onClick={() => addRoutine()} className="gap-1">
-                  <Plus className="h-4 w-4" />
-                  Hinzufügen
-                </Button>
-              </div>
+          <div className="flex flex-wrap gap-2">
+            <Input
+              placeholder="Neue Routine hinzufügen..."
+              value={newRoutineTitle}
+              onChange={(e) => setNewRoutineTitle(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && addRoutine()}
+              className="flex-1 min-w-[200px]"
+            />
+            <MemberSelect
+              members={childMembers}
+              value={newRoutineAssignee}
+              onValueChange={setNewRoutineAssignee}
+              placeholder="Kind zuweisen..."
+            />
+            <Tabs value={newRoutineTime} onValueChange={(v) => setNewRoutineTime(v as RoutineTime)} className="w-auto">
+              <TabsList className="h-10">
+                <TabsTrigger value="morning" className="gap-1 px-3">
+                  <Sun className="h-4 w-4" />
+                  <span className="hidden sm:inline">Morgens</span>
+                </TabsTrigger>
+                <TabsTrigger value="evening" className="gap-1 px-3">
+                  <Moon className="h-4 w-4" />
+                  <span className="hidden sm:inline">Abends</span>
+                </TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Button onClick={() => addRoutine()} className="gap-1">
+              <Plus className="h-4 w-4" />
+              Hinzufügen
+            </Button>
+          </div>
 
-              <Tabs defaultValue="morning" className="w-full">
-                <TabsList className="w-full grid grid-cols-2">
-                  <TabsTrigger value="morning" className="gap-2">
-                    <Sun className="h-4 w-4" />
-                    Morgens ({morningRoutines.length})
-                  </TabsTrigger>
-                  <TabsTrigger value="evening" className="gap-2">
-                    <Moon className="h-4 w-4" />
-                    Abends ({eveningRoutines.length})
-                  </TabsTrigger>
-                </TabsList>
-                <TabsContent value="morning" className="mt-4">
-                  {renderRoutineList(morningRoutines, "Noch keine Morgenroutinen. Füge oben eine hinzu!", "morning")}
-                </TabsContent>
-                <TabsContent value="evening" className="mt-4">
-                  {renderRoutineList(eveningRoutines, "Noch keine Abendroutinen. Füge oben eine hinzu!", "evening")}
-                </TabsContent>
-              </Tabs>
-            </>
-          )}
+          <Tabs defaultValue="morning" className="w-full">
+            <TabsList className="w-full grid grid-cols-2">
+              <TabsTrigger value="morning" className="gap-2">
+                <Sun className="h-4 w-4" />
+                Morgens ({morningRoutines.length})
+              </TabsTrigger>
+              <TabsTrigger value="evening" className="gap-2">
+                <Moon className="h-4 w-4" />
+                Abends ({eveningRoutines.length})
+              </TabsTrigger>
+            </TabsList>
+            <TabsContent value="morning" className="mt-4">
+              {renderRoutineList(morningRoutines, "Noch keine Morgenroutinen. Füge oben eine hinzu!", "morning")}
+            </TabsContent>
+            <TabsContent value="evening" className="mt-4">
+              {renderRoutineList(eveningRoutines, "Noch keine Abendroutinen. Füge oben eine hinzu!", "evening")}
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
 
@@ -309,6 +301,8 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
         onOpenChange={(open) => !open && setEditingRoutine(null)}
         onSave={updateRoutine}
       />
+        </>
+      )}
 
       {/* One-time Child Tasks */}
       <Card className="card-hover">
