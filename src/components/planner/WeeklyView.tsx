@@ -5,7 +5,7 @@ import { format, addDays, startOfWeek, isSameDay } from "date-fns";
 import { de } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { getEventDisplayTitle } from "@/lib/eventUtils";
-import { getEventColorStyle } from "@/lib/eventColors";
+import { getEventColorStyle, isHolidayEvent } from "@/lib/eventColors";
 import { Button } from "@/components/ui/button";
 import { Pencil, X } from "lucide-react";
 import { MemberAvatar } from "./MemberSelect";
@@ -172,40 +172,49 @@ export function WeeklyView({
                 {dayEvents.slice(0, 2).map((event) => (
                   <div
                     key={event.id}
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, event)}
+                    draggable={!isHolidayEvent(event)}
+                    onDragStart={(e) => {
+                      if (isHolidayEvent(event)) { e.preventDefault(); return; }
+                      handleDragStart(e, event);
+                    }}
                     onDragEnd={handleDragEnd}
                     className={cn(
-                      "text-xs px-1 py-0.5 rounded truncate text-white group relative cursor-grab active:cursor-grabbing",
+                      "text-xs px-1 py-0.5 rounded truncate group relative",
+                      isHolidayEvent(event)
+                        ? "text-amber-800 cursor-default"
+                        : "text-white cursor-grab active:cursor-grabbing",
                       draggedEvent?.id === event.id && "opacity-50"
                     )}
                     style={getColorStyle(event)}
                   >
+                    {isHolidayEvent(event) && <span className="mr-0.5">🎌</span>}
                     <span className="truncate">{getEventDisplayTitle(event, day.getFullYear())}</span>
-                    <div className="absolute right-0 top-0 hidden group-hover:flex gap-0.5 bg-black/20 rounded">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-4 w-4 text-white/80 hover:text-white"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEditEvent(event);
-                        }}
-                      >
-                        <Pencil className="h-2 w-2" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-4 w-4 text-white/80 hover:text-white"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeleteEvent(event.id);
-                        }}
-                      >
-                        <X className="h-2 w-2" />
-                      </Button>
-                    </div>
+                    {!isHolidayEvent(event) && (
+                      <div className="absolute right-0 top-0 hidden group-hover:flex gap-0.5 bg-black/20 rounded">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-4 w-4 text-white/80 hover:text-white"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onEditEvent(event);
+                          }}
+                        >
+                          <Pencil className="h-2 w-2" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-4 w-4 text-white/80 hover:text-white"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteEvent(event.id);
+                          }}
+                        >
+                          <X className="h-2 w-2" />
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ))}
                 {dayEvents.length > 2 && (
@@ -318,11 +327,17 @@ export function WeeklyView({
                     return (
                       <div
                         key={event.id}
-                        draggable
-                        onDragStart={(e) => handleDragStart(e, event)}
+                        draggable={!isHolidayEvent(event)}
+                        onDragStart={(e) => {
+                          if (isHolidayEvent(event)) { e.preventDefault(); return; }
+                          handleDragStart(e, event);
+                        }}
                         onDragEnd={handleDragEnd}
                         className={cn(
-                          "absolute rounded text-xs text-white overflow-hidden group cursor-grab active:cursor-grabbing",
+                          "absolute rounded text-xs overflow-hidden group",
+                          isHolidayEvent(event)
+                            ? "text-amber-800 cursor-default"
+                            : "text-white cursor-grab active:cursor-grabbing",
                           draggedEvent?.id === event.id && "opacity-50"
                         )}
                         style={{

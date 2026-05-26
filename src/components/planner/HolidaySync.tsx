@@ -114,6 +114,7 @@ export function HolidaySync({
         assignedTo:  [],
         eventType:   "default" as const,
         source:      "holiday-sync" as const,
+        category:    "Feiertage" as const,
       }));
 
       onEventsChange([...withoutHolidays, ...newEvents]);

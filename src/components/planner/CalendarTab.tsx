@@ -16,6 +16,7 @@ import { de } from "date-fns/locale";
 import { MultiMemberSelect } from "./MultiMemberSelect";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { isHolidayEvent } from "@/lib/eventColors";
 import {
   Select,
   SelectContent,
@@ -156,6 +157,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
 
   const removeEvent = (id: string) => {
+    const event = events.find((e) => e.id === id);
+    if (event && isHolidayEvent(event)) return; // Feiertage können nicht gelöscht werden
     setDeletingEventId(id);
   };
 
@@ -167,6 +170,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   };
 
   const updateEvent = (updatedEvent: CalendarEvent) => {
+    if (isHolidayEvent(updatedEvent)) return; // Feiertage sind schreibgeschützt
+
     // Find the original event to check if assignees changed
     const originalEvent = events.find(e => e.id === updatedEvent.id);
     const assigneesChanged = originalEvent && 
@@ -504,6 +509,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
               onDeleteEvent={removeEvent}
               onSelectDate={setDate}
               onMoveEvent={(eventId, newDate, newTime) => {
+                const target = events.find((e) => e.id === eventId);
+                if (target && isHolidayEvent(target)) return; // Feiertage nicht verschiebbar
                 const updated = events.map((e) => {
                   if (e.id !== eventId) return e;
                   const updatedEvent = { ...e, date: newDate };
@@ -537,6 +544,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
               }}
               onEditEvent={setEditingEvent}
               onMoveEvent={(eventId, newDate) => {
+                const target = events.find((e) => e.id === eventId);
+                if (target && isHolidayEvent(target)) return; // Feiertage nicht verschiebbar
                 const updated = events.map((e) =>
                   e.id === eventId ? { ...e, date: newDate } : e
                 );

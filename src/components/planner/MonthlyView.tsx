@@ -13,7 +13,7 @@ import {
 import { de } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { getEventDisplayTitle } from "@/lib/eventUtils";
-import { getEventBgStyle } from "@/lib/eventColors";
+import { getEventBgStyle, isHolidayEvent } from "@/lib/eventColors";
 import { MemberAvatar } from "./MemberSelect";
 import {
   Tooltip,
@@ -260,15 +260,26 @@ export function MonthlyView({
                         <Tooltip key={event.id}>
                           <TooltipTrigger asChild>
                             <div
-                              draggable
-                              onDragStart={(e) => handleDragStart(e, event)}
-                              className="flex items-center gap-1 px-1.5 py-0.5 rounded text-xs cursor-grab active:cursor-grabbing hover:opacity-80 transition-opacity truncate"
+                              draggable={!isHolidayEvent(event)}
+                              onDragStart={(e) => {
+                                if (isHolidayEvent(event)) { e.preventDefault(); return; }
+                                handleDragStart(e, event);
+                              }}
+                              className={cn(
+                                "flex items-center gap-1 px-1.5 py-0.5 rounded text-xs hover:opacity-80 transition-opacity truncate",
+                                isHolidayEvent(event)
+                                  ? "cursor-default"
+                                  : "cursor-grab active:cursor-grabbing"
+                              )}
                               style={getEventStyle(event)}
                               onClick={(e) => {
                                 e.stopPropagation();
                                 onEditEvent(event);
                               }}
                             >
+                              {isHolidayEvent(event) && (
+                                <span className="shrink-0 text-[10px]">🎌</span>
+                              )}
                               {!event.isAllDay && event.time && (
                                 <span className="text-muted-foreground shrink-0 text-[10px] font-medium">
                                   {event.time}
@@ -280,7 +291,7 @@ export function MonthlyView({
                                   day.getFullYear()
                                 )}
                               </span>
-                              {eventMembers.length > 0 && (
+                              {!isHolidayEvent(event) && eventMembers.length > 0 && (
                                 <div className="flex -space-x-1 ml-auto shrink-0">
                                   {eventMembers
                                     .slice(0, 2)

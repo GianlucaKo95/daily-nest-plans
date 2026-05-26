@@ -6,6 +6,7 @@ import { Clock, Pencil, X, GripVertical, MapPin } from "lucide-react";
 import { getEventDisplayTitle } from "@/lib/eventUtils";
 import { getMapsUrl } from "@/lib/getMapsUrl";
 import { Button } from "@/components/ui/button";
+import { isHolidayEvent } from "@/lib/eventColors";
 
 // ── Responsive avatar size based on screen width ─────────────────────────────
 function useAvatarSize(): "sm" | "md" | "lg" | "xl" | "xxl" {
@@ -303,6 +304,7 @@ export function HourlyDayView({
   const unassignedTimed = getUnassignedEvents(timedEvents);
 
   const handleDragStart = (e: React.DragEvent, event: CalendarEvent) => {
+    if (isHolidayEvent(event)) { e.preventDefault(); return; }
     setDraggedEvent(event);
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", event.id);
@@ -329,6 +331,7 @@ export function HourlyDayView({
   const handleDrop = (e: React.DragEvent, memberId: string) => {
     e.preventDefault();
     if (!draggedEvent) return;
+    if (isHolidayEvent(draggedEvent)) { handleDragEnd(); return; }
 
     // Calculate new time based on drop position
     const rect = e.currentTarget.getBoundingClientRect();
@@ -364,6 +367,7 @@ export function HourlyDayView({
 
   // Resize handlers
   const handleResizeStart = useCallback((e: React.MouseEvent, event: CalendarEvent) => {
+    if (isHolidayEvent(event)) return; // Feiertage können nicht skaliert werden
     e.preventDefault();
     e.stopPropagation();
     const position = getEventPosition(event, selectedDate);
@@ -697,22 +701,34 @@ function EventCard({
 }: EventCardProps) {
   const bgColor = member?.color || "hsl(var(--primary))";
   const isBirthday = event.eventType === "birthday";
+  const isHoliday = isHolidayEvent(event);
 
   return (
     <div
       className={cn(
-        "rounded-md overflow-hidden group relative cursor-grab active:cursor-grabbing",
+        "rounded-md overflow-hidden group relative",
+        isHoliday
+          ? "cursor-default"
+          : "cursor-grab active:cursor-grabbing",
         isBirthday
           ? "bg-gradient-to-r from-pink-500 via-amber-400 to-yellow-300 text-white px-3 py-2 text-sm shadow-md ring-2 ring-yellow-300/40"
-          : cn(
-              "text-white",
-              compact ? "px-2 py-1 text-xs" : "px-2 py-1.5 text-sm h-full"
-            )
+          : isHoliday
+            ? cn("px-2 py-1.5 text-sm", compact ? "px-2 py-1 text-xs" : "h-full")
+            : cn(
+                "text-white",
+                compact ? "px-2 py-1 text-xs" : "px-2 py-1.5 text-sm h-full"
+              )
       )}
-      style={isBirthday ? undefined : { backgroundColor: bgColor }}
-      draggable={draggable}
-      onDragStart={onDragStart}
-      onDragEnd={onDragEnd}
+      style={
+        isBirthday
+          ? undefined
+          : isHoliday
+            ? { backgroundColor: "#fef3c7", borderLeft: "3px solid #d97706", color: "#92400e" }
+            : { backgroundColor: bgColor }
+      }
+      draggable={isHoliday ? false : draggable}
+      onDragStart={isHoliday ? undefined : onDragStart}
+      onDragEnd={isHoliday ? undefined : onDragEnd}
       onDoubleClick={(e) => {
         e.stopPropagation();
         onEdit();
@@ -720,7 +736,8 @@ function EventCard({
     >
       <div className="flex items-start justify-between gap-1">
         <div className="flex items-center gap-1 flex-1 min-w-0">
-          {draggable && !isBirthday && (
+          {isHoliday && <span className="shrink-0 text-xs">🎌</span>}
+          {!isHoliday && draggable && !isBirthday && (
             <GripVertical className="h-3 w-3 opacity-50 shrink-0" />
           )}
           <div className="flex-1 min-w-0">
@@ -749,34 +766,36 @@ function EventCard({
             )}
           </div>
         </div>
-        <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-5 w-5 text-white/80 hover:text-white hover:bg-white/20"
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit();
-            }}
-          >
-            <Pencil className="h-3 w-3" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-5 w-5 text-white/80 hover:text-white hover:bg-white/20"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete();
-            }}
-          >
-            <X className="h-3 w-3" />
-          </Button>
-        </div>
+        {!isHoliday && (
+          <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-5 w-5 text-white/80 hover:text-white hover:bg-white/20"
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit();
+              }}
+            >
+              <Pencil className="h-3 w-3" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-5 w-5 text-white/80 hover:text-white hover:bg-white/20"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
+            >
+              <X className="h-3 w-3" />
+            </Button>
+          </div>
+        )}
       </div>
       
-      {/* Resize handle */}
-      {resizable && onResizeStart && (
+      {/* Resize handle — only for non-holiday, non-birthday timed events */}
+      {!isHoliday && resizable && onResizeStart && (
         <div
           className="absolute bottom-0 left-0 right-0 h-2 cursor-ns-resize opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
           onMouseDown={onResizeStart}

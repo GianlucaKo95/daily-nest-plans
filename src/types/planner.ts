@@ -43,6 +43,8 @@ export type EventType = "default" | "birthday";
 
 export type RoutineTime = "morning" | "evening";
 
+export type EventCategory = "Feiertage" | string; // "Feiertage" is system-reserved
+
 export interface CalendarEvent {
   id: string;
   title: string;
@@ -55,6 +57,8 @@ export interface CalendarEvent {
   endTime?: string; // HH:mm format, only used when isAllDay is false
   eventType?: EventType; // default or birthday
   birthYear?: number; // Year of birth, used for birthday events to calculate age
+  source?: "holiday-sync" | "manual"; // origin of the event
+  category?: EventCategory; // "Feiertage" is locked / read-only
 }
 
 export interface Routine {

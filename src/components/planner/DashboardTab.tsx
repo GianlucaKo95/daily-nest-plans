@@ -13,6 +13,7 @@ import { MemberAvatar } from "./MemberSelect";
 import { cn } from "@/lib/utils";
 import { format, startOfDay, addDays, addYears, isSameDay, startOfWeek, getDay } from "date-fns";
 import { de } from "date-fns/locale";
+import { isHolidayEvent } from "@/lib/eventColors";
 import { HourlyDayView } from "./HourlyDayView";
 import { EventEditDialog } from "./EventEditDialog";
 import { MealType } from "@/types/planner";
@@ -184,6 +185,8 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
   const [deletingEventId, setDeletingEventId] = useState<string | null>(null);
 
   const removeEvent = (id: string) => {
+    const event = events.find((e) => e.id === id);
+    if (event && isHolidayEvent(event)) return; // Feiertage können nicht gelöscht werden
     setDeletingEventId(id);
   };
 
@@ -195,6 +198,7 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
   };
 
   const updateEvent = (updatedEvent: CalendarEvent) => {
+    if (isHolidayEvent(updatedEvent)) return; // Feiertage sind schreibgeschützt
     onEventsChange(events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
   };
 

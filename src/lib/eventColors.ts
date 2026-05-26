@@ -1,13 +1,32 @@
 import { CalendarEvent, FamilyMember } from "@/types/planner";
 
+// ── Holiday category colours ──────────────────────────────────────────────────
+// A warm amber/gold palette that clearly distinguishes "Feiertage" events
+// without looking like a member colour or a generic primary accent.
+const HOLIDAY_COLOR       = "#d97706"; // amber-600
+const HOLIDAY_COLOR_LIGHT = "#fef3c7"; // amber-50
+const HOLIDAY_COLOR_DARK  = "#92400e"; // amber-800
+
 /**
- * Returns a background style for an event based on assigned members' colors.
- * Single member: solid color. Multiple members: linear gradient.
+ * Returns true when this event belongs to the locked "Feiertage" category.
+ */
+export function isHolidayEvent(event: CalendarEvent): boolean {
+  return event.source === "holiday-sync" || event.category === "Feiertage";
+}
+
+/**
+ * Returns a background style for an event based on assigned members' colours.
+ * Holiday events always use the amber palette — member colours are ignored.
+ * Single member: solid colour. Multiple members: linear gradient.
  */
 export function getEventColorStyle(
   event: CalendarEvent,
   members: FamilyMember[]
 ): React.CSSProperties {
+  if (isHolidayEvent(event)) {
+    return { backgroundColor: HOLIDAY_COLOR };
+  }
+
   const colors = event.assignedTo
     .map((id) => members.find((m) => m.id === id)?.color)
     .filter(Boolean) as string[];
@@ -31,6 +50,8 @@ export function getEventBorderColor(
   event: CalendarEvent,
   members: FamilyMember[]
 ): string {
+  if (isHolidayEvent(event)) return HOLIDAY_COLOR;
+
   if (event.assignedTo.length > 0) {
     const member = members.find((m) => m.id === event.assignedTo[0]);
     return member?.color || "hsl(var(--primary))";
@@ -42,6 +63,14 @@ export function getEventBgStyle(
   event: CalendarEvent,
   members: FamilyMember[]
 ): React.CSSProperties {
+  if (isHolidayEvent(event)) {
+    return {
+      backgroundColor: HOLIDAY_COLOR_LIGHT,
+      borderLeft: `3px solid ${HOLIDAY_COLOR}`,
+      color: HOLIDAY_COLOR_DARK,
+    };
+  }
+
   const colors = event.assignedTo
     .map((id) => members.find((m) => m.id === id)?.color)
     .filter(Boolean) as string[];
