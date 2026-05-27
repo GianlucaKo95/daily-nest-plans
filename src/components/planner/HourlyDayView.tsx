@@ -293,14 +293,24 @@ export function HourlyDayView({
     return eventsList.filter((e) => e.eventType === "birthday");
   };
 
-  // Get unassigned events (excluding birthdays)
+  // Get unassigned events (excluding birthdays and holidays)
   const getUnassignedEvents = (eventsList: CalendarEvent[]) => {
-    return eventsList.filter((e) => e.assignedTo.length === 0 && e.eventType !== "birthday");
+    return eventsList.filter((e) =>
+      e.assignedTo.length === 0 &&
+      e.eventType !== "birthday" &&
+      !isHolidayEvent(e)
+    );
   };
 
-  const birthdayAllDay = getBirthdayEvents(allDayEvents);
+  // Get holiday events
+  const getHolidayEvents = (eventsList: CalendarEvent[]) => {
+    return eventsList.filter((e) => isHolidayEvent(e));
+  };
+
+  const birthdayAllDay  = getBirthdayEvents(allDayEvents);
+  const holidayAllDay   = getHolidayEvents(allDayEvents);
   const unassignedAllDay = getUnassignedEvents(allDayEvents);
-  const birthdayTimed = getBirthdayEvents(timedEvents);
+  const birthdayTimed   = getBirthdayEvents(timedEvents);
   const unassignedTimed = getUnassignedEvents(timedEvents);
 
   const handleDragStart = (e: React.DragEvent, event: CalendarEvent) => {
@@ -478,6 +488,28 @@ export function HourlyDayView({
               );
             })}
           </div>
+          {/* Feiertage */}
+          {holidayAllDay.length > 0 && (
+            <div className="mt-2 pl-[80px]">
+              <div className="text-xs font-medium text-amber-700 dark:text-amber-400 mb-1 flex items-center gap-1">
+                🗓️ Feiertage
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {holidayAllDay.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    onEdit={() => {}}
+                    onDelete={() => {}}
+                    onDragStart={() => {}}
+                    onDragEnd={() => {}}
+                    compact
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {unassignedAllDay.length > 0 && (
             <div className="mt-2 pl-[80px]">
               <div className="text-xs text-muted-foreground mb-1">Nicht zugewiesen</div>
@@ -713,10 +745,10 @@ function EventCard({
         isBirthday
           ? "bg-gradient-to-r from-pink-500 via-amber-400 to-yellow-300 text-white px-3 py-2 text-sm shadow-md ring-2 ring-yellow-300/40"
           : isHoliday
-            ? cn("px-2 py-1.5 text-sm", compact ? "px-2 py-1 text-xs" : "h-full")
+            ? cn("px-2 py-1 text-[0.65rem]", compact ? "py-0.5" : "h-full")
             : cn(
                 "text-white",
-                compact ? "px-2 py-1 text-xs" : "px-2 py-1.5 text-sm h-full"
+                compact ? "px-1.5 py-0.5 text-[0.65rem]" : "px-2 py-1 text-xs h-full"
               )
       )}
       style={
@@ -741,17 +773,19 @@ function EventCard({
             <GripVertical className="h-3 w-3 opacity-50 shrink-0" />
           )}
           <div className="flex-1 min-w-0">
-            <div className={cn("font-medium truncate", isBirthday && "text-base font-bold")}>
+            <div className={cn(
+              "font-semibold truncate leading-tight",
+              isBirthday ? "text-base font-bold" : compact ? "text-[0.65rem]" : "text-xs"
+            )}>
               {getEventDisplayTitle(event)}
             </div>
             {showTime && event.time && (
-              <div className="text-xs opacity-80">
-                {event.time}
-                {event.endTime && ` – ${event.endTime}`}
+              <div className={cn("opacity-80 truncate", compact ? "text-[0.6rem]" : "text-[0.65rem]")}>
+                {event.time}{event.endTime && `–${event.endTime}`}
               </div>
             )}
-            {event.location && (
-              <div className="text-xs opacity-75 truncate flex items-center gap-0.5 mt-0.5">
+            {!compact && event.location && (
+              <div className="text-[0.6rem] opacity-75 truncate flex items-center gap-0.5 mt-0.5">
                 <MapPin className="h-2.5 w-2.5 shrink-0" />
                 <a
                   href={getMapsUrl(event.location, event.locationLat, event.locationLng)}

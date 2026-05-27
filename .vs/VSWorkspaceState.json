@@ -3,8 +3,13 @@
     "",
     "\\.github",
     "\\.github\\workflows",
-    "\\src"
+    "\\src",
+    "\\src\\components",
+    "\\src\\components\\planner",
+    "\\src\\lib",
+    "\\src\\pages",
+    "\\src\\types"
   ],
-  "SelectedNode": "\\src\\styles",
+  "SelectedNode": "\\src\\pages\\Index.tsx",
   "PreviewInSolutionExplorer": false
 }

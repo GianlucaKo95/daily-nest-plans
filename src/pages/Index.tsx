@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { TabNavigation, MobileTabBar, TabType } from "@/components/planner/TabNavigation";
+import { PushPermissionDialog } from "@/components/planner/PushPermissionDialog";
 import { DashboardTab } from "@/components/planner/DashboardTab";
 import { CalendarTab } from "@/components/planner/CalendarTab";
 import { RoutinesTab } from "@/components/planner/RoutinesTab";
@@ -21,6 +22,7 @@ import { useSupabaseSync } from "@/hooks/useSupabaseSync";
 import { useAuth } from "@/hooks/useAuth";
 import { useFamily } from "@/hooks/useFamily";
 import { useMyIdentity } from "@/hooks/useMyIdentity";
+import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useDarkMode } from "@/hooks/useDarkMode";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { format, startOfDay } from "date-fns";
@@ -62,6 +64,9 @@ const Index = () => {
 
   // ── Identity ──────────────────────────────────────────────────────────────
   const { myMemberId, setIdentity, loading: identityLoading } = useMyIdentity(userId, familyId);
+
+  // ── Push notifications ──────────────────────────────────────────────────
+  const { subscribe } = usePushNotifications(familyId, userId);
   const [familyMembers, setFamilyMembers] = useSupabaseSync<FamilyMember[]>(
     "family_members", "family-planner-members", familyId, []
   );
@@ -344,6 +349,14 @@ const Index = () => {
       </main>
 
       {/* Mobile bottom navigation — always rendered last, fixed position */}
+      {/* Push permission dialog — shown once on first launch when authenticated */}
+      {isAuthenticated && familyId && (
+        <PushPermissionDialog
+          onAccept={async () => { await subscribe(); }}
+          onDecline={() => {}}
+        />
+      )}
+
       <MobileTabBar activeTab={safeActiveTab} onTabChange={setActiveTab} hasChildren={hasChildren} />
     </div>
   );
