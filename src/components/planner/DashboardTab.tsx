@@ -413,7 +413,8 @@ export function DashboardTab({ members, events, routines, shoppingItems, meals, 
         </Card>
       )}
 
-      {!activeRoutines && (
+      {/* Routine tiles: only show when children exist AND routines are defined */}
+      {!activeRoutines && childMembers.length > 0 && (morningRoutines.length > 0 || eveningRoutines.length > 0) && (
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Card className="card-hover">
