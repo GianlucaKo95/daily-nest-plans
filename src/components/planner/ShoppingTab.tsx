@@ -1,5 +1,5 @@
 import { generateUUID } from "@/lib/uuid";
-import { useState } from "react";
+import { useState, useMemo, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -11,6 +11,22 @@ import { getShoppingEmoji } from "@/lib/shoppingEmoji";
 import { MemberSelect, MemberAvatar } from "./MemberSelect";
 import { ShoppingItemEditDialog } from "./ShoppingItemEditDialog";
 
+// ── Suggestions pool ─────────────────────────────────────────────────────────
+const SHOPPING_SUGGESTIONS = [
+  "Milch", "Butter", "Eier", "Käse", "Joghurt", "Sahne", "Quark",
+  "Brot", "Brötchen", "Toast", "Mehl", "Zucker", "Salz", "Pfeffer",
+  "Nudeln", "Reis", "Kartoffeln", "Tomaten", "Gurke", "Paprika",
+  "Karotten", "Zwiebeln", "Knoblauch", "Salat", "Spinat", "Brokkoli",
+  "Äpfel", "Bananen", "Orangen", "Zitronen", "Erdbeeren", "Trauben",
+  "Hähnchen", "Hackfleisch", "Lachs", "Thunfisch", "Aufschnitt",
+  "Olivenöl", "Sonnenblumenöl", "Essig", "Senf", "Ketchup", "Mayonnaise",
+  "Kaffee", "Tee", "Orangensaft", "Apfelsaft", "Mineralwasser", "Cola",
+  "Schokolade", "Kekse", "Chips", "Nüsse", "Honig", "Marmelade", "Nutella",
+  "Shampoo", "Duschgel", "Zahnpasta", "Toilettenpapier", "Spülmittel",
+  "Waschmittel", "Windeln", "Taschentücher", "Müllbeutel",
+  "Tomatensoße", "Suppenwürfel", "Konserven", "Frischkäse", "Mozzarella",
+];
+
 interface ShoppingTabProps {
   members: FamilyMember[];
   items: ShoppingItem[];
@@ -20,6 +36,21 @@ interface ShoppingTabProps {
 export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps) {
   const [newItemName, setNewItemName] = useState("");
   const [newItemAssignee, setNewItemAssignee] = useState<string | undefined>();
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Filter suggestions based on input
+  const suggestions = useMemo(() => {
+    const query = newItemName.trim().toLowerCase();
+    if (!query || query.length < 1) return [];
+    const existingNames = items.map((i) => i.name.toLowerCase());
+    return SHOPPING_SUGGESTIONS
+      .filter((s) =>
+        s.toLowerCase().includes(query) &&
+        !existingNames.includes(s.toLowerCase())
+      )
+      .slice(0, 6);
+  }, [newItemName, items]);
   const [editingItem, setEditingItem] = useState<ShoppingItem | null>(null);
 
   const addItem = () => {
@@ -90,13 +121,43 @@ export function ShoppingTab({ members, items, onItemsChange }: ShoppingTabProps)
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex flex-wrap gap-2">
-            <Input
-              placeholder="Artikel hinzufügen..."
-              value={newItemName}
-              onChange={(e) => setNewItemName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addItem()}
-              className="flex-1 min-w-[200px]"
-            />
+            <div className="relative flex-1 min-w-[200px]">
+              <Input
+                ref={inputRef}
+                placeholder="Artikel hinzufügen..."
+                value={newItemName}
+                onChange={(e) => {
+                  setNewItemName(e.target.value);
+                  setShowSuggestions(true);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") { addItem(); setShowSuggestions(false); }
+                  if (e.key === "Escape") setShowSuggestions(false);
+                }}
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
+              />
+              {/* Autocomplete dropdown */}
+              {showSuggestions && suggestions.length > 0 && (
+                <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-card border rounded-xl shadow-lg overflow-hidden">
+                  {suggestions.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      className="w-full flex items-center gap-3 px-3 py-2 text-sm hover:bg-muted transition-colors text-left"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setNewItemName(suggestion);
+                        setShowSuggestions(false);
+                        inputRef.current?.focus();
+                      }}
+                    >
+                      <span className="text-lg shrink-0">{getShoppingEmoji(suggestion)}</span>
+                      <span className="flex-1">{suggestion}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
             <MemberSelect
               members={members}
               value={newItemAssignee}
