@@ -770,9 +770,6 @@ function EventCard({
       <div className="flex items-start justify-between gap-1">
         <div className="flex items-center gap-1 flex-1 min-w-0">
           {isHoliday && <span className="shrink-0 text-xs">🎌</span>}
-          {!isHoliday && draggable && !isBirthday && !compact && (
-            <GripVertical className="h-3 w-3 opacity-50 shrink-0" />
-          )}
           <div className="flex-1 min-w-0">
             <div className={cn(
               "font-semibold truncate leading-tight",
