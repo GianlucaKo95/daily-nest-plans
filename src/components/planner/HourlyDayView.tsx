@@ -643,6 +643,7 @@ export function HourlyDayView({
                             showTime
                             draggable
                             resizable
+                            compact={members.length >= 3}
                           />
                         </div>
                       );
@@ -769,7 +770,7 @@ function EventCard({
       <div className="flex items-start justify-between gap-1">
         <div className="flex items-center gap-1 flex-1 min-w-0">
           {isHoliday && <span className="shrink-0 text-xs">🎌</span>}
-          {!isHoliday && draggable && !isBirthday && (
+          {!isHoliday && draggable && !isBirthday && !compact && (
             <GripVertical className="h-3 w-3 opacity-50 shrink-0" />
           )}
           <div className="flex-1 min-w-0">
@@ -800,7 +801,7 @@ function EventCard({
             )}
           </div>
         </div>
-        {!isHoliday && (
+        {!isHoliday && !compact && (
           <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
             <Button
               variant="ghost"
