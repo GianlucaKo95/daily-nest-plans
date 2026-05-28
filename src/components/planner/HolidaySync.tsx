@@ -112,9 +112,9 @@ export function HolidaySync({
         isAllDay:    true,
         recurrence:  "none" as const,
         assignedTo:  [],
-        eventType:   "default" as const,
+        eventType:   "holiday" as const,
         source:      "holiday-sync" as const,
-        category:    "Feiertage" as const,
+        category:    h.isSchoolHoliday ? "Schulferien" : "Feiertage",
       }));
 
       onEventsChange([...withoutHolidays, ...newEvents]);

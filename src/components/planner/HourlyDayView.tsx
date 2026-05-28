@@ -302,16 +302,19 @@ export function HourlyDayView({
     );
   };
 
-  // Get holiday events
-  const getHolidayEvents = (eventsList: CalendarEvent[]) => {
-    return eventsList.filter((e) => isHolidayEvent(e));
-  };
+  // Get holiday events — split into public holidays and school holidays
+  const getHolidayEvents = (eventsList: CalendarEvent[]) =>
+    eventsList.filter((e) => isHolidayEvent(e) && (e as { category?: string }).category !== "Schulferien");
 
-  const birthdayAllDay  = getBirthdayEvents(allDayEvents);
-  const holidayAllDay   = getHolidayEvents(allDayEvents);
-  const unassignedAllDay = getUnassignedEvents(allDayEvents);
-  const birthdayTimed   = getBirthdayEvents(timedEvents);
-  const unassignedTimed = getUnassignedEvents(timedEvents);
+  const getSchoolHolidayEvents = (eventsList: CalendarEvent[]) =>
+    eventsList.filter((e) => isHolidayEvent(e) && (e as { category?: string }).category === "Schulferien");
+
+  const birthdayAllDay    = getBirthdayEvents(allDayEvents);
+  const holidayAllDay     = getHolidayEvents(allDayEvents);
+  const schoolHolidayAllDay = getSchoolHolidayEvents(allDayEvents);
+  const unassignedAllDay  = getUnassignedEvents(allDayEvents);
+  const birthdayTimed     = getBirthdayEvents(timedEvents);
+  const unassignedTimed   = getUnassignedEvents(timedEvents);
 
   const handleDragStart = (e: React.DragEvent, event: CalendarEvent) => {
     if (isHolidayEvent(event)) { e.preventDefault(); return; }
@@ -488,6 +491,28 @@ export function HourlyDayView({
               );
             })}
           </div>
+          {/* Schulferien */}
+          {schoolHolidayAllDay.length > 0 && (
+            <div className="mt-2 pl-[80px]">
+              <div className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-1 flex items-center gap-1">
+                🏖️ Schulferien
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {schoolHolidayAllDay.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    onEdit={() => {}}
+                    onDelete={() => {}}
+                    onDragStart={() => {}}
+                    onDragEnd={() => {}}
+                    compact
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Feiertage */}
           {holidayAllDay.length > 0 && (
             <div className="mt-2 pl-[80px]">
