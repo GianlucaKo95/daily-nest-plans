@@ -150,7 +150,11 @@ function formatHour(hour: number): string {
 }
 
 function parseTime(time: string): number {
-  const [hours, minutes] = time.split(":").map(Number);
+  if (!time) return 0;
+  const parts = time.split(":").map(Number);
+  const hours   = parts[0] ?? 0;
+  const minutes = parts[1] ?? 0;
+  if (isNaN(hours) || isNaN(minutes)) return 0;
   return hours + minutes / 60;
 }
 
@@ -189,10 +193,12 @@ function getEventPosition(event: CalendarEvent, selectedDate: Date): { top: numb
   } else if (originalStartDay === currentDay && eventEndDay === currentDay) {
     // Single-day event
     startHour = parseTime(event.time);
-    endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
-    if (endHour <= startHour && !event.endDate) {
-      endHour = 24;
-    }
+    endHour   = event.endTime && event.endTime.trim()
+      ? parseTime(event.endTime)
+      : startHour + 1;
+    // Overnight event (e.g. 23:00–01:00)
+    if (endHour <= startHour && endHour > 0) endHour = 24;
+    else if (endHour <= startHour) endHour = startHour + 1;
   } else if (originalStartDay === currentDay) {
     // First day of multi-day event
     startHour = parseTime(event.time);
@@ -600,7 +606,7 @@ export function HourlyDayView({
       {/* Hourly grid with sticky header */}
       <div className="relative border rounded-lg overflow-hidden">
         {/* Single scroll container — vertical only on mobile */}
-        <div className="overflow-x-auto overflow-y-auto max-h-[700px]" ref={gridRef}>
+        <div className="overflow-x-auto overflow-y-auto max-h-[800px]" ref={gridRef}>
           {/* One unified grid: header row + time rows share identical column widths */}
           <div
             className="grid"
