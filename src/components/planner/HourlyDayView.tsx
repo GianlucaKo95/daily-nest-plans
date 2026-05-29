@@ -829,7 +829,7 @@ function EventCard({
             ? cn("px-2 py-1 text-[0.65rem]", compact ? "py-0.5" : "h-full")
             : cn(
                 "text-white",
-                compact ? "px-1.5 py-0.5 text-[0.65rem]" : "px-2 py-1 text-xs h-full"
+                compact ? "px-1.5 py-0.5 text-[0.65rem] h-full" : "px-2 py-1 text-xs h-full"
               )
       )}
       style={
