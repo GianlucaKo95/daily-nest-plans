@@ -167,56 +167,59 @@ function formatTimeFromHour(hour: number): string {
 function getEventPosition(event: CalendarEvent, selectedDate: Date): { top: number; height: number } | null {
   if (event.isAllDay || !event.time) return null;
 
-  // For recurring events, the selectedDate IS the occurrence date.
-  // We must treat it as the "start day" for positioning purposes.
-  const originalStartDay = parseLocalDate(event.date).toDateString();
-  const currentDay = selectedDate.toDateString();
-  const isRecurring = event.recurrence && event.recurrence !== "none";
+  const toLocalDateStr = (d: string | Date): string => {
+    if (d instanceof Date) {
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    }
+    // Already YYYY-MM-DD?
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+    // ISO string — extract local date
+    const dt = new Date(d);
+    return `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,"0")}-${String(dt.getDate()).padStart(2,"0")}`;
+  };
 
-  // For a recurring event on a day other than the original start,
-  // treat the selectedDate as the start of this occurrence.
+  const originalStartDay = toLocalDateStr(event.date);
+  const currentDay       = toLocalDateStr(selectedDate);
+  const isRecurring      = event.recurrence && event.recurrence !== "none";
   const isRecurrenceOccurrence = isRecurring && originalStartDay !== currentDay;
 
-  // Determine effective end day (use parseLocalDate to avoid UTC midnight timezone bug)
+  // endDate: only treat as multi-day if it's genuinely a different day
   const eventEndDay = event.endDate
-    ? parseLocalDate(event.endDate).toDateString()
+    ? toLocalDateStr(event.endDate)
     : originalStartDay;
 
   let startHour: number;
   let endHour: number;
 
   if (isRecurrenceOccurrence) {
-    // Recurring occurrence: always show at the original time on this day
     startHour = parseTime(event.time);
-    endHour = event.endTime ? parseTime(event.endTime) : startHour + 1;
+    endHour   = event.endTime ? parseTime(event.endTime) : startHour + 1;
     if (endHour <= startHour) endHour = startHour + 1;
   } else if (originalStartDay === currentDay && eventEndDay === currentDay) {
-    // Single-day event
+    // Normal single-day event
     startHour = parseTime(event.time);
     endHour   = event.endTime && event.endTime.trim()
       ? parseTime(event.endTime)
       : startHour + 1;
-    // Overnight event (e.g. 23:00–01:00)
-    if (endHour <= startHour && endHour > 0) endHour = 24;
-    else if (endHour <= startHour) endHour = startHour + 1;
+    if (endHour <= startHour) endHour = 24; // overnight
   } else if (originalStartDay === currentDay) {
-    // First day of multi-day event
+    // First day of multi-day — runs to midnight
     startHour = parseTime(event.time);
-    endHour = 24;
+    endHour   = 24;
   } else if (eventEndDay === currentDay) {
-    // Last day of multi-day event
+    // Last day of multi-day — starts at midnight
     startHour = 0;
-    endHour = event.endTime ? parseTime(event.endTime) : 24;
+    endHour   = event.endTime ? parseTime(event.endTime) : 24;
   } else {
-    // Middle day of multi-day event
+    // Middle day — full day
     startHour = 0;
-    endHour = 24;
+    endHour   = 24;
   }
 
-  const duration = Math.max(endHour - startHour, 0.5);
+  const duration = Math.max(endHour - startHour, 0.25); // min 15min
 
   return {
-    top: startHour * HOUR_HEIGHT,
+    top:    startHour * HOUR_HEIGHT,
     height: duration * HOUR_HEIGHT,
   };
 }
