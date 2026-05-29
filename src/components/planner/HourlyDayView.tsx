@@ -707,6 +707,11 @@ export function HourlyDayView({
                             width:  `calc(${widthPct}% - ${colIndex === 0 ? 4 + GAP_PX : GAP_PX * 2}px)`,
                           }}
                         >
+{/* DEBUG — REMOVE */}
+<div style={{position:'absolute',top:0,right:0,fontSize:'8px',background:'red',color:'white',zIndex:999,padding:'1px',lineHeight:1}}>
+  h:{Math.round(height)} t:{Math.round(top)}
+</div>
+
                           <EventCard
                             event={event}
                             member={member}
