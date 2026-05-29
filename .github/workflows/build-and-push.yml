@@ -43,6 +43,7 @@ jobs:
         build-args: |
           VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY=${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_GOOGLE_CLIENT_ID=${{ secrets.VITE_GOOGLE_CLIENT_ID }}
 
     - name: Update add-on config with short hash
       if: github.event_name == 'push'
@@ -59,4 +60,4 @@ jobs:
         git config user.name "github-actions[bot]"
         git config user.email "github-actions[bot]@users.noreply.github.com"
         git add config.yaml
-        git diff --cached --quiet || (git commit -m "Update Home Assistant add-on version to ${SHORT_HASH}" && git push)
+        git diff --cached --quiet || (git commit -m "Update Home Assistant add-on version to ${SHORT_HASH}" && git pull --rebase && git push)

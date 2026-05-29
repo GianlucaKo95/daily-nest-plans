@@ -302,16 +302,19 @@ export function HourlyDayView({
     );
   };
 
-  // Get holiday events
-  const getHolidayEvents = (eventsList: CalendarEvent[]) => {
-    return eventsList.filter((e) => isHolidayEvent(e));
-  };
+  // Get holiday events — split into public holidays and school holidays
+  const getHolidayEvents = (eventsList: CalendarEvent[]) =>
+    eventsList.filter((e) => isHolidayEvent(e) && (e as { category?: string }).category !== "Schulferien");
 
-  const birthdayAllDay  = getBirthdayEvents(allDayEvents);
-  const holidayAllDay   = getHolidayEvents(allDayEvents);
-  const unassignedAllDay = getUnassignedEvents(allDayEvents);
-  const birthdayTimed   = getBirthdayEvents(timedEvents);
-  const unassignedTimed = getUnassignedEvents(timedEvents);
+  const getSchoolHolidayEvents = (eventsList: CalendarEvent[]) =>
+    eventsList.filter((e) => isHolidayEvent(e) && (e as { category?: string }).category === "Schulferien");
+
+  const birthdayAllDay    = getBirthdayEvents(allDayEvents);
+  const holidayAllDay     = getHolidayEvents(allDayEvents);
+  const schoolHolidayAllDay = getSchoolHolidayEvents(allDayEvents);
+  const unassignedAllDay  = getUnassignedEvents(allDayEvents);
+  const birthdayTimed     = getBirthdayEvents(timedEvents);
+  const unassignedTimed   = getUnassignedEvents(timedEvents);
 
   const handleDragStart = (e: React.DragEvent, event: CalendarEvent) => {
     if (isHolidayEvent(event)) { e.preventDefault(); return; }
@@ -466,28 +469,91 @@ export function HourlyDayView({
             <Clock className="h-4 w-4" />
             Ganztägig
           </div>
-          <div className="grid gap-2" style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}>
-            <div /> {/* Empty cell for time column */}
-            {members.map((member) => {
-              const memberAllDay = getEventsForMember(member.id, allDayEvents);
-              return (
-                <div key={member.id} className="space-y-1">
-                  {memberAllDay.map((event) => (
-                    <EventCard
+
+          {/* Mobile: stacked list with member color gradient */}
+          {/* Desktop: column grid per member */}
+          {window.innerWidth < 768 ? (
+            <div className="space-y-1.5">
+              {(() => {
+                // Deduplicate: group events by id, collect all assigned members
+                const seen = new Map<string, { event: CalendarEvent; memberColors: string[]; memberNames: string[] }>();
+                members.forEach((member) => {
+                  getEventsForMember(member.id, allDayEvents).forEach((event) => {
+                    if (!seen.has(event.id)) {
+                      seen.set(event.id, { event, memberColors: [], memberNames: [] });
+                    }
+                    seen.get(event.id)!.memberColors.push(member.color);
+                    seen.get(event.id)!.memberNames.push(member.name);
+                  });
+                });
+                return Array.from(seen.values()).map(({ event, memberColors, memberNames }) => {
+                  const gradient = memberColors.length === 1
+                    ? memberColors[0]
+                    : `linear-gradient(135deg, ${memberColors.join(", ")})`;
+                  return (
+                    <div
                       key={event.id}
-                      event={event}
-                      member={member}
-                      onEdit={() => onEditEvent(event)}
-                      onDelete={() => onDeleteEvent(event.id)}
-                      onDragStart={(e) => handleDragStart(e, event)}
-                      onDragEnd={handleDragEnd}
-                      compact
-                    />
-                  ))}
-                </div>
-              );
-            })}
-          </div>
+                      className="flex items-center justify-between px-3 py-1.5 rounded-lg text-white text-sm font-medium cursor-pointer"
+                      style={{ background: gradient }}
+                      onClick={() => onEditEvent(event)}
+                    >
+                      <span className="truncate flex-1">{event.title}</span>
+                      {memberColors.length > 1 && (
+                        <span className="text-xs opacity-80 ml-2 shrink-0">
+                          {memberNames.join(", ")}
+                        </span>
+                      )}
+                    </div>
+                  );
+                });
+              })()}
+            </div>
+          ) : (
+            <div className="grid gap-2" style={{ gridTemplateColumns: `80px repeat(${members.length}, 1fr)` }}>
+              <div /> {/* Empty cell for time column */}
+              {members.map((member) => {
+                const memberAllDay = getEventsForMember(member.id, allDayEvents);
+                return (
+                  <div key={member.id} className="space-y-1">
+                    {memberAllDay.map((event) => (
+                      <EventCard
+                        key={event.id}
+                        event={event}
+                        member={member}
+                        onEdit={() => onEditEvent(event)}
+                        onDelete={() => onDeleteEvent(event.id)}
+                        onDragStart={(e) => handleDragStart(e, event)}
+                        onDragEnd={handleDragEnd}
+                        compact
+                      />
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          {/* Schulferien */}
+          {schoolHolidayAllDay.length > 0 && (
+            <div className="mt-2 pl-[80px]">
+              <div className="text-xs font-medium text-blue-700 dark:text-blue-400 mb-1 flex items-center gap-1">
+                🏖️ Schulferien
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {schoolHolidayAllDay.map((event) => (
+                  <EventCard
+                    key={event.id}
+                    event={event}
+                    onEdit={() => {}}
+                    onDelete={() => {}}
+                    onDragStart={() => {}}
+                    onDragEnd={() => {}}
+                    compact
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Feiertage */}
           {holidayAllDay.length > 0 && (
             <div className="mt-2 pl-[80px]">
@@ -643,6 +709,7 @@ export function HourlyDayView({
                             showTime
                             draggable
                             resizable
+                            compact={members.length >= 3}
                           />
                         </div>
                       );
@@ -769,9 +836,6 @@ function EventCard({
       <div className="flex items-start justify-between gap-1">
         <div className="flex items-center gap-1 flex-1 min-w-0">
           {isHoliday && <span className="shrink-0 text-xs">🎌</span>}
-          {!isHoliday && draggable && !isBirthday && (
-            <GripVertical className="h-3 w-3 opacity-50 shrink-0" />
-          )}
           <div className="flex-1 min-w-0">
             <div className={cn(
               "font-semibold truncate leading-tight",
@@ -800,7 +864,7 @@ function EventCard({
             )}
           </div>
         </div>
-        {!isHoliday && (
+        {!isHoliday && !compact && (
           <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
             <Button
               variant="ghost"

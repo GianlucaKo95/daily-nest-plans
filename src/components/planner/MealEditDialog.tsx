@@ -11,11 +11,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { MealPlan, MealType, FamilyMember, MealIngredient } from "@/types/planner";
+import { MealPlan, MealType, FamilyMember, MealIngredient, ShoppingItem } from "@/types/planner";
 import { MemberSelect } from "./MemberSelect";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { format } from "date-fns";
 import { Plus, Trash2, ShoppingCart } from "lucide-react";
+import { RecipeAI } from "./RecipeAI";
 
 interface MealEditDialogProps {
   open: boolean;
@@ -25,6 +26,7 @@ interface MealEditDialogProps {
   onSave: (meal: MealPlan) => void;
   onDelete?: (id: string) => void;
   onAddToShoppingList?: (ingredients: MealIngredient[]) => void;
+  onAddShoppingItems?: (items: ShoppingItem[]) => void;
   defaultDate?: Date;
   defaultMealType?: MealType;
 }
@@ -44,6 +46,7 @@ export function MealEditDialog({
   onSave,
   onDelete,
   onAddToShoppingList,
+  onAddShoppingItems,
   defaultDate,
   defaultMealType,
 }: MealEditDialogProps) {
@@ -250,8 +253,19 @@ export function MealEditDialog({
             </div>
           </div>
 
+          {/* KI Rezept Generator */}
+          <RecipeAI
+            currentServings={4}
+            onApply={({ title: recipeTitle, notes: recipeNotes, ingredients: recipeIngredients }) => {
+              setTitle(recipeTitle);
+              setNotes(recipeNotes);
+              setIngredients(recipeIngredients);
+            }}
+            onAddToShoppingList={onAddShoppingItems}
+          />
+
           <div className="grid gap-2">
-            <Label htmlFor="notes">Notizen</Label>
+            <Label htmlFor="notes">Notizen / Kochanleitung</Label>
             <Textarea
               id="notes"
               placeholder="Rezeptnotizen, Kochanweisungen, etc."

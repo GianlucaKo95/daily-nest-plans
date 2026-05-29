@@ -1,15 +1,29 @@
 import { supabase } from "@/lib/supabase";
 
-const LS_FAMILY_ID_KEY = "family-planner-family-id";
+const LS_FAMILY_ID_KEY  = "family-planner-family-id";
+const LS_FAMILY_USER_KEY = "family-planner-family-user";
 
-export function getCachedFamilyId(): string | null {
-  return localStorage.getItem(LS_FAMILY_ID_KEY);
+export function getCachedFamilyId(userId?: string): string | null {
+  const cached = localStorage.getItem(LS_FAMILY_ID_KEY);
+  if (!cached) return null;
+  if (userId) {
+    const cachedUser = localStorage.getItem(LS_FAMILY_USER_KEY);
+    if (cachedUser !== userId) {
+      // Cache belongs to a different user — discard it
+      localStorage.removeItem(LS_FAMILY_ID_KEY);
+      localStorage.removeItem(LS_FAMILY_USER_KEY);
+      return null;
+    }
+  }
+  return cached;
 }
-export function setCachedFamilyId(id: string) {
+export function setCachedFamilyId(id: string, userId?: string) {
   localStorage.setItem(LS_FAMILY_ID_KEY, id);
+  if (userId) localStorage.setItem(LS_FAMILY_USER_KEY, userId);
 }
 export function clearCachedFamilyId() {
   localStorage.removeItem(LS_FAMILY_ID_KEY);
+  localStorage.removeItem(LS_FAMILY_USER_KEY);
 }
 
 // ── UUID fallback (works in all browsers incl. older WebViews) ────────────
@@ -30,19 +44,19 @@ function generateInviteCode(): string {
 }
 
 // ── Create a new family ───────────────────────────────────────────────────
-export async function createFamily(userId: string): Promise<string | null> {
+export async function createFamily(userId: string, name?: string): Promise<string | null> {
   if (!supabase) {
     console.error("[createFamily] Supabase not available");
     return null;
   }
 
-  const familyId = generateUUID();
+  const familyId  = generateUUID();
   const inviteCode = generateInviteCode();
 
   // Step 1: Insert family
   const { data: familyData, error: familyError } = await supabase
     .from("families")
-    .insert({ id: familyId, owner_id: userId, invite_code: inviteCode })
+    .insert({ id: familyId, owner_id: userId, invite_code: inviteCode, name: name ?? null })
     .select("id")
     .single();
 
@@ -58,15 +72,54 @@ export async function createFamily(userId: string): Promise<string | null> {
 
   if (memberError) {
     console.error("[createFamily] Insert membership error:", JSON.stringify(memberError));
-    // Family was created but membership failed → still cache and return
-    // so user isn't stuck. Membership RLS might need fixing.
   }
 
-  setCachedFamilyId(familyId);
+  setCachedFamilyId(familyId, userId);
   return familyId;
 }
 
-// ── Join family by invite code ────────────────────────────────────────────
+// ── Join family directly by family_id (via invite link) ───────────────────
+export async function joinFamilyById(
+  userId: string,
+  familyId: string
+): Promise<{ success: boolean; error: string | null }> {
+  if (!supabase) return { success: false, error: "Supabase nicht verfügbar" };
+
+  // Check family exists
+  const { data: family, error: familyError } = await supabase
+    .from("families")
+    .select("id")
+    .eq("id", familyId)
+    .maybeSingle();
+
+  if (familyError || !family) {
+    return { success: false, error: "Familie nicht gefunden." };
+  }
+
+  // Check already member
+  const { data: existing } = await supabase
+    .from("family_memberships")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("family_id", familyId)
+    .maybeSingle();
+
+  if (!existing) {
+    const { error: memberError } = await supabase
+      .from("family_memberships")
+      .insert({ user_id: userId, family_id: familyId });
+
+    if (memberError) {
+      console.error("[joinFamilyById] error:", memberError);
+      return { success: false, error: "Fehler beim Beitreten." };
+    }
+  }
+
+  setCachedFamilyId(familyId, userId);
+  return { success: true, error: null };
+}
+
+
 export async function joinFamilyByCode(
   userId: string,
   code: string
@@ -107,7 +160,7 @@ export async function joinFamilyByCode(
     }
   }
 
-  setCachedFamilyId(familyId);
+  setCachedFamilyId(familyId, userId);
   return { familyId, error: null };
 }
 
@@ -115,7 +168,7 @@ export async function joinFamilyByCode(
 export async function loadFamilyId(userId: string): Promise<string | null> {
   if (!supabase) return null;
 
-  const cached = getCachedFamilyId();
+  const cached = getCachedFamilyId(userId);
   if (cached) return cached;
 
   const { data, error } = await supabase
@@ -133,7 +186,7 @@ export async function loadFamilyId(userId: string): Promise<string | null> {
   if (!data) return null;
 
   const familyId = data.family_id as string;
-  setCachedFamilyId(familyId);
+  setCachedFamilyId(familyId, userId);
   return familyId;
 }
 
@@ -172,6 +225,26 @@ export async function leaveFamily(userId: string, familyId: string): Promise<boo
   if (error) return false;
   clearCachedFamilyId();
   return true;
+}
+
+// ── Load all claimed member_ids in a family ────────────────────────────────
+export async function getClaimedMemberIds(
+  familyId: string
+): Promise<Record<string, string>> {
+  // Returns { memberId → userId } for all memberships that have member_id set
+  if (!supabase) return {};
+  const { data, error } = await supabase
+    .from("family_memberships")
+    .select("user_id, member_id")
+    .eq("family_id", familyId)
+    .not("member_id", "is", null);
+
+  if (error || !data) return {};
+  const map: Record<string, string> = {};
+  data.forEach((row) => {
+    if (row.member_id) map[row.member_id] = row.user_id;
+  });
+  return map;
 }
 
 // ── Member identity: link auth user to a FamilyMember profile ─────────────

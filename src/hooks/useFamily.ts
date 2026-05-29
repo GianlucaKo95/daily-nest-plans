@@ -12,6 +12,7 @@ import {
   loadFamilyId,
   createFamily,
   joinFamilyByCode,
+  joinFamilyById,
   leaveFamily,
   getFamilyInviteCode,
   regenerateInviteCode,
@@ -27,8 +28,9 @@ interface UseFamilyReturn {
   familyState: FamilyState;
   familyId: string | null;
   inviteCode: string | null;
-  createNewFamily: () => Promise<boolean>;
-  joinFamily: (code: string) => Promise<string | null>; // returns error string or null
+  createNewFamily: (name?: string) => Promise<boolean>;
+  joinFamily: (code: string) => Promise<string | null>;
+  joinFamilyByLink: (fid: string) => Promise<string | null>;
   leaveCurrentFamily: () => Promise<boolean>;
   refreshInviteCode: () => Promise<void>;
 }
@@ -70,11 +72,11 @@ export function useFamily(userId: string | null): UseFamilyReturn {
   }, [userId]);
 
   // ── Create new family ────────────────────────────────────────────────
-  const createNewFamily = useCallback(async (): Promise<boolean> => {
+  const createNewFamily = useCallback(async (name?: string): Promise<boolean> => {
     if (!userId) return false;
 
     setFamilyState({ status: "loading" });
-    const fid = await createFamily(userId);
+    const fid = await createFamily(userId, name);
 
     if (!fid) {
       setFamilyState({ status: "no_family" });
@@ -139,12 +141,31 @@ export function useFamily(userId: string | null): UseFamilyReturn {
   const familyId =
     familyState.status === "ready" ? familyState.familyId : null;
 
+  // ── Join by direct family_id (invite link) ──────────────────────────────
+  const joinFamilyByLink = useCallback(
+    async (fid: string): Promise<string | null> => {
+      if (!userId) return "Nicht angemeldet.";
+      setFamilyState({ status: "loading" });
+      const { success, error } = await joinFamilyById(userId, fid);
+      if (!success) {
+        setFamilyState({ status: "no_family" });
+        return error ?? "Unbekannter Fehler.";
+      }
+      const invCode = await getFamilyInviteCode(fid);
+      setInviteCode(invCode);
+      setFamilyState({ status: "ready", familyId: fid, inviteCode: invCode });
+      return null;
+    },
+    [userId]
+  );
+
   return {
     familyState,
     familyId,
     inviteCode,
     createNewFamily,
     joinFamily,
+    joinFamilyByLink,
     leaveCurrentFamily,
     refreshInviteCode,
   };

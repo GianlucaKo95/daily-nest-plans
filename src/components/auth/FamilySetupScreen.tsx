@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Users, Plus, LogIn, Copy, Check, RefreshCw, LogOut, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 
 interface FamilySetupScreenProps {
-  onCreateFamily: () => Promise<boolean>;
+  onCreateFamily: (name?: string) => Promise<boolean>;
   onJoinFamily: (code: string) => Promise<string | null>;
   onSignOut: () => void;
   loading?: boolean;
@@ -17,14 +18,19 @@ export function FamilySetupScreen({
   onSignOut,
   loading = false,
 }: FamilySetupScreenProps) {
-  const [view, setView] = useState<"choice" | "join">("choice");
+  const [view, setView] = useState<"choice" | "create" | "join">("choice");
+  const [familyName, setFamilyName] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const { toast } = useToast();
 
   const handleCreate = async () => {
+    if (!familyName.trim()) {
+      toast({ title: "Bitte einen Familiennamen eingeben.", variant: "destructive" });
+      return;
+    }
     setBusy(true);
-    const ok = await onCreateFamily();
+    const ok = await onCreateFamily(familyName.trim());
     setBusy(false);
     if (!ok) {
       toast({ title: "Fehler beim Erstellen der Familie.", variant: "destructive" });
@@ -68,7 +74,7 @@ export function FamilySetupScreen({
         {view === "choice" && (
           <>
             <button
-              onClick={handleCreate}
+              onClick={() => setView("create")}
               disabled={busy}
               className="w-full p-5 rounded-2xl border-2 border-primary bg-primary/5 hover:bg-primary/10 transition-colors text-left group"
             >
@@ -102,6 +108,44 @@ export function FamilySetupScreen({
               </div>
             </button>
           </>
+        )}
+
+        {view === "create" && (
+          <div className="bg-card border rounded-2xl p-6 space-y-4">
+            <h2 className="font-semibold text-foreground">Wie heißt eure Familie?</h2>
+            <div className="space-y-2">
+              <Label htmlFor="familyName">Familienname</Label>
+              <Input
+                id="familyName"
+                placeholder='z.B. "Familie Köhni" oder "Köhnis"'
+                value={familyName}
+                onChange={(e) => setFamilyName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+                autoFocus
+                maxLength={40}
+              />
+              <p className="text-xs text-muted-foreground">
+                Der Name wird oben in der App angezeigt und kann später geändert werden.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setView("choice")}
+                className="flex-1"
+              >
+                Zurück
+              </Button>
+              <Button
+                onClick={handleCreate}
+                disabled={busy || !familyName.trim()}
+                className="flex-1"
+              >
+                {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Familie erstellen
+              </Button>
+            </div>
+          </div>
         )}
 
         {view === "join" && (

@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, UtensilsCrossed, GripVertical } from "lucide
 import { MealPlan, MealType, FamilyMember, MealIngredient, ShoppingItem } from "@/types/planner";
 import { MemberAvatar } from "./MemberSelect";
 import { MealEditDialog } from "./MealEditDialog";
+import { MealAIPanel } from "./MealAIPanel";
 import { format, addDays, startOfWeek, isSameDay } from "date-fns";
 import { de } from "date-fns/locale";
 import { toast } from "sonner";
@@ -260,6 +261,14 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems, on
 
   return (
     <div className="animate-fade-in space-y-6">
+      {/* KI-Assistent */}
+      <MealAIPanel
+        meals={meals}
+        onMealsChange={onMealsChange}
+        onAddShoppingItems={onAddShoppingItems}
+        members={members}
+      />
+
       {/* Header */}
       <Card className="card-hover">
         <CardHeader className="pb-3">
@@ -372,6 +381,7 @@ export function MealsTab({ members, meals, onMealsChange, onAddShoppingItems, on
         onSave={handleSaveMeal}
         onDelete={handleDeleteMeal}
         onAddToShoppingList={handleAddToShoppingList}
+        onAddShoppingItems={onAddShoppingItems}
         defaultDate={defaultDate}
         defaultMealType={defaultMealType}
       />

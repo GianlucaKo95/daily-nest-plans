@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { CalendarDays, Sun, ShoppingCart, Users, LayoutDashboard, UtensilsCrossed, Gift } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,17 @@ export function TabNavigation({ activeTab, onTabChange, hasChildren = false }: T
 // Mobile bottom nav — exported separately so Index.tsx can place it optimally
 export function MobileTabBar({ activeTab, onTabChange, hasChildren = false }: TabNavigationProps) {
   const tabs = allTabs.filter((t) => !t.requiresChildren || hasChildren);
+  const [width, setWidth] = useState(window.innerWidth);
+
+  useEffect(() => {
+    const handler = () => setWidth(window.innerWidth);
+    window.addEventListener("resize", handler);
+    return () => window.removeEventListener("resize", handler);
+  }, []);
+
+  // Hide on desktop (lg = 1024px)
+  if (width >= 1024) return null;
+
   return (
     <div
       style={{
@@ -68,7 +80,6 @@ export function MobileTabBar({ activeTab, onTabChange, hasChildren = false }: Ta
         WebkitTransform: "translate3d(0,0,0)",
         willChange: "transform",
       }}
-      className="lg:hidden"
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;

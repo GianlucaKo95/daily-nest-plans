@@ -14,10 +14,12 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { FamilySharingCard } from "./FamilySharingCard";
 import { InviteCodeCard } from "@/components/auth/FamilySetupScreen";
+import { InviteLinkCard } from "@/components/auth/InviteLinkCard";
 import { PrivacyScreen } from "@/components/auth/PrivacyScreen";
 import { LocationCard } from "./LocationCard";
 import { NotificationCard } from "./NotificationCard";
 import { IdentityCard } from "./IdentityCard";
+import { GoogleCalendarCard } from "./GoogleCalendarCard";
 
 const AVATAR_COLORS = [
   "#2F8FA3", "#9FC3CC", "#4F6F3A", "#B8C86C",
@@ -47,6 +49,7 @@ interface FamilyTabProps {
   memberId?: string | null;
   onSetIdentity?: (memberId: string) => Promise<boolean>;
   identityLoading?: boolean;
+  claimedMemberIds?: Record<string, string>;
   onAccountDeleted?: () => void;
   // Export data (passed from Index)
   starHistory?: unknown;
@@ -60,7 +63,7 @@ export function FamilyTab({
   members, onMembersChange, familySettings, onFamilySettingsChange,
   events, onEventsChange, routines, shoppingItems, meals, rewards, redemptions,
   inviteCode, onRegenerateInviteCode, onLeaveFamily,
-  userEmail, familyId, userId, memberId, onSetIdentity, identityLoading, onAccountDeleted,
+  userEmail, familyId, userId, memberId, onSetIdentity, identityLoading, claimedMemberIds = {}, onAccountDeleted,
   starHistory, childTasks, stickyNotes,
 }: FamilyTabProps) {
   const [activeView, setActiveView] = useState<TabView>("members");
@@ -333,18 +336,16 @@ export function FamilyTab({
                 )}
               </CardContent>
             </Card>
-
-            <FamilySharingCard members={members} events={events} routines={routines}
-              shoppingItems={shoppingItems} meals={meals} rewards={rewards} redemptions={redemptions} />
           </>
         )}
 
         {/* Sharing view */}
         {activeView === "sharing" && (
           <div className="space-y-4">
-            {inviteCode !== undefined && onRegenerateInviteCode && onLeaveFamily ? (
-              <InviteCodeCard
-                inviteCode={inviteCode}
+            {familyId && onRegenerateInviteCode && onLeaveFamily ? (
+              <InviteLinkCard
+                familyId={familyId}
+                inviteCode={inviteCode ?? null}
                 onRegenerate={onRegenerateInviteCode}
                 onLeave={onLeaveFamily}
               />
@@ -352,7 +353,7 @@ export function FamilyTab({
               <Card>
                 <CardContent className="pt-5">
                   <p className="text-sm text-muted-foreground">
-                    Melde dich an und erstelle eine Familie um den Einladungscode zu sehen.
+                    Melde dich an und erstelle eine Familie um den Einladungslink zu sehen.
                   </p>
                 </CardContent>
               </Card>
@@ -361,10 +362,16 @@ export function FamilyTab({
               familyId={familyId ?? null}
               userId={userId ?? null}
             />
+            <GoogleCalendarCard
+              events={events}
+              onEventsChange={onEventsChange}
+            />
             {onSetIdentity && (
               <IdentityCard
                 members={members}
                 myMemberId={memberId ?? null}
+                claimedMemberIds={claimedMemberIds}
+                userId={userId ?? null}
                 onSetIdentity={onSetIdentity}
                 loading={identityLoading}
               />

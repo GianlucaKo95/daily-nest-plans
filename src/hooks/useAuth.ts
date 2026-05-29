@@ -80,6 +80,17 @@ export function useAuth(): UseAuthReturn {
 
   const signOut = useCallback(async () => {
     if (!supabase) return;
+
+    // Clear ALL family-related cache before signing out
+    // so the next user starts with a clean slate
+    const keysToRemove = [
+      "family-planner-family-id",
+      "family-planner-my-member-id",
+      "family-planner-pending-join",
+      "family-planner-push-asked",
+    ];
+    keysToRemove.forEach((key) => localStorage.removeItem(key));
+
     await supabase.auth.signOut();
   }, []);
 

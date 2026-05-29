@@ -48,7 +48,10 @@ const recurrenceLabels: Record<RecurrenceType, string> = {
 
 export type CalendarViewMode = "day" | "week" | "month";
 
+import { useGoogleCalendar } from "@/hooks/useGoogleCalendar";
+
 export function CalendarTab({ members, events, onEventsChange }: CalendarTabProps) {
+  const { state: gcState, pushEventToGoogle, updateEventInGoogle, deleteEventFromGoogle } = useGoogleCalendar();
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [viewMode, setViewMode] = useState<CalendarViewMode>("day");
   const [newEventTitle, setNewEventTitle] = useState("");
@@ -127,6 +130,10 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
         locationLng: newEventLocationLng,
       };
       onEventsChange([...events, newEvent]);
+      // Push to Google Calendar if connected
+      if (gcState.connected && newEvent.eventType !== "holiday") {
+        pushEventToGoogle(newEvent);
+      }
       
       if (!title) {
         setNewEventTitle("");
@@ -165,6 +172,8 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   const confirmDeleteEvent = () => {
     if (deletingEventId) {
       onEventsChange(events.filter((event) => event.id !== deletingEventId));
+      // Delete from Google Calendar if connected
+      if (gcState.connected) deleteEventFromGoogle(deletingEventId);
       setDeletingEventId(null);
     }
   };
@@ -174,14 +183,17 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
 
     // Find the original event to check if assignees changed
     const originalEvent = events.find(e => e.id === updatedEvent.id);
-    const assigneesChanged = originalEvent && 
+    const assigneesChanged = originalEvent &&
       JSON.stringify(originalEvent.assignedTo.sort()) !== JSON.stringify(updatedEvent.assignedTo.sort());
-    
+
     if (assigneesChanged) {
-      // Sync assignees to all events with the same title
       onEventsChange(syncAssigneesByTitle(events, updatedEvent));
     } else {
       onEventsChange(events.map((e) => (e.id === updatedEvent.id ? updatedEvent : e)));
+    }
+    // Update in Google Calendar if connected
+    if (gcState.connected && updatedEvent.source !== "google-calendar") {
+      updateEventInGoogle(updatedEvent);
     }
   };
 

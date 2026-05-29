@@ -33,6 +33,11 @@ export function AuthScreen({ onSignIn, onSignUp, onResetPassword, onContinueOffl
 
     setLoading(true);
     try {
+      // Save pending join_family param so it survives registration redirect
+      const pendingFamily = new URLSearchParams(window.location.search).get("join_family");
+      if (pendingFamily) {
+        localStorage.setItem("family-planner-pending-join", pendingFamily);
+      }
       if (view === "reset") {
         const error = await onResetPassword(email);
         if (error) {

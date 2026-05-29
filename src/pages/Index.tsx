@@ -53,6 +53,7 @@ const Index = () => {
     inviteCode,
     createNewFamily,
     joinFamily,
+    joinFamilyByLink,
     leaveCurrentFamily,
     refreshInviteCode,
   } = useFamily(userId);
@@ -63,7 +64,7 @@ const Index = () => {
   );
 
   // ── Identity ──────────────────────────────────────────────────────────────
-  const { myMemberId, setIdentity, loading: identityLoading } = useMyIdentity(userId, familyId);
+  const { myMemberId, claimedMemberIds, setIdentity, loading: identityLoading } = useMyIdentity(userId, familyId);
 
   // ── Push notifications ──────────────────────────────────────────────────
   const { subscribe } = usePushNotifications(familyId, userId);
@@ -108,7 +109,38 @@ const Index = () => {
 
   useEffect(() => { getOrCreateDeviceId(); }, []);
 
-  // ── Handle invite link (?join=...) ────────────────────────────────────
+  // ── Handle pending join_family after login/registration ─────────────
+  useEffect(() => {
+    if (!userId) return;
+    const pending = localStorage.getItem("family-planner-pending-join");
+    if (!pending) return;
+    localStorage.removeItem("family-planner-pending-join");
+    joinFamilyByLink(pending).then((error) => {
+      if (!error) {
+        toast({ title: "Familie beigetreten! 🎉", description: "Du hast dich erfolgreich der Familie angeschlossen." });
+      }
+    });
+  }, [userId, joinFamilyByLink, toast]);
+
+  // ── Handle ?join_family=FAMILY_ID (direct invite link) ───────────────
+  useEffect(() => {
+    const joinFamilyParam = searchParams.get("join_family");
+    if (!joinFamilyParam || !userId) return;
+
+    // Clear the URL param immediately
+    setSearchParams({}, { replace: true });
+
+    // Join the family directly
+    joinFamilyByLink(joinFamilyParam).then((error) => {
+      if (error) {
+        toast({ title: "Fehler beim Beitreten", description: error, variant: "destructive" });
+      } else {
+        toast({ title: "Familie beigetreten! 🎉", description: "Du hast dich erfolgreich der Familie angeschlossen." });
+      }
+    });
+  }, [searchParams, userId, joinFamilyByLink, setSearchParams, toast]);
+
+  // ── Handle legacy invite link (?join=...) ────────────────────────────
   useEffect(() => {
     const joinParam = searchParams.get("join");
     if (joinParam) {
@@ -179,7 +211,13 @@ const Index = () => {
     return (
       <FamilySetupScreen
         loading={familyState.status === "loading"}
-        onCreateFamily={createNewFamily}
+        onCreateFamily={async (name?: string) => {
+          const ok = await createNewFamily(name);
+          if (ok && name) {
+            setFamilySettings((s: FamilySettings) => ({ ...s, familyName: name }));
+          }
+          return ok;
+        }}
         onJoinFamily={joinFamily}
         onSignOut={async () => { await signOut(); setOfflineMode(false); }}
       />
@@ -238,7 +276,7 @@ const Index = () => {
           />
         );
       case "shopping":
-        return <ShoppingTab members={familyMembers} items={shoppingItems} onItemsChange={setShoppingItems} />;
+        return <ShoppingTab members={familyMembers} items={shoppingItems} onItemsChange={setShoppingItems} familyId={familyId} meals={meals} events={events} />;
       case "meals":
         return (
           <MealsTab
@@ -264,6 +302,7 @@ const Index = () => {
             memberId={myMemberId}
             onSetIdentity={setIdentity}
             identityLoading={identityLoading}
+            claimedMemberIds={claimedMemberIds}
             onAccountDeleted={async () => { await signOut(); setOfflineMode(false); }}
             starHistory={starHistory}
             childTasks={childTasks}
@@ -344,7 +383,7 @@ const Index = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-3 py-3 md:px-4 md:py-6 flex-1" style={{ paddingBottom: "calc(80px + env(safe-area-inset-bottom, 0px))" }}>
+      <main className="container mx-auto px-3 py-3 md:px-4 md:py-6 flex-1" style={{ paddingBottom: window.innerWidth < 1024 ? "calc(80px + env(safe-area-inset-bottom, 0px))" : undefined }}>
         {renderActiveTab()}
       </main>
 
