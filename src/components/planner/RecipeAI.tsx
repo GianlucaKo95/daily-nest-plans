@@ -10,6 +10,7 @@
  * Embedded in MealEditDialog as a collapsible section.
  */
 
+import { callClaude } from "@/lib/claudeProxy";
 import { useState } from "react";
 import { Sparkles, ChevronDown, ChevronUp, Loader2, ShoppingCart, Check, UtensilsCrossed } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -56,46 +57,8 @@ export function RecipeAI({ onApply, onAddToShoppingList, currentServings = 4 }: 
     setAddedToList(false);
 
     try {
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model:      "claude-sonnet-4-20250514",
-          max_tokens: 1500,
-          messages: [{
-            role: "user",
-            content: `Erstelle ein detailliertes Rezept für: "${prompt}"
-
-Für ${currentServings} Personen.
-
-Antworte NUR mit einem JSON-Objekt (kein Markdown, keine Erklärung außerhalb):
-{
-  "title": "Vollständiger Gerichtsname",
-  "servings": ${currentServings},
-  "prepTime": "15 Min",
-  "cookTime": "30 Min",
-  "ingredients": [
-    { "name": "Zutat", "quantity": "200g" }
-  ],
-  "steps": [
-    "Schritt 1: ...",
-    "Schritt 2: ..."
-  ],
-  "tips": "Optionaler Tipp (oder null)"
-}
-
-Wichtig:
-- Alle Mengenangaben für ${currentServings} Personen
-- Schritte detailliert und klar formuliert
-- Auf Deutsch
-- Bei veganen/vegetarischen Gerichten alle tierischen Produkte weglassen`
-          }],
-        }),
-      });
-
-      const data  = await response.json();
-      const text  = data.content?.[0]?.text ?? "";
-      const clean = text.replace(/```json|```/g, "").trim();
+      const recipeText = await callClaude(recipePrompt, 1500);
+      const clean = recipeText;
       const parsed: RecipeResult = JSON.parse(clean);
       setRecipe(parsed);
     } catch (err) {

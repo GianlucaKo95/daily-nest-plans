@@ -8,6 +8,7 @@
  */
 
 import { useState } from "react";
+import { callClaude } from "@/lib/claudeProxy";
 import {
   Sparkles, ChevronDown, ChevronUp, Loader2,
   Calendar, Refrigerator, BarChart3, Plus, Check, X,
@@ -55,23 +56,6 @@ interface MealAIPanelProps {
 }
 
 type ActiveFeature = "week" | "reste" | "analyse" | null;
-
-// ── Helper ────────────────────────────────────────────────────────────────────
-
-function callClaude(prompt: string, maxTokens = 1500): Promise<string> {
-  return fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: "claude-sonnet-4-20250514",
-      max_tokens: maxTokens,
-      messages: [{ role: "user", content: prompt }],
-    }),
-  })
-    .then((r) => r.json())
-    .then((d) => d.content?.[0]?.text ?? "[]")
-    .then((t) => t.replace(/```json|```/g, "").trim());
-}
 
 // ── Main component ────────────────────────────────────────────────────────────
 

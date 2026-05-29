@@ -7,6 +7,7 @@
  * Shows as a collapsible section at the top of the shopping list.
  */
 
+import { callClaude } from "@/lib/claudeProxy";
 import { useState, useEffect, useCallback } from "react";
 import { Sparkles, Plus, RefreshCw, ChevronDown, ChevronUp, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -142,21 +143,7 @@ Antworte NUR mit einem JSON-Array (kein Markdown, keine Erklärung außerhalb):
 
 Maximal 6 Vorschläge. Nur konkrete Lebensmittel/Haushaltsartikel. Keine Duplikate zur bestehenden Liste.`;
 
-      const response = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model:      "claude-sonnet-4-20250514",
-          max_tokens: 500,
-          messages:   [{ role: "user", content: prompt }],
-        }),
-      });
-
-      const data = await response.json();
-      const text = data.content?.[0]?.text ?? "[]";
-
-      // Parse JSON safely
-      const clean  = text.replace(/```json|```/g, "").trim();
+      const clean = await callClaude(prompt, 500);
       const parsed: AISuggestion[] = JSON.parse(clean);
 
       // Filter out already on list or dismissed
