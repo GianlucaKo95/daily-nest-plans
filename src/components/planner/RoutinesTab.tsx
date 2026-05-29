@@ -19,25 +19,6 @@ interface RoutinesTabProps {
   onChildTasksChange: (tasks: ChildTask[]) => void;
 }
 
-const ROUTINE_TEMPLATES = {
-  morning: [
-    "Zähne putzen",
-    "Anziehen",
-    "Frühstücken",
-    "Schultasche packen",
-    "Bett machen",
-    "Haare kämmen",
-  ],
-  evening: [
-    "Zähne putzen",
-    "Schlafanzug anziehen",
-    "Schultasche für morgen packen",
-    "Zimmer aufräumen",
-    "Buch lesen",
-    "Gute Nacht sagen",
-  ],
-};
-
 export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, onChildTasksChange }: RoutinesTabProps) {
   const [newRoutineTitle, setNewRoutineTitle] = useState("");
   const [newRoutineTime, setNewRoutineTime] = useState<RoutineTime>("morning");
@@ -108,7 +89,40 @@ export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, o
     return members.find((m) => m.id === id);
   };
 
-  const getTemplatesForTime = (time: RoutineTime) => ROUTINE_TEMPLATES[time];
+  // Extended template pool — more suggestions than shown at once
+  const ROUTINE_TEMPLATES_EXTENDED = {
+    morning: [
+      "Zähne putzen", "Anziehen", "Frühstücken", "Schultasche packen",
+      "Bett machen", "Haare kämmen", "Gesicht waschen", "Frühstück abräumen",
+      "Jacke anziehen", "Schuhe anziehen", "Vitamintablette nehmen",
+    ],
+    evening: [
+      "Zähne putzen", "Schlafanzug anziehen", "Schultasche für morgen packen",
+      "Zimmer aufräumen", "Buch lesen", "Gute Nacht sagen", "Duschen",
+      "Hausaufgaben erledigt?", "Trinkflasche befüllen", "Wecker stellen",
+      "Handy weglegen",
+    ],
+  };
+
+  const getTemplatesForTime = (time: RoutineTime) => {
+    const allTemplates = ROUTINE_TEMPLATES_EXTENDED[time];
+    const timeRoutines = routines.filter((r) => r.routineTime === time);
+
+    // A template is "used" when it exists for ALL children
+    const usedTemplates = allTemplates.filter((template) => {
+      if (childMembers.length === 0) return false;
+      return childMembers.every((child) =>
+        timeRoutines.some((r) =>
+          r.title.toLowerCase() === template.toLowerCase() &&
+          r.assignedTo === child.id
+        )
+      );
+    });
+
+    // Filter out used templates and show max 6
+    const available = allTemplates.filter((t) => !usedTemplates.includes(t));
+    return available.slice(0, 6);
+  };
 
   const renderRoutineList = (items: Routine[], emptyMessage: string, time: RoutineTime) => {
     const completedCount = items.filter((r) => r.completed).length;
