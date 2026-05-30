@@ -384,13 +384,15 @@ export function FamilyTab({
 
         {/* Location view */}
         {activeView === "location" && (
-          <LocationCard
-            familyId={familyId ?? null}
-            memberId={memberId ?? null}
-            userId={userId ?? null}
-            members={members}
-          />
-          <BringSettingsCard familyId={familyId ?? null} />
+          <>
+            <LocationCard
+              familyId={familyId ?? null}
+              memberId={memberId ?? null}
+              userId={userId ?? null}
+              members={members}
+            />
+            <BringSettingsCard familyId={familyId ?? null} />
+          </>
         )}
 
         {/* Privacy view */}
