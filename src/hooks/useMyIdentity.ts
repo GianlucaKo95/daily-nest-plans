@@ -7,6 +7,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { getMyMemberId, setMyMemberId, clearMyMemberId, getClaimedMemberIds } from "@/lib/familyId";
+import { supabase } from "@/lib/supabase";
 
 interface UseMyIdentityReturn {
   myMemberId: string | null;
@@ -37,15 +38,35 @@ export function useMyIdentity(
     return () => { cancelled = true; };
   }, [userId]);
 
-  // Load all claimed member_ids for the family
+  // Load all claimed member_ids for the family + subscribe to realtime changes
   useEffect(() => {
     if (!familyId) return;
     let cancelled = false;
+
+    // Initial load
     (async () => {
       const claimed = await getClaimedMemberIds(familyId);
       if (!cancelled) setClaimedMemberIds(claimed);
     })();
-    return () => { cancelled = true; };
+
+    // Realtime: reload whenever any membership changes
+    if (!supabase) return;
+    const channel = supabase
+      .channel(`memberships:${familyId}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "family_memberships", filter: `family_id=eq.${familyId}` },
+        async () => {
+          const claimed = await getClaimedMemberIds(familyId);
+          if (!cancelled) setClaimedMemberIds(claimed);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      cancelled = true;
+      supabase.removeChannel(channel);
+    };
   }, [familyId]);
 
   const setIdentity = useCallback(async (memberId: string): Promise<boolean> => {

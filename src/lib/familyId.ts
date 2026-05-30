@@ -50,10 +50,10 @@ export async function createFamily(userId: string, name?: string): Promise<strin
     return null;
   }
 
-  const familyId  = generateUUID();
+  const familyId   = generateUUID();
   const inviteCode = generateInviteCode();
 
-  // Step 1: Insert family
+  // Step 1: Insert family — name is display-only, no unique constraint needed
   const { data: familyData, error: familyError } = await supabase
     .from("families")
     .insert({ id: familyId, owner_id: userId, invite_code: inviteCode, name: name ?? null })
@@ -62,6 +62,10 @@ export async function createFamily(userId: string, name?: string): Promise<strin
 
   if (familyError || !familyData) {
     console.error("[createFamily] Insert family error:", JSON.stringify(familyError));
+    // If it's a unique constraint on name, give a clearer error
+    if (familyError?.code === "23505") {
+      console.error("[createFamily] Unique constraint violation — run the SQL to drop the unique index on families.name");
+    }
     return null;
   }
 
@@ -255,28 +259,50 @@ export async function setMyMemberId(
   memberId: string
 ): Promise<boolean> {
   if (!supabase) return false;
+
+  // Check if another user already claimed this member
+  const { data: existing } = await supabase
+    .from("family_memberships")
+    .select("user_id")
+    .eq("family_id", familyId)
+    .eq("member_id", memberId)
+    .neq("user_id", userId)
+    .maybeSingle();
+
+  if (existing) {
+    console.warn("[setMyMemberId] member already claimed by another user");
+    return false;
+  }
+
   const { error } = await supabase
     .from("family_memberships")
     .update({ member_id: memberId })
     .eq("user_id", userId)
     .eq("family_id", familyId);
+
   if (error) { console.error("[setMyMemberId] error:", error); return false; }
   localStorage.setItem("family-planner-my-member-id", memberId);
   return true;
 }
 
 export async function getMyMemberId(userId: string): Promise<string | null> {
-  // Check cache first
-  const cached = localStorage.getItem("family-planner-my-member-id");
-  if (cached) return cached;
+  if (!supabase) {
+    // Offline fallback
+    return localStorage.getItem("family-planner-my-member-id");
+  }
 
-  if (!supabase) return null;
+  // Always fetch from Supabase — user identity is server-authoritative
   const { data, error } = await supabase
     .from("family_memberships")
     .select("member_id")
     .eq("user_id", userId)
     .maybeSingle();
-  if (error || !data?.member_id) return null;
+
+  if (error || !data?.member_id) {
+    localStorage.removeItem("family-planner-my-member-id");
+    return null;
+  }
+
   localStorage.setItem("family-planner-my-member-id", data.member_id);
   return data.member_id;
 }
