@@ -13,6 +13,7 @@ import { MemberSelect, MemberAvatar } from "./MemberSelect";
 import { ShoppingItemEditDialog } from "./ShoppingItemEditDialog";
 import { ShoppingAISuggestions } from "./ShoppingAISuggestions";
 import { useShoppingHistory } from "@/hooks/useShoppingHistory";
+import { useBringSync } from "@/hooks/useBringSync";
 
 const SHOPPING_SUGGESTIONS: { name: string; aliases?: string[] }[] = [
   // ── Milchprodukte ──────────────────────────────────────────────────────
@@ -206,6 +207,7 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
 
   // Shopping history for AI
   const { recordPurchase, loadHistory } = useShoppingHistory(familyId ?? null);
+  const { pushItem, completeItem, enabled: bringEnabled, toggleSync } = useBringSync(familyId ?? null);
   const [history, setHistory] = useState<{ name: string; completed_at: string; day_of_week: number }[]>([]);
 
   useEffect(() => {
@@ -239,6 +241,8 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
       onItemsChange([newItem, ...items]);
       setNewItemName("");
       setNewItemAssignee(undefined);
+      // Push to Bring! automatically
+      pushItem(newItem);
     }
   };
 
@@ -248,7 +252,6 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
     onItemsChange(
       items.map((i) => i.id === id ? { ...i, checked: !i.checked } : i)
     );
-    // Record purchase when item is checked off (not unchecked)
     if (item && !wasChecked) {
       recordPurchase(item.name);
       setHistory((h) => [{
@@ -256,6 +259,8 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
         completed_at: new Date().toISOString(),
         day_of_week: new Date().getDay(),
       }, ...h]);
+      // Mark complete in Bring! automatically
+      completeItem(item);
     }
   };
 
@@ -307,9 +312,23 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
 
       <Card className="card-hover">
         <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-            <ShoppingCart className="h-5 w-5 text-primary" />
-            Einkaufsliste
+          <CardTitle className="flex items-center justify-between gap-2 text-lg font-semibold">
+            <div className="flex items-center gap-2">
+              <ShoppingCart className="h-5 w-5 text-primary" />
+              Einkaufsliste
+            </div>
+            <button
+              onClick={() => toggleSync(!bringEnabled)}
+              title={bringEnabled ? "Bring! Sync aktiv — klicken zum Deaktivieren" : "Bring! Sync aktivieren"}
+              className={`flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium transition-colors ${
+                bringEnabled
+                  ? "bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400"
+                  : "bg-muted text-muted-foreground hover:bg-orange-50 hover:text-orange-500"
+              }`}
+            >
+              <span className="text-sm">🛍️</span>
+              {bringEnabled ? "Bring! aktiv" : "Bring! sync"}
+            </button>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">

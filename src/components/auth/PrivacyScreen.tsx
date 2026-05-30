@@ -7,7 +7,7 @@
  */
 
 import { useState } from "react";
-import { Download, Trash2, Shield, AlertTriangle, Loader2, ChevronRight } from "lucide-react";
+import { Download, Trash2, Shield, AlertTriangle, Loader2, ChevronRight, CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,6 +18,7 @@ interface PrivacyScreenProps {
   userEmail: string | null;
   familyId: string | null;
   onAccountDeleted: () => void;
+  onClearCalendar?: () => void;
   // All data for export
   exportData: {
     familyMembers: unknown;
@@ -38,11 +39,13 @@ export function PrivacyScreen({
   userEmail,
   familyId,
   onAccountDeleted,
+  onClearCalendar,
   exportData,
 }: PrivacyScreenProps) {
   const [deleteConfirmEmail, setDeleteConfirmEmail] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showClearCalendarConfirm, setShowClearCalendarConfirm] = useState(false);
   const { toast } = useToast();
 
   // ── Datenexport ────────────────────────────────────────────────────────
@@ -186,6 +189,57 @@ export function PrivacyScreen({
           </Button>
         </CardContent>
       </Card>
+
+      {/* Kalender leeren */}
+      {onClearCalendar && (
+        <Card className="border-destructive/30">
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-base font-semibold text-destructive">
+              <CalendarDays className="h-4 w-4" />
+              Kalender leeren
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex gap-3 p-3 rounded-lg bg-destructive/5 border border-destructive/20">
+              <AlertTriangle className="h-4 w-4 text-destructive shrink-0 mt-0.5" />
+              <p className="text-sm text-destructive">
+                Alle Termine werden unwiderruflich gelöscht. Feiertage und Geburtstage bleiben erhalten.
+              </p>
+            </div>
+            {!showClearCalendarConfirm ? (
+              <Button
+                variant="outline"
+                className="gap-2 border-destructive/30 text-destructive hover:bg-destructive hover:text-destructive-foreground"
+                onClick={() => setShowClearCalendarConfirm(true)}
+              >
+                <Trash2 className="h-4 w-4" />
+                Kalender leeren
+                <ChevronRight className="h-4 w-4 ml-auto" />
+              </Button>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm font-medium">Bist du sicher? Alle Termine werden gelöscht.</p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="destructive"
+                    className="gap-2"
+                    onClick={() => {
+                      onClearCalendar();
+                      setShowClearCalendarConfirm(false);
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Jetzt leeren
+                  </Button>
+                  <Button variant="outline" onClick={() => setShowClearCalendarConfirm(false)}>
+                    Abbrechen
+                  </Button>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Account löschen */}
       <Card className="border-destructive/30">

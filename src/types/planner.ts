@@ -45,6 +45,8 @@ export type RoutineTime = "morning" | "evening";
 
 export type EventCategory = "Feiertage" | string; // "Feiertage" is system-reserved
 
+export type ReminderOffset = "none" | "5min" | "15min" | "30min" | "1h" | "2h" | "1d" | "departure";
+
 export interface CalendarEvent {
   id: string;
   title: string;
@@ -59,6 +61,7 @@ export interface CalendarEvent {
   birthYear?: number; // Year of birth, used for birthday events to calculate age
   source?: "holiday-sync" | "manual"; // origin of the event
   category?: EventCategory; // "Feiertage" is locked / read-only
+  reminder?: ReminderOffset; // push notification reminder offset
 }
 
 export interface Routine {
@@ -110,6 +113,14 @@ export interface MealIngredient {
   quantity?: string;
 }
 
+export interface MealNutrition {
+  kcal:    number;
+  protein: number; // g
+  carbs:   number; // g
+  fat:     number; // g
+  fiber?:  number; // g
+}
+
 export interface MealPlan {
   id: string;
   date: Date;
@@ -118,6 +129,7 @@ export interface MealPlan {
   notes?: string;
   assignedTo?: string; // FamilyMember id (who's cooking)
   ingredients?: MealIngredient[];
+  nutrition?: MealNutrition; // per serving
 }
 
 export interface Reward {

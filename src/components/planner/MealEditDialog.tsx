@@ -50,8 +50,9 @@ export function MealEditDialog({
   defaultDate,
   defaultMealType,
 }: MealEditDialogProps) {
-  const [title, setTitle] = useState("");
-  const [notes, setNotes] = useState("");
+  const [title, setTitle]             = useState("");
+  const [notes, setNotes]             = useState("");
+  const [nutrition, setNutrition]     = useState<MealPlan["nutrition"]>(undefined);
   const [mealType, setMealType] = useState<MealType>("dinner");
   const [date, setDate] = useState<Date>(new Date());
   const [assignedTo, setAssignedTo] = useState<string>("");
@@ -63,6 +64,7 @@ export function MealEditDialog({
     if (meal) {
       setTitle(meal.title);
       setNotes(meal.notes || "");
+      setNutrition(meal.nutrition);
       setMealType(meal.mealType);
       setDate(new Date(meal.date));
       setAssignedTo(meal.assignedTo || "");
@@ -102,6 +104,7 @@ export function MealEditDialog({
       date,
       assignedTo: assignedTo || undefined,
       ingredients: finalIngredients.length > 0 ? finalIngredients : undefined,
+      nutrition: nutrition || undefined,
     };
 
     onSave(updatedMeal);
@@ -256,10 +259,11 @@ export function MealEditDialog({
           {/* KI Rezept Generator */}
           <RecipeAI
             currentServings={4}
-            onApply={({ title: recipeTitle, notes: recipeNotes, ingredients: recipeIngredients }) => {
+            onApply={({ title: recipeTitle, notes: recipeNotes, ingredients: recipeIngredients, nutrition: recipeNutrition }) => {
               setTitle(recipeTitle);
               setNotes(recipeNotes);
               setIngredients(recipeIngredients);
+              if (recipeNutrition) setNutrition(recipeNutrition);
             }}
             onAddToShoppingList={onAddShoppingItems}
           />

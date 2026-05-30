@@ -218,98 +218,149 @@ export function exportToICal(events: CalendarEvent[], calendarName = "Family Pla
 // Parse iCal format and extract events
 export function importFromICal(icalString: string): CalendarEvent[] {
   const events: CalendarEvent[] = [];
-  const lines = icalString.replace(/\r\n[ \t]/g, "").replace(/\n[ \t]/g, "").split(/\r?\n/);
-  
-  let currentEvent: Partial<CalendarEvent> | null = null;
-  
+
+  // Unfold iCal line continuations (CRLF/LF + whitespace = continuation)
+  const unfolded = icalString
+    .replace(/\r\n[ \t]/g, "")
+    .replace(/\n[ \t]/g, "");
+  const lines = unfolded.split(/\r?\n/);
+
+  let currentEvent: (Partial<CalendarEvent> & {
+    _dtStartKey?: string; _dtStartRaw?: string;
+    _dtEndKey?: string;   _dtEndRaw?: string;
+  }) | null = null;
+
   for (const line of lines) {
     if (line === "BEGIN:VEVENT") {
-      currentEvent = {
-        id: generateUUID(),
-        assignedTo: [],
-        recurrence: "none",
-        isAllDay: false,
-      };
+      currentEvent = { id: generateUUID(), assignedTo: [], recurrence: "none", isAllDay: false };
     } else if (line === "END:VEVENT" && currentEvent) {
-      if (currentEvent.title && currentEvent.date) {
-        // Auto-fix overnight events: if endTime <= startTime and no endDate, set endDate to next day
-        if (!currentEvent.isAllDay && currentEvent.time && currentEvent.endTime && currentEvent.endTime <= currentEvent.time && !currentEvent.endDate) {
-          const nextDay = new Date(currentEvent.date);
-          nextDay.setDate(nextDay.getDate() + 1);
-          currentEvent.endDate = nextDay;
+
+      // ── Parse DTSTART ────────────────────────────────────────────────────
+      if (currentEvent._dtStartKey && currentEvent._dtStartRaw) {
+        const { date, time, isAllDay } = parseICalDateTime(currentEvent._dtStartKey, currentEvent._dtStartRaw);
+        currentEvent.date     = date;
+        currentEvent.time     = time;
+        currentEvent.isAllDay = isAllDay;
+      }
+
+      // ── Parse DTEND ──────────────────────────────────────────────────────
+      if (currentEvent._dtEndKey && currentEvent._dtEndRaw && currentEvent.date) {
+        const { date: endDate, time: endTime, isAllDay: endAllDay } =
+          parseICalDateTime(currentEvent._dtEndKey, currentEvent._dtEndRaw);
+
+        if (endAllDay || currentEvent.isAllDay) {
+          // All-day: DTEND is exclusive → subtract one day
+          const excl = new Date(endDate);
+          excl.setDate(excl.getDate() - 1);
+          if (excl.toDateString() !== currentEvent.date.toDateString()) {
+            currentEvent.endDate = excl;
+          }
+        } else {
+          currentEvent.endTime = endTime;
+          if (endDate.toDateString() !== currentEvent.date.toDateString()) {
+            currentEvent.endDate = endDate;
+          }
         }
+      }
+
+      // ── Auto-fix overnight timed events ──────────────────────────────────
+      if (
+        !currentEvent.isAllDay &&
+        currentEvent.time && currentEvent.endTime &&
+        currentEvent.endTime <= currentEvent.time &&
+        !currentEvent.endDate
+      ) {
+        const next = new Date(currentEvent.date!);
+        next.setDate(next.getDate() + 1);
+        currentEvent.endDate = next;
+      }
+
+      // Clean temp fields
+      delete currentEvent._dtStartKey; delete currentEvent._dtStartRaw;
+      delete currentEvent._dtEndKey;   delete currentEvent._dtEndRaw;
+
+      if (currentEvent.title && currentEvent.date) {
         events.push(currentEvent as CalendarEvent);
       }
       currentEvent = null;
+
     } else if (currentEvent) {
       const colonIdx = line.indexOf(":");
       if (colonIdx === -1) continue;
-      const key = line.slice(0, colonIdx);
+      const key   = line.slice(0, colonIdx);
       const value = line.slice(colonIdx + 1);
-      
+
       if (key === "SUMMARY") {
-        currentEvent.title = value.replace(/\\([,;])/g, "$1");
+        currentEvent.title = value.replace(/\\n/g, " ").replace(/\\([,;:\\])/g, "$1").trim();
       } else if (key.startsWith("DTSTART")) {
-        const isAllDay = key.includes("VALUE=DATE");
-        currentEvent.isAllDay = isAllDay;
-        currentEvent.date = parseICalDate(value);
-        if (!isAllDay && value.includes("T")) {
-          currentEvent.time = `${value.slice(9, 11)}:${value.slice(11, 13)}`;
-        }
+        currentEvent._dtStartKey = key;
+        currentEvent._dtStartRaw = value;
       } else if (key.startsWith("DTEND")) {
-        const isAllDayEnd = key.includes("VALUE=DATE");
-        if (isAllDayEnd) {
-          // For all-day events, iCal DTEND is exclusive, so subtract one day
-          const endDate = parseICalDate(value);
-          endDate.setDate(endDate.getDate() - 1);
-          // Only set endDate if it differs from start date
-          if (currentEvent.date && endDate.toDateString() !== currentEvent.date.toDateString()) {
-            currentEvent.endDate = endDate;
-          }
-        } else if (value.includes("T")) {
-          const endDate = parseICalDate(value);
-          currentEvent.endTime = `${value.slice(9, 11)}:${value.slice(11, 13)}`;
-          // Set endDate if it differs from start date
-          if (currentEvent.date && endDate.toDateString() !== currentEvent.date.toDateString()) {
-            currentEvent.endDate = endDate;
-          }
-        }
+        currentEvent._dtEndKey = key;
+        currentEvent._dtEndRaw = value;
       } else if (key === "RRULE") {
-        if (value.includes("FREQ=DAILY")) currentEvent.recurrence = "daily";
-        else if (value.includes("FREQ=WEEKLY")) currentEvent.recurrence = "weekly";
+        if (value.includes("FREQ=DAILY"))        currentEvent.recurrence = "daily";
+        else if (value.includes("FREQ=WEEKLY"))  currentEvent.recurrence = "weekly";
         else if (value.includes("FREQ=MONTHLY")) currentEvent.recurrence = "monthly";
-        else if (value.includes("FREQ=YEARLY")) currentEvent.recurrence = "yearly";
+        else if (value.includes("FREQ=YEARLY"))  currentEvent.recurrence = "yearly";
+      } else if (key === "DESCRIPTION") {
+        currentEvent.notes = value.replace(/\\n/g, "\n").replace(/\\([,;:\\])/g, "$1").trim() || undefined;
       }
     }
   }
-  
+
   return mergeSeriesEvents(events);
 }
 
-function parseICalDate(dateStr: string): Date {
-  // Remove timezone suffix (Z or +/-offset)
-  const cleanDate = dateStr.replace(/Z$/, "").replace(/[+-]\d{4}$/, "");
-  
-  if (cleanDate.length === 8) {
-    // YYYYMMDD format
-    return new Date(
-      parseInt(cleanDate.slice(0, 4)),
-      parseInt(cleanDate.slice(4, 6)) - 1,
-      parseInt(cleanDate.slice(6, 8))
-    );
-  } else if (cleanDate.length >= 15) {
-    // YYYYMMDDTHHmmss format
-    return new Date(
-      parseInt(cleanDate.slice(0, 4)),
-      parseInt(cleanDate.slice(4, 6)) - 1,
-      parseInt(cleanDate.slice(6, 8)),
-      parseInt(cleanDate.slice(9, 11)),
-      parseInt(cleanDate.slice(11, 13))
-    );
+/**
+ * Parse an iCal DTSTART/DTEND key+value into a local Date + time string.
+ *
+ * Handles all four iCal datetime formats:
+ *   DATE-only    DTSTART;VALUE=DATE:20260529       → allDay, no time
+ *   UTC          DTSTART:20260529T160000Z           → convert UTC→local
+ *   TZID         DTSTART;TZID=Europe/Berlin:20260529T180000 → treat as local
+ *   Floating     DTSTART:20260529T180000            → treat as local
+ */
+function parseICalDateTime(
+  key: string,
+  value: string,
+): { date: Date; time?: string; isAllDay: boolean } {
+  const isDateOnly = key.includes("VALUE=DATE") || /^\d{8}$/.test(value.trim());
+  const isUTC      = value.endsWith("Z");
+  const clean      = value.replace(/Z$/, "");
+
+  if (isDateOnly || clean.length === 8) {
+    const y = parseInt(clean.slice(0, 4));
+    const m = parseInt(clean.slice(4, 6)) - 1;
+    const d = parseInt(clean.slice(6, 8));
+    return { date: new Date(y, m, d), isAllDay: true };
   }
-  
-  return new Date(dateStr);
+
+  if (clean.length >= 15) {
+    const y  = parseInt(clean.slice(0, 4));
+    const mo = parseInt(clean.slice(4, 6)) - 1;
+    const d  = parseInt(clean.slice(6, 8));
+    const h  = parseInt(clean.slice(9, 11));
+    const mi = parseInt(clean.slice(11, 13));
+
+    // Parse as UTC or local
+    const dt = isUTC
+      ? new Date(Date.UTC(y, mo, d, h, mi))
+      : new Date(y, mo, d, h, mi);
+
+    // Extract local date and time from the parsed timestamp
+    const localDate = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+    const localTime = `${dt.getHours().toString().padStart(2, "0")}:${dt.getMinutes().toString().padStart(2, "0")}`;
+
+    return { date: localDate, time: localTime, isAllDay: false };
+  }
+
+  // Fallback
+  const dt = new Date(value);
+  return { date: new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()), isAllDay: false };
 }
+
+
 
 // Download helper
 export function downloadFile(content: string, filename: string, mimeType: string) {

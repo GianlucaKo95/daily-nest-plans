@@ -27,6 +27,7 @@ interface RecipeResult {
   ingredients: { name: string; quantity: string }[];
   steps:       string[];
   tips?:       string;
+  nutrition:   { kcal: number; protein: number; carbs: number; fat: number; fiber: number };
 }
 
 interface RecipeAIProps {
@@ -34,6 +35,7 @@ interface RecipeAIProps {
     title:       string;
     notes:       string;
     ingredients: MealIngredient[];
+    nutrition?:  { kcal: number; protein: number; carbs: number; fat: number; fiber: number };
   }) => void;
   onAddToShoppingList?: (items: ShoppingItem[]) => void;
   currentServings?: number;
@@ -74,13 +76,21 @@ Antworte NUR mit einem JSON-Objekt (kein Markdown, keine Erklärung außerhalb):
     "Schritt 1: ...",
     "Schritt 2: ..."
   ],
-  "tips": "Optionaler Tipp (oder null)"
+  "tips": "Optionaler Tipp (oder null)",
+  "nutrition": {
+    "kcal": 520,
+    "protein": 28,
+    "carbs": 45,
+    "fat": 18,
+    "fiber": 6
+  }
 }
 
 Wichtig:
 - Alle Mengenangaben für ${currentServings} Personen
 - Schritte detailliert und klar formuliert
 - Auf Deutsch
+- nutrition = realistische Nährwerte PRO PORTION (nicht gesamt)
 - Bei veganen/vegetarischen Gerichten alle tierischen Produkte weglassen`;
 
       const recipeText = await callClaude(recipePrompt, 1500);
@@ -98,7 +108,6 @@ Wichtig:
   const handleApply = () => {
     if (!recipe) return;
 
-    // Format recipe as notes
     const notes = [
       `⏱ Vorbereitung: ${recipe.prepTime} | Kochen: ${recipe.cookTime} | Portionen: ${recipe.servings}`,
       "",
@@ -113,7 +122,7 @@ Wichtig:
       quantity: ing.quantity,
     }));
 
-    onApply({ title: recipe.title, notes, ingredients });
+    onApply({ title: recipe.title, notes, ingredients, nutrition: recipe.nutrition });
     setApplied(true);
   };
 
@@ -188,6 +197,26 @@ Wichtig:
                   ⏱ Vorbereitung: {recipe.prepTime} · Kochen: {recipe.cookTime} · {recipe.servings} Portionen
                 </p>
               </div>
+
+              {/* Nutrition */}
+              {recipe.nutrition && (
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[
+                    { label: "Kalorien", value: recipe.nutrition.kcal, unit: "kcal", color: "bg-orange-50 dark:bg-orange-950/30 text-orange-600 dark:text-orange-400" },
+                    { label: "Protein",  value: recipe.nutrition.protein, unit: "g", color: "bg-blue-50 dark:bg-blue-950/30 text-blue-600 dark:text-blue-400" },
+                    { label: "Kohlenhydr.", value: recipe.nutrition.carbs, unit: "g", color: "bg-yellow-50 dark:bg-yellow-950/30 text-yellow-600 dark:text-yellow-400" },
+                    { label: "Fett",     value: recipe.nutrition.fat, unit: "g", color: "bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400" },
+                    { label: "Ballaststoffe", value: recipe.nutrition.fiber, unit: "g", color: "bg-green-50 dark:bg-green-950/30 text-green-600 dark:text-green-400" },
+                  ].map((n) => (
+                    <div key={n.label} className={`rounded-lg p-2 text-center ${n.color}`}>
+                      <p className="text-sm font-bold leading-none">{n.value}</p>
+                      <p className="text-[0.6rem] opacity-80">{n.unit}</p>
+                      <p className="text-[0.55rem] opacity-60 mt-0.5 leading-tight">{n.label}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="text-[0.6rem] text-muted-foreground -mt-1">Nährwerte pro Portion (ca.)</p>
 
               {/* Ingredients */}
               <div>

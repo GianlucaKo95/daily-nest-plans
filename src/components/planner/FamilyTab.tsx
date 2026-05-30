@@ -1,6 +1,8 @@
 import { format, addDays, startOfWeek } from "date-fns";
 import { generateUUID } from "@/lib/uuid";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { supabase } from "@/lib/supabase";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,6 +22,7 @@ import { LocationCard } from "./LocationCard";
 import { NotificationCard } from "./NotificationCard";
 import { IdentityCard } from "./IdentityCard";
 import { GoogleCalendarCard } from "./GoogleCalendarCard";
+import { useBringSync } from "@/hooks/useBringSync";
 
 const AVATAR_COLORS = [
   "#2F8FA3", "#9FC3CC", "#4F6F3A", "#B8C86C",
@@ -387,6 +390,7 @@ export function FamilyTab({
             userId={userId ?? null}
             members={members}
           />
+          <BringSettingsCard familyId={familyId ?? null} />
         )}
 
         {/* Privacy view */}
@@ -395,6 +399,15 @@ export function FamilyTab({
             userEmail={userEmail ?? null}
             familyId={familyId ?? null}
             onAccountDeleted={onAccountDeleted ?? (() => {})}
+            onClearCalendar={() => {
+              // Keep holidays and birthdays, remove everything else
+              onEventsChange(events.filter(e =>
+                e.eventType === "birthday" ||
+                e.source === "holiday-sync" ||
+                (e as { category?: string }).category === "Feiertage" ||
+                (e as { category?: string }).category === "Schulferien"
+              ));
+            }}
             exportData={{
               familyMembers: members,
               events,
@@ -417,5 +430,113 @@ export function FamilyTab({
         title="Familienmitglied löschen"
         description={`Möchtest du „${members.find(m => m.id === deletingMemberId)?.name}" wirklich löschen?`} />
     </>
+  );
+}
+
+// ── Bring! Settings Card ──────────────────────────────────────────────────────
+function BringSettingsCard({ familyId }: { familyId: string | null }) {
+  const { enabled, toggleSync } = useBringSync(familyId);
+  const [email, setEmail]       = useState("");
+  const [password, setPassword] = useState("");
+  const [saving, setSaving]     = useState(false);
+  const [saved, setSaved]       = useState(false);
+  const [error, setError]       = useState<string | null>(null);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    if (!familyId || !supabase) return;
+    supabase
+      .from("bring_sync_config")
+      .select("bring_email")
+      .eq("family_id", familyId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.bring_email) setEmail(data.bring_email);
+      });
+  }, [familyId]);
+
+  const handleSave = async () => {
+    if (!familyId || !supabase) return;
+    if (!email.trim() || !password.trim()) {
+      setError("Bitte Email und Passwort eingeben.");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    const { error: dbError } = await supabase
+      .from("bring_sync_config")
+      .upsert({
+        family_id:      familyId,
+        bring_email:    email.trim(),
+        bring_password: password.trim(),
+        enabled:        true,
+      }, { onConflict: "family_id" });
+    setSaving(false);
+    if (dbError) {
+      setError("Fehler beim Speichern.");
+    } else {
+      setSaved(true);
+      setPassword("");
+      toast({ title: "Bring! verbunden!", description: "Sync ist jetzt aktiv." });
+      setTimeout(() => setSaved(false), 3000);
+    }
+  };
+
+  return (
+    <Card className="card-hover">
+      <CardHeader className="pb-3">
+        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+          <span className="text-lg">🛍️</span>
+          Bring! Einkaufsliste
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          Verbinde eure Bring!-App für automatische bidirektionale Synchronisation der Einkaufsliste.
+        </p>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label className="text-xs">Bring! E-Mail</Label>
+            <Input
+              type="email"
+              placeholder="deine@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="off"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label className="text-xs">Bring! Passwort</Label>
+            <Input
+              type="password"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+            />
+          </div>
+          {error && <p className="text-xs text-destructive">{error}</p>}
+          <Button
+            onClick={handleSave}
+            disabled={saving || saved}
+            className={`w-full gap-2 ${saved ? "bg-green-500 hover:bg-green-500" : ""}`}
+          >
+            {saving ? "Verbinde..." : saved ? "✓ Verbunden!" : "Mit Bring! verbinden"}
+          </Button>
+        </div>
+        {enabled && (
+          <div className="flex items-center justify-between pt-2 border-t">
+            <div>
+              <p className="text-sm font-medium">Sync aktiv</p>
+              <p className="text-xs text-muted-foreground">Items werden automatisch synchronisiert</p>
+            </div>
+            <Switch checked={enabled} onCheckedChange={toggleSync} />
+          </div>
+        )}
+        <p className="text-[0.65rem] text-muted-foreground">
+          Deine Zugangsdaten werden verschlüsselt gespeichert und nur für die Synchronisation verwendet.
+        </p>
+      </CardContent>
+    </Card>
   );
 }

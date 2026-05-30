@@ -23,6 +23,10 @@ import { de } from "date-fns/locale";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
+interface MealNutrition {
+  kcal: number; protein: number; carbs: number; fat: number; fiber: number;
+}
+
 interface WeekPlan {
   day: string;
   date: string;
@@ -30,6 +34,10 @@ interface WeekPlan {
   lunch?: string;
   dinner?: string;
   snack?: string;
+  nutritionBreakfast?: MealNutrition;
+  nutritionLunch?:     MealNutrition;
+  nutritionDinner?:    MealNutrition;
+  nutritionSnack?:     MealNutrition;
 }
 
 interface ResteSuggestion {
@@ -159,11 +167,16 @@ Antworte NUR mit diesem JSON-Array (kein Markdown):
     "breakfast": "z.B. Haferbrei mit Beeren",
     "lunch": "z.B. Gemüsesuppe mit Brot",
     "dinner": "z.B. Spaghetti Bolognese",
-    "snack": "z.B. Apfel und Nüsse"
+    "snack": "z.B. Apfel und Nüsse",
+    "nutritionBreakfast": { "kcal": 320, "protein": 10, "carbs": 55, "fat": 7, "fiber": 6 },
+    "nutritionLunch":     { "kcal": 480, "protein": 18, "carbs": 60, "fat": 12, "fiber": 8 },
+    "nutritionDinner":    { "kcal": 620, "protein": 28, "carbs": 65, "fat": 18, "fiber": 5 },
+    "nutritionSnack":     { "kcal": 150, "protein": 3, "carbs": 20, "fat": 5, "fiber": 3 }
   },
   ... (für alle 7 Tage, Tue-Son mit korrekten Daten: ${days.map(d => d.date).join(", ")})
 ]
-Alle Gerichte auf Deutsch. Snack optional (kann null sein).`, 2000);
+Alle Gerichte auf Deutsch. Snack optional (kann null sein).
+nutrition = realistische Nährwerte PRO PORTION.`, 3000);
 
       setPlan(JSON.parse(text));
     } catch {
@@ -175,27 +188,28 @@ Alle Gerichte auf Deutsch. Snack optional (kann null sein).`, 2000);
 
   const applyPlan = () => {
     if (!plan) return;
-    const mealTypeMap: { key: keyof WeekPlan; type: MealType }[] = [
-      { key: "breakfast", type: "breakfast" },
-      { key: "lunch",     type: "lunch" },
-      { key: "dinner",    type: "dinner" },
-      { key: "snack",     type: "snack" },
+    const mealTypeMap: { key: keyof WeekPlan; type: MealType; nutritionKey: keyof WeekPlan }[] = [
+      { key: "breakfast", type: "breakfast", nutritionKey: "nutritionBreakfast" },
+      { key: "lunch",     type: "lunch",     nutritionKey: "nutritionLunch" },
+      { key: "dinner",    type: "dinner",    nutritionKey: "nutritionDinner" },
+      { key: "snack",     type: "snack",     nutritionKey: "nutritionSnack" },
     ];
 
     const newMeals: MealPlan[] = [];
     plan.forEach((day) => {
-      mealTypeMap.forEach(({ key, type }) => {
-        const title = day[key];
+      mealTypeMap.forEach(({ key, type, nutritionKey }) => {
+        const title = day[key] as string | undefined;
         if (!title) return;
-        // Skip if already exists
         const date = new Date(day.date);
         const exists = meals.some(
           (m) => format(new Date(m.date), "yyyy-MM-dd") === day.date && m.mealType === type
         );
         if (!exists) {
+          const nutrition = day[nutritionKey] as MealNutrition | undefined;
           newMeals.push({
             id: generateUUID(), title, date, mealType: type,
             assignedTo: undefined, notes: undefined, ingredients: [],
+            nutrition: nutrition || undefined,
           });
         }
       });
@@ -225,16 +239,51 @@ Alle Gerichte auf Deutsch. Snack optional (kann null sein).`, 2000);
 
       {plan && !loading && (
         <div className="space-y-2 animate-fade-in">
-          <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
-            {plan.map((day) => (
-              <div key={day.date} className="p-3 rounded-xl bg-white/70 dark:bg-white/5 border space-y-1">
-                <p className="text-xs font-bold text-violet-600 dark:text-violet-400 uppercase tracking-wide">{day.day}</p>
-                {day.breakfast && <p className="text-xs text-foreground">🍳 {day.breakfast}</p>}
-                {day.lunch     && <p className="text-xs text-foreground">🥗 {day.lunch}</p>}
-                {day.dinner    && <p className="text-xs text-foreground">🍽️ {day.dinner}</p>}
-                {day.snack     && <p className="text-xs text-muted-foreground">🍎 {day.snack}</p>}
-              </div>
-            ))}
+          <div className="max-h-80 overflow-y-auto space-y-2 pr-1">
+            {plan.map((day) => {
+              // Sum up daily nutrition
+              const dayNutrition = [
+                day.nutritionBreakfast,
+                day.nutritionLunch,
+                day.nutritionDinner,
+                day.nutritionSnack,
+              ].filter(Boolean).reduce(
+                (acc, n) => ({
+                  kcal:    acc.kcal    + (n?.kcal    ?? 0),
+                  protein: acc.protein + (n?.protein ?? 0),
+                  carbs:   acc.carbs   + (n?.carbs   ?? 0),
+                  fat:     acc.fat     + (n?.fat     ?? 0),
+                }),
+                { kcal: 0, protein: 0, carbs: 0, fat: 0 }
+              );
+              const hasNutrition = dayNutrition.kcal > 0;
+
+              return (
+                <div key={day.date} className="p-3 rounded-xl bg-white/70 dark:bg-white/5 border space-y-1.5">
+                  <p className="text-xs font-bold text-violet-600 dark:text-violet-400 uppercase tracking-wide">{day.day}</p>
+                  {day.breakfast && <p className="text-xs text-foreground">🍳 {day.breakfast}</p>}
+                  {day.lunch     && <p className="text-xs text-foreground">🥗 {day.lunch}</p>}
+                  {day.dinner    && <p className="text-xs text-foreground">🍽️ {day.dinner}</p>}
+                  {day.snack     && <p className="text-xs text-muted-foreground">🍎 {day.snack}</p>}
+                  {hasNutrition && (
+                    <div className="flex gap-2 pt-1 flex-wrap">
+                      <span className="text-[0.6rem] px-1.5 py-0.5 rounded bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 font-medium">
+                        {dayNutrition.kcal} kcal
+                      </span>
+                      <span className="text-[0.6rem] px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400">
+                        {dayNutrition.protein}g Protein
+                      </span>
+                      <span className="text-[0.6rem] px-1.5 py-0.5 rounded bg-yellow-100 dark:bg-yellow-900/30 text-yellow-600 dark:text-yellow-400">
+                        {dayNutrition.carbs}g Carbs
+                      </span>
+                      <span className="text-[0.6rem] px-1.5 py-0.5 rounded bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400">
+                        {dayNutrition.fat}g Fett
+                      </span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
           <Button
             onClick={applyPlan}
