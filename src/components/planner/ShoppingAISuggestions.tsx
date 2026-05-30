@@ -3,14 +3,11 @@
  *
  * Uses Claude API to analyze shopping history, meals and calendar events
  * and suggest items that are likely needed soon.
- *
- * Shows as a collapsible section at the top of the shopping list.
  */
 
 import { callClaude } from "@/lib/claudeProxy";
 import { useState, useEffect, useCallback } from "react";
 import { Sparkles, Plus, RefreshCw, ChevronDown, ChevronUp, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getShoppingEmoji } from "@/lib/shoppingEmoji";
 import { CalendarEvent, MealPlan, ShoppingItem } from "@/types/planner";
@@ -21,14 +18,15 @@ interface ShoppingAISuggestionsProps {
   history:   { name: string; completed_at: string; day_of_week: number }[];
   meals:     MealPlan[];
   events:    CalendarEvent[];
-  items:     ShoppingItem[];          // current list (to avoid duplicates)
+  items:     ShoppingItem[];
   onAddItem: (item: ShoppingItem) => void;
 }
 
 interface AISuggestion {
-  name:   string;
-  reason: string;
-  urgent: boolean;
+  name:     string;
+  reason:   string;
+  urgent:   boolean;
+  category?: string;
 }
 
 const DISMISSED_KEY = "shopping-ai-dismissed";
@@ -75,47 +73,68 @@ export function ShoppingAISuggestions({
     setError(null);
 
     try {
-      // Build context for Claude
-      const today      = new Date();
-      const dayNames   = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
-      const todayName  = dayNames[today.getDay()];
+      const today     = new Date();
+      const dayNames  = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+      const todayName = dayNames[today.getDay()];
 
-      // Summarize history: name → [dates bought]
+      // ── History analysis with purchase frequency ───────────────────────
       const historyMap: Record<string, string[]> = {};
       history.forEach((h) => {
         if (!historyMap[h.name]) historyMap[h.name] = [];
         historyMap[h.name].push(h.completed_at.slice(0, 10));
       });
 
-      // Upcoming meals (next 7 days)
+      const historyText = Object.entries(historyMap)
+        .sort(([, a], [, b]) => b.length - a.length)
+        .slice(0, 40)
+        .map(([name, dates]) => {
+          const sorted = [...dates].sort().reverse();
+          const daysSince = Math.floor(
+            (today.getTime() - new Date(sorted[0]).getTime()) / 86400000
+          );
+          let intervalStr = "";
+          if (sorted.length >= 2) {
+            const intervals: number[] = [];
+            for (let i = 0; i < sorted.length - 1; i++) {
+              const diff = Math.floor(
+                (new Date(sorted[i]).getTime() - new Date(sorted[i + 1]).getTime()) / 86400000
+              );
+              intervals.push(diff);
+            }
+            const avg = Math.round(
+              intervals.reduce((a, b) => a + b, 0) / intervals.length
+            );
+            intervalStr = `, ø alle ${avg} Tage`;
+          }
+          return `- ${name}: ${dates.length}x${intervalStr}, zuletzt vor ${daysSince} Tagen`;
+        })
+        .join("\n");
+
+      // ── Upcoming meals ─────────────────────────────────────────────────
       const upcomingMeals = meals
         .filter((m) => {
           const d = new Date(m.date);
           const diff = (d.getTime() - today.getTime()) / 86400000;
           return diff >= 0 && diff <= 7;
         })
-        .map((m) => `${m.date}: ${[m.breakfast, m.lunch, m.dinner, m.snack].filter(Boolean).join(", ")}`)
+        .map((m) => `${m.date}: ${[m.title].filter(Boolean).join(", ")}`)
         .join("\n");
 
-      // Upcoming events (next 7 days)
+      // ── Upcoming events ────────────────────────────────────────────────
       const upcomingEvents = events
         .filter((e) => {
           const d = new Date(e.date);
           const diff = (d.getTime() - today.getTime()) / 86400000;
-          return diff >= 0 && diff <= 7 && e.eventType !== "holiday";
+          return diff >= 0 && diff <= 7 && e.eventType !== "birthday";
         })
         .map((e) => `${e.date}: ${e.title}`)
         .join("\n");
 
-      const historyText = Object.entries(historyMap)
-        .map(([name, dates]) => `- ${name}: ${dates.length}x gekauft, zuletzt ${dates[0]}`)
-        .join("\n");
+      const prompt = `Du bist ein präziser Einkaufsassistent für eine deutschsprachige Familie.
 
-      const prompt = `Du bist ein intelligenter Einkaufsassistent für eine Familie.
+Heute ist ${todayName}, ${today.toISOString().slice(0, 10)}.
 
-Heute ist ${todayName}, ${today.toISOString().slice(0,10)}.
-
-EINKAUFSHISTORIE DER LETZTEN 90 TAGE:
+EINKAUFSHISTORIE (letzte 90 Tage, sortiert nach Häufigkeit):
 ${historyText || "Keine Historie vorhanden"}
 
 GEPLANTE MAHLZEITEN (nächste 7 Tage):
@@ -124,29 +143,31 @@ ${upcomingMeals || "Keine geplant"}
 KALENDER-EVENTS (nächste 7 Tage):
 ${upcomingEvents || "Keine"}
 
-BEREITS AUF DER LISTE (NICHT VORSCHLAGEN):
+BEREITS AUF DER LISTE — NICHT VORSCHLAGEN:
 ${currentNames.join(", ") || "Nichts"}
 
-BEREITS ABGELEHNT (NICHT VORSCHLAGEN):
+BEREITS ABGELEHNT — NICHT VORSCHLAGEN:
 ${dismissed.join(", ") || "Nichts"}
 
-Analysiere die Kaufmuster und plane vorausschauend:
-- Welche Artikel werden regelmäßig gekauft und sind wahrscheinlich bald fällig?
-- Welche Zutaten werden für die geplanten Mahlzeiten gebraucht?
-- Gibt es Events die bestimmte Einkäufe nahelegen?
+REGELN:
+- Analysiere Kaufmuster: Was wird regelmäßig alle X Tage/Wochen gekauft und ist wahrscheinlich aufgebraucht?
+- Berücksichtige Mahlzeiten: Welche konkreten Zutaten fehlen für die geplanten Gerichte?
+- Berücksichtige Events: z.B. Geburtstag → Torte/Kerzen, Ausflug → Snacks/Getränke, Party → Getränke/Chips
+- Schlage NUR konkrete Artikel vor — KEINE allgemeinen Kategorien wie "Obst" oder "Gemüse"
+- Bevorzuge spezifische Varianten wenn die Historie es zeigt (z.B. "Alpenmilch 3,5%" statt "Milch")
+- Urgency=true nur wenn innerhalb 2 Tage benötigt oder für ein Event
 
-Antworte NUR mit einem JSON-Array (kein Markdown, keine Erklärung außerhalb):
+Antworte NUR mit einem JSON-Array (kein Markdown, keine Erklärung):
 [
-  { "name": "Artikelname", "reason": "Kurze Begründung (max 8 Wörter)", "urgent": true/false },
-  ...
+  { "name": "Vollmilch 3,5%", "reason": "Alle 5 Tage gekauft, fällig", "urgent": false, "category": "Milch & Käse" },
+  { "name": "Bananen", "reason": "Wöchentlich, 8 Tage her", "urgent": true, "category": "Obst & Gemüse" }
 ]
 
-Maximal 6 Vorschläge. Nur konkrete Lebensmittel/Haushaltsartikel. Keine Duplikate zur bestehenden Liste.`;
+Maximal 8 Vorschläge. Keine Duplikate.`;
 
-      const clean = await callClaude(prompt, 500);
+      const clean = await callClaude(prompt, 600);
       const parsed: AISuggestion[] = JSON.parse(clean);
 
-      // Filter out already on list or dismissed
       const filtered = parsed.filter(
         (s) => !currentNames.includes(s.name.toLowerCase()) &&
                !dismissed.includes(s.name)
@@ -162,7 +183,6 @@ Maximal 6 Vorschläge. Nur konkrete Lebensmittel/Haushaltsartikel. Keine Duplika
     }
   }, [familyId, history, meals, events, currentNames, dismissed]);
 
-  // Auto-fetch when history is available and feature is enabled
   useEffect(() => {
     if (enabled && history.length >= 3 && !lastFetched) {
       fetchSuggestions();
@@ -173,7 +193,7 @@ Maximal 6 Vorschläge. Nur konkrete Lebensmittel/Haushaltsartikel. Keine Duplika
     onAddItem({
       id:         generateUUID(),
       name:       suggestion.name,
-      completed:  false,
+      checked:    false,
       assignedTo: undefined,
     });
     setSuggestions((s) => s.filter((x) => x.name !== suggestion.name));
@@ -184,7 +204,6 @@ Maximal 6 Vorschläge. Nur konkrete Lebensmittel/Haushaltsartikel. Keine Duplika
     setSuggestions((s) => s.filter((x) => x.name !== suggestion.name));
   };
 
-  // When disabled — show minimal toggle bar
   if (!enabled) {
     return (
       <div className="rounded-xl border border-muted overflow-hidden">
@@ -202,7 +221,6 @@ Maximal 6 Vorschläge. Nur konkrete Lebensmittel/Haushaltsartikel. Keine Duplika
     );
   }
 
-  // Don't render if no history or no suggestions and not loading
   if (history.length < 3 && !loading) return null;
   if (!loading && suggestions.length === 0 && !error) return null;
 
@@ -275,6 +293,9 @@ Maximal 6 Vorschläge. Nur konkrete Lebensmittel/Haushaltsartikel. Keine Duplika
                   {s.name}
                 </p>
                 <p className="text-xs text-muted-foreground truncate">{s.reason}</p>
+                {s.category && (
+                  <p className="text-[0.6rem] text-violet-400 truncate">{s.category}</p>
+                )}
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <button

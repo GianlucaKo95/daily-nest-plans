@@ -3,8 +3,20 @@
   "WorkspaceRootPath": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\RecipeAI.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\RecipeAI.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\ShoppingTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\ShoppingTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\lib\\shoppingCategory.ts||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\lib\\shoppingCategory.ts||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\ShoppingAISuggestions.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\ShoppingAISuggestions.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\HourlyDayView.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\HourlyDayView.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
     }
   ],
   "DocumentGroupContainers": [
@@ -14,27 +26,62 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 2,
+          "SelectedChildIndex": 1,
           "Children": [
             {
               "$type": "Bookmark",
               "Name": "ST:128:0:{75188d03-9892-4ae2-abf1-207126247ce5}"
             },
             {
-              "$type": "Bookmark",
-              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "ShoppingTab.tsx",
+              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\ShoppingTab.tsx",
+              "RelativeDocumentMoniker": "src\\components\\planner\\ShoppingTab.tsx",
+              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\ShoppingTab.tsx",
+              "RelativeToolTip": "src\\components\\planner\\ShoppingTab.tsx",
+              "ViewState": "AgIAAA8CAAAAAAAAAAAcwEwCAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
+              "WhenOpened": "2026-05-30T08:24:42.565Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
-              "Title": "RecipeAI.tsx",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\RecipeAI.tsx",
-              "RelativeDocumentMoniker": "src\\components\\planner\\RecipeAI.tsx",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\RecipeAI.tsx",
-              "RelativeToolTip": "src\\components\\planner\\RecipeAI.tsx",
-              "ViewState": "AgIAAMoAAAAAAAAAAAAgwAcBAAAAAAAAAAAAAA==",
+              "DocumentIndex": 1,
+              "Title": "shoppingCategory.ts",
+              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\lib\\shoppingCategory.ts",
+              "RelativeDocumentMoniker": "src\\lib\\shoppingCategory.ts",
+              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\lib\\shoppingCategory.ts",
+              "RelativeToolTip": "src\\lib\\shoppingCategory.ts",
+              "ViewState": "AgIAAPUAAAAAAAAAAAAcwDIBAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-29T09:38:01.805Z",
+              "WhenOpened": "2026-05-30T08:24:23.037Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "ShoppingAISuggestions.tsx",
+              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\ShoppingAISuggestions.tsx",
+              "RelativeDocumentMoniker": "src\\components\\planner\\ShoppingAISuggestions.tsx",
+              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\ShoppingAISuggestions.tsx",
+              "RelativeToolTip": "src\\components\\planner\\ShoppingAISuggestions.tsx",
+              "ViewState": "AgIAAA8BAAAAAAAAAAAcwEwBAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
+              "WhenOpened": "2026-05-30T08:23:40.029Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "HourlyDayView.tsx",
+              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\HourlyDayView.tsx",
+              "RelativeDocumentMoniker": "src\\components\\planner\\HourlyDayView.tsx",
+              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\HourlyDayView.tsx",
+              "RelativeToolTip": "src\\components\\planner\\HourlyDayView.tsx",
+              "ViewState": "AgIAAFYDAAAAAAAAAAAgwJMDAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
+              "WhenOpened": "2026-05-29T12:19:14.769Z",
               "EditorCaption": ""
             }
           ]

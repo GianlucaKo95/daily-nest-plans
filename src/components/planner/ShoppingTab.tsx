@@ -8,6 +8,7 @@ import { Plus, Trash2, ShoppingCart, Package, Pencil } from "lucide-react";
 import { ShoppingItem, FamilyMember, MealPlan, CalendarEvent } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { getShoppingEmoji } from "@/lib/shoppingEmoji";
+import { detectCategory, CATEGORY_ORDER, ShoppingCategory } from "@/lib/shoppingCategory";
 import { MemberSelect, MemberAvatar } from "./MemberSelect";
 import { ShoppingItemEditDialog } from "./ShoppingItemEditDialog";
 import { ShoppingAISuggestions } from "./ShoppingAISuggestions";
@@ -465,54 +466,73 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Unchecked — tile grid */}
-              {uncheckedItems.length > 0 && (
-                <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
-                  {uncheckedItems.map((item, index) => (
-                    <div
-                      key={item.id}
-                      className="relative group flex flex-col items-center gap-2 p-3 rounded-xl bg-muted hover:bg-primary/10 transition-colors cursor-pointer animate-slide-in"
-                      style={{ animationDelay: `${index * 30}ms` }}
-                      onClick={() => toggleItem(item.id)}
-                    >
-                      {/* Emoji */}
-                      <span className="text-4xl select-none leading-none">
-                        {getShoppingEmoji(item.name)}
-                      </span>
-                      {/* Name */}
-                      <span className="text-xs font-medium text-center leading-tight line-clamp-2 w-full">
-                        {item.name}
-                        {item.quantity && (
-                          <span className="block text-muted-foreground">
-                            x{item.quantity}
-                          </span>
-                        )}
-                      </span>
-                      {/* Assignee dot */}
-                      {getMemberById(item.assignedTo) && (
-                        <div className="absolute top-1 left-1">
-                          <MemberAvatar member={getMemberById(item.assignedTo)!} size="xs" />
+              {/* Unchecked — grouped by category */}
+              {uncheckedItems.length > 0 && (() => {
+                // Group by category
+                const grouped = new Map<ShoppingCategory, ShoppingItem[]>();
+                uncheckedItems.forEach((item) => {
+                  const cat = detectCategory(item.name);
+                  if (!grouped.has(cat)) grouped.set(cat, []);
+                  grouped.get(cat)!.push(item);
+                });
+                // Sort categories by canonical order
+                const sortedEntries = CATEGORY_ORDER
+                  .filter((cat) => grouped.has(cat))
+                  .map((cat) => [cat, grouped.get(cat)!] as [ShoppingCategory, ShoppingItem[]]);
+
+                return (
+                  <div className="space-y-5">
+                    {sortedEntries.map(([category, catItems]) => (
+                      <div key={category}>
+                        <p className="text-xs font-semibold text-muted-foreground mb-2 px-1">
+                          {category}
+                        </p>
+                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
+                          {catItems.map((item, index) => (
+                            <div
+                              key={item.id}
+                              className="relative group flex flex-col items-center gap-2 p-3 rounded-xl bg-muted hover:bg-primary/10 transition-colors cursor-pointer animate-slide-in"
+                              style={{ animationDelay: `${index * 30}ms` }}
+                              onClick={() => toggleItem(item.id)}
+                            >
+                              <span className="text-4xl select-none leading-none">
+                                {getShoppingEmoji(item.name)}
+                              </span>
+                              <span className="text-xs font-medium text-center leading-tight line-clamp-2 w-full">
+                                {item.name}
+                                {item.quantity && (
+                                  <span className="block text-muted-foreground">
+                                    x{item.quantity}
+                                  </span>
+                                )}
+                              </span>
+                              {getMemberById(item.assignedTo) && (
+                                <div className="absolute top-1 left-1">
+                                  <MemberAvatar member={getMemberById(item.assignedTo)!} size="xs" />
+                                </div>
+                              )}
+                              <div className="absolute top-1 right-1 hidden group-hover:flex gap-0.5" onClick={(e) => e.stopPropagation()}>
+                                <button
+                                  className="w-5 h-5 rounded flex items-center justify-center bg-background/80 hover:bg-primary/20"
+                                  onClick={() => setEditingItem(item)}
+                                >
+                                  <Pencil className="h-3 w-3" />
+                                </button>
+                                <button
+                                  className="w-5 h-5 rounded flex items-center justify-center bg-background/80 hover:bg-destructive/20 hover:text-destructive"
+                                  onClick={() => removeItem(item.id)}
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
                         </div>
-                      )}
-                      {/* Action buttons on hover */}
-                      <div className="absolute top-1 right-1 hidden group-hover:flex gap-0.5" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          className="w-5 h-5 rounded flex items-center justify-center bg-background/80 hover:bg-primary/20"
-                          onClick={() => setEditingItem(item)}
-                        >
-                          <Pencil className="h-3 w-3" />
-                        </button>
-                        <button
-                          className="w-5 h-5 rounded flex items-center justify-center bg-background/80 hover:bg-destructive/20 hover:text-destructive"
-                          onClick={() => removeItem(item.id)}
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              )}
+                    ))}
+                  </div>
+                );
+              })()}
 
               {/* Checked — compact tile grid with opacity */}
               {checkedItems.length > 0 && (
