@@ -475,7 +475,8 @@ function BringSettingsCard({ familyId }: { familyId: string | null }) {
       }, { onConflict: "family_id" });
     setSaving(false);
     if (dbError) {
-      setError("Fehler beim Speichern.");
+      console.error("[BringSettingsCard] save error:", dbError);
+      setError(`Fehler: ${dbError.message}`);
     } else {
       setSaved(true);
       setPassword("");
@@ -496,7 +497,7 @@ function BringSettingsCard({ familyId }: { familyId: string | null }) {
         <p className="text-sm text-muted-foreground">
           Verbinde eure Bring!-App für automatische bidirektionale Synchronisation der Einkaufsliste.
         </p>
-        <div className="space-y-3">
+        <form onSubmit={(e) => { e.preventDefault(); handleSave(); }} className="space-y-3">
           <div className="space-y-1.5">
             <Label className="text-xs">Bring! E-Mail</Label>
             <Input
@@ -504,7 +505,7 @@ function BringSettingsCard({ familyId }: { familyId: string | null }) {
               placeholder="deine@email.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              autoComplete="off"
+              autoComplete="username"
             />
           </div>
           <div className="space-y-1.5">
@@ -514,18 +515,18 @@ function BringSettingsCard({ familyId }: { familyId: string | null }) {
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              autoComplete="new-password"
+              autoComplete="current-password"
             />
           </div>
           {error && <p className="text-xs text-destructive">{error}</p>}
           <Button
-            onClick={handleSave}
+            type="submit"
             disabled={saving || saved}
             className={`w-full gap-2 ${saved ? "bg-green-500 hover:bg-green-500" : ""}`}
           >
             {saving ? "Verbinde..." : saved ? "✓ Verbunden!" : "Mit Bring! verbinden"}
           </Button>
-        </div>
+        </form>
         {enabled && (
           <div className="flex items-center justify-between pt-2 border-t">
             <div>
