@@ -47,6 +47,7 @@ export function useEventChangelog(
     localStorage.setItem(LAST_SEEN_KEY, now);
     setLastSeen(now);
     setUnreadCount(0);
+    setChangelog([]);
   }, []);
 
   // Load changelog entries since last login
@@ -66,7 +67,8 @@ export function useEventChangelog(
 
     if (error) { console.error("[useEventChangelog]", error); return; }
     setChangelog(data ?? []);
-    setUnreadCount((data ?? []).length);
+    // Only update unreadCount if we haven't already marked all as read
+    setUnreadCount((prev) => prev === 0 ? 0 : (data ?? []).length);
   }, [familyId, memberId, lastSeen]);
 
   // Load on mount
