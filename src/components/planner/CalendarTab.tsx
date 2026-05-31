@@ -61,7 +61,6 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
   const { unreadCount, changelog, markAllRead, notifyChange, formatEntry } =
     useEventChangelog(familyId ?? null, myMemberId ?? null, myMemberName, members);
   const [showChangelog, setShowChangelog] = useState(false);
-  const [date, setDate] = useState<Date | undefined>(new Date());
 
   // Filter private events — only show own private events, hide others'
   const visibleEvents = events.filter((e) => {
@@ -225,7 +224,7 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
       updateEventInGoogle(updatedEvent);
     }
     // Notify if relevant fields changed
-    if (originalEvent && updatedEvent.source !== "holiday-sync") {
+    if (originalEvent && !isHolidayEvent(updatedEvent) && updatedEvent.source !== "holiday-sync") {
       notifyChange("updated", updatedEvent, originalEvent);
     }
   };
