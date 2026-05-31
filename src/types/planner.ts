@@ -62,6 +62,7 @@ export interface CalendarEvent {
   source?: "holiday-sync" | "manual"; // origin of the event
   category?: EventCategory; // "Feiertage" is locked / read-only
   reminder?: ReminderOffset; // push notification reminder offset
+  isPrivate?: boolean;       // if true, only visible to assigned members
 }
 
 export interface Routine {

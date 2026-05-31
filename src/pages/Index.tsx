@@ -259,7 +259,7 @@ const Index = () => {
           />
         );
       case "calendar":
-        return <CalendarTab members={familyMembers} events={events} onEventsChange={setEvents} />;
+        return <CalendarTab members={familyMembers} events={events} onEventsChange={setEvents} myMemberId={myMemberId} familyId={familyId} />;
       case "routines":
         return (
           <RoutinesTab

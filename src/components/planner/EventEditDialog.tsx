@@ -19,9 +19,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CalendarEvent, FamilyMember, RecurrenceType, EventType } from "@/types/planner";
+import { CalendarEvent, FamilyMember, RecurrenceType, EventType, ReminderOffset } from "@/types/planner";
 import { MultiMemberSelect } from "./MultiMemberSelect";
-import { Repeat, CalendarDays, Cake, Navigation } from "lucide-react";
+import { Repeat, CalendarDays, Cake, Navigation, Bell } from "lucide-react";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { Calendar } from "@/components/ui/calendar";
@@ -65,6 +65,9 @@ export function EventEditDialog({
   const [location, setLocation]   = useState("");
   const [locationLat, setLocationLat] = useState<number | undefined>(undefined);
   const [locationLng, setLocationLng] = useState<number | undefined>(undefined);
+  const [reminder, setReminder] = useState<ReminderOffset>("none");
+  const [isPrivate, setIsPrivate] = useState(false);
+  const isLocationEnabled = localStorage.getItem("family-planner-location-enabled") === "true";
 
   // Whether the currently opened event is a locked holiday
   const isHoliday = event ? isHolidayEvent(event) : false;
@@ -84,6 +87,8 @@ export function EventEditDialog({
       setLocation(event.location || "");
       setLocationLat(event.locationLat);
       setLocationLng(event.locationLng);
+      setReminder((event.reminder as ReminderOffset) || "none");
+      setIsPrivate(event.isPrivate ?? false);
     }
   }, [event]);
 
@@ -114,6 +119,8 @@ export function EventEditDialog({
         location: location.trim() || undefined,
         locationLat,
         locationLng,
+        reminder: reminder === "none" ? undefined : reminder,
+        isPrivate: isPrivate || undefined,
       });
       onOpenChange(false);
     }
@@ -350,6 +357,56 @@ export function EventEditDialog({
                   </a>
                 )}
               </div>
+            </div>
+          )}
+
+          {/* Reminder */}
+          {eventType !== "birthday" && !isAllDay && (
+            <div className="space-y-2">
+              <Label className="flex items-center gap-1.5">
+                <Bell className="h-3.5 w-3.5" />
+                Erinnerung
+              </Label>
+              <Select value={reminder} onValueChange={(v) => setReminder(v as ReminderOffset)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Keine Erinnerung</SelectItem>
+                  <SelectItem value="5min">5 Minuten vorher</SelectItem>
+                  <SelectItem value="15min">15 Minuten vorher</SelectItem>
+                  <SelectItem value="30min">30 Minuten vorher</SelectItem>
+                  <SelectItem value="1h">1 Stunde vorher</SelectItem>
+                  <SelectItem value="2h">2 Stunden vorher</SelectItem>
+                  <SelectItem value="1d">1 Tag vorher</SelectItem>
+                  {location.trim() && isLocationEnabled && (
+                    <SelectItem value="departure">🚗 Zeit zum Aufbrechen</SelectItem>
+                  )}
+                </SelectContent>
+              </Select>
+              {reminder === "departure" && (
+                <p className="text-xs text-muted-foreground">
+                  Benachrichtigung wenn du losfahren musst — basierend auf deinem aktuellen Standort und der Reisezeit zum Veranstaltungsort.
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Privater Termin */}
+          {eventType !== "birthday" && (
+            <div className="flex items-center justify-between p-3 rounded-lg border">
+              <div className="space-y-0.5">
+                <Label className="text-sm font-medium flex items-center gap-1.5">
+                  🔒 Privater Termin
+                </Label>
+                <p className="text-xs text-muted-foreground">
+                  Nur für dich sichtbar — andere Familienmitglieder sehen diesen Termin nicht
+                </p>
+              </div>
+              <Switch
+                checked={isPrivate}
+                onCheckedChange={setIsPrivate}
+              />
             </div>
           )}
         </div>

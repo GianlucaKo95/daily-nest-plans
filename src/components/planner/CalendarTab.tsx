@@ -7,7 +7,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, CalendarDays, Repeat, Clock, ChevronLeft, ChevronRight, Cake } from "lucide-react";
+import { Plus, CalendarDays, Repeat, Clock, ChevronLeft, ChevronRight, Cake, Bell, X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { CalendarEvent, FamilyMember, RecurrenceType, EventType } from "@/types/planner";
@@ -36,6 +36,8 @@ interface CalendarTabProps {
   members: FamilyMember[];
   events: CalendarEvent[];
   onEventsChange: (events: CalendarEvent[]) => void;
+  myMemberId?: string | null;
+  familyId?: string | null;
 }
 
 const recurrenceLabels: Record<RecurrenceType, string> = {
@@ -49,9 +51,24 @@ const recurrenceLabels: Record<RecurrenceType, string> = {
 export type CalendarViewMode = "day" | "week" | "month";
 
 import { useGoogleCalendar } from "@/hooks/useGoogleCalendar";
+import { useCalDAVSync } from "@/hooks/useCalDAVSync";
+import { useEventChangelog } from "@/hooks/useEventChangelog";
 
-export function CalendarTab({ members, events, onEventsChange }: CalendarTabProps) {
+export function CalendarTab({ members, events, onEventsChange, myMemberId, familyId }: CalendarTabProps) {
   const { state: gcState, pushEventToGoogle, updateEventInGoogle, deleteEventFromGoogle } = useGoogleCalendar();
+  const { pushEvent: pushCalDAV, deleteCalDAVEvent } = useCalDAVSync(familyId ?? null);
+  const myMemberName = members.find((m) => m.id === myMemberId)?.name ?? null;
+  const { unreadCount, changelog, markAllRead, notifyChange, formatEntry } =
+    useEventChangelog(familyId ?? null, myMemberId ?? null, myMemberName, members);
+  const [showChangelog, setShowChangelog] = useState(false);
+  const [date, setDate] = useState<Date | undefined>(new Date());
+
+  // Filter private events — only show own private events, hide others'
+  const visibleEvents = events.filter((e) => {
+    if (!e.isPrivate) return true;
+    if (!myMemberId) return false;
+    return e.assignedTo.includes(myMemberId);
+  });
   const [date, setDate] = useState<Date | undefined>(new Date());
   const [viewMode, setViewMode] = useState<CalendarViewMode>("day");
   const [newEventTitle, setNewEventTitle] = useState("");
@@ -134,6 +151,14 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
       if (gcState.connected && newEvent.eventType !== "holiday") {
         pushEventToGoogle(newEvent);
       }
+      // Push to CalDAV if configured
+      if (newEvent.eventType !== "holiday" && newEvent.source !== "caldav") {
+        pushCalDAV(newEvent);
+      }
+      // Notify family members
+      if (newEvent.eventType !== "holiday" && newEvent.source !== "caldav") {
+        notifyChange("created", newEvent);
+      }
       
       if (!title) {
         setNewEventTitle("");
@@ -171,9 +196,13 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
 
   const confirmDeleteEvent = () => {
     if (deletingEventId) {
+      const deletedEvent = events.find((e) => e.id === deletingEventId);
       onEventsChange(events.filter((event) => event.id !== deletingEventId));
-      // Delete from Google Calendar if connected
       if (gcState.connected) deleteEventFromGoogle(deletingEventId);
+      deleteCalDAVEvent(deletingEventId);
+      if (deletedEvent && deletedEvent.eventType !== "holiday") {
+        notifyChange("deleted", deletedEvent);
+      }
       setDeletingEventId(null);
     }
   };
@@ -195,13 +224,17 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
     if (gcState.connected && updatedEvent.source !== "google-calendar") {
       updateEventInGoogle(updatedEvent);
     }
+    // Notify if relevant fields changed
+    if (originalEvent && updatedEvent.source !== "holiday-sync") {
+      notifyChange("updated", updatedEvent, originalEvent);
+    }
   };
 
   // Shared implementation from eventUtils (multi-day + overnight + recurrence aware)
   const eventOccursOnDate = eventOccursOnDateUtil; // from @/lib/eventUtils
 
   const eventsForSelectedDate = sortEvents(
-    events.filter((event) => {
+    visibleEvents.filter((event) => {
       if (!date) return false;
       return eventOccursOnDate(event, date);
     })
@@ -238,7 +271,43 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
   return (
     <div className="animate-fade-in">
 
-
+      {/* Changelog Drawer */}
+      {showChangelog && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="absolute inset-0 bg-black/40" onClick={() => { setShowChangelog(false); markAllRead(); }} />
+          <div className="relative w-full max-w-sm bg-background shadow-xl flex flex-col h-full">
+            <div className="flex items-center justify-between p-4 border-b">
+              <h2 className="font-semibold text-base">Letzte Änderungen</h2>
+              <Button variant="ghost" size="icon" onClick={() => { setShowChangelog(false); markAllRead(); }}>
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {changelog.length === 0 ? (
+                <p className="text-sm text-muted-foreground text-center py-8">
+                  Keine Änderungen seit deinem letzten Login.
+                </p>
+              ) : (
+                changelog.map((entry) => {
+                  const { icon, text, sub } = formatEntry(entry);
+                  return (
+                    <div key={entry.id} className="flex gap-3 p-3 rounded-lg bg-muted">
+                      <span className="text-lg shrink-0">{icon}</span>
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium leading-snug">{text}</p>
+                        {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
+                        <p className="text-[0.6rem] text-muted-foreground mt-1">
+                          {new Date(entry.created_at).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Events view */}
       <Card className="card-hover">
@@ -277,6 +346,22 @@ export function CalendarTab({ members, events, onEventsChange }: CalendarTabProp
                   onEventsChange([...events, ...eventsWithDates]);
                 }}
               />
+              {/* Changelog Button */}
+              {myMemberId && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="relative gap-1.5"
+                  onClick={() => setShowChangelog(true)}
+                >
+                  <Bell className="h-4 w-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1.5 -right-1.5 h-4 w-4 rounded-full bg-red-500 text-white text-[0.6rem] flex items-center justify-center font-bold">
+                      {unreadCount > 9 ? "9+" : unreadCount}
+                    </span>
+                  )}
+                </Button>
+              )}
               {!showAddEvent && (
                 <Button
                   size="sm"

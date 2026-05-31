@@ -7,7 +7,7 @@ import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check, X, Home, Shield, MapPin } from "lucide-react";
+import { Plus, Trash2, Users, User, Baby, Camera, Pencil, Check, X, Home, Shield, MapPin, Plug } from "lucide-react";
 import { ProfileEditDialog } from "./ProfileEditDialog";
 import { HolidaySync } from "./HolidaySync";
 import { FamilyMember, FamilySettings, CalendarEvent, Routine, ShoppingItem, MealPlan, Reward, RewardRedemption, WeekDay, Timetable } from "@/types/planner";
@@ -23,6 +23,7 @@ import { NotificationCard } from "./NotificationCard";
 import { IdentityCard } from "./IdentityCard";
 import { GoogleCalendarCard } from "./GoogleCalendarCard";
 import { useBringSync } from "@/hooks/useBringSync";
+import { CalDAVSettingsCard } from "./CalDAVSettingsCard";
 
 const AVATAR_COLORS = [
   "#2F8FA3", "#9FC3CC", "#4F6F3A", "#B8C86C",
@@ -60,7 +61,7 @@ interface FamilyTabProps {
   stickyNotes?: unknown;
 }
 
-type TabView = "members" | "sharing" | "location" | "privacy";
+type TabView = "members" | "sharing" | "services" | "location" | "privacy";
 
 export function FamilyTab({
   members, onMembersChange, familySettings, onFamilySettingsChange,
@@ -256,10 +257,11 @@ export function FamilyTab({
 
   // ── Sub-navigation tabs ───────────────────────────────────────────────
   const tabs: { id: TabView; label: string; icon: React.ReactNode }[] = [
-    { id: "members", label: "Mitglieder", icon: <Users className="h-4 w-4" /> },
-    { id: "sharing", label: "Teilen", icon: <Users className="h-4 w-4" /> },
-    { id: "location", label: "Standorte", icon: <MapPin className="h-4 w-4" /> },
-    { id: "privacy", label: "Datenschutz", icon: <Shield className="h-4 w-4" /> },
+    { id: "members",  label: "Mitglieder", icon: <Users   className="h-4 w-4" /> },
+    { id: "sharing",  label: "Teilen",     icon: <Users   className="h-4 w-4" /> },
+    { id: "services", label: "Dienste",    icon: <Plug    className="h-4 w-4" /> },
+    { id: "location", label: "Standorte",  icon: <MapPin  className="h-4 w-4" /> },
+    { id: "privacy",  label: "Datenschutz",icon: <Shield  className="h-4 w-4" /> },
   ];
 
   return (
@@ -365,10 +367,6 @@ export function FamilyTab({
               familyId={familyId ?? null}
               userId={userId ?? null}
             />
-            <GoogleCalendarCard
-              events={events}
-              onEventsChange={onEventsChange}
-            />
             {onSetIdentity && (
               <IdentityCard
                 members={members}
@@ -382,17 +380,26 @@ export function FamilyTab({
           </div>
         )}
 
+        {/* Services view */}
+        {activeView === "services" && (
+          <div className="space-y-4">
+            <GoogleCalendarCard
+              events={events}
+              onEventsChange={onEventsChange}
+            />
+            <CalDAVSettingsCard familyId={familyId ?? null} />
+            <BringSettingsCard familyId={familyId ?? null} />
+          </div>
+        )}
+
         {/* Location view */}
         {activeView === "location" && (
-          <>
-            <LocationCard
-              familyId={familyId ?? null}
-              memberId={memberId ?? null}
-              userId={userId ?? null}
-              members={members}
-            />
-            <BringSettingsCard familyId={familyId ?? null} />
-          </>
+          <LocationCard
+            familyId={familyId ?? null}
+            memberId={memberId ?? null}
+            userId={userId ?? null}
+            members={members}
+          />
         )}
 
         {/* Privacy view */}
@@ -465,6 +472,35 @@ function BringSettingsCard({ familyId }: { familyId: string | null }) {
     }
     setSaving(true);
     setError(null);
+
+    // Test credentials first
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      const testRes = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/bring-sync`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`,
+          },
+          body: JSON.stringify({ test: true, email: email.trim(), password: password.trim() }),
+        }
+      );
+      const testData = await testRes.json();
+      if (!testData.ok) {
+        setError(testData.error ?? "E-Mail oder Passwort falsch.");
+        setSaving(false);
+        return;
+      }
+    } catch {
+      setError("Verbindung zu Bring! fehlgeschlagen.");
+      setSaving(false);
+      return;
+    }
+
+    // Credentials valid — save to DB
     const { error: dbError } = await supabase
       .from("bring_sync_config")
       .upsert({
@@ -480,7 +516,7 @@ function BringSettingsCard({ familyId }: { familyId: string | null }) {
     } else {
       setSaved(true);
       setPassword("");
-      toast({ title: "Bring! verbunden!", description: "Sync ist jetzt aktiv." });
+      toast({ title: "Bring! verbunden!", description: "Zugangsdaten geprüft und gespeichert." });
       setTimeout(() => setSaved(false), 3000);
     }
   };
@@ -524,7 +560,7 @@ function BringSettingsCard({ familyId }: { familyId: string | null }) {
             disabled={saving || saved}
             className={`w-full gap-2 ${saved ? "bg-green-500 hover:bg-green-500" : ""}`}
           >
-            {saving ? "Verbinde..." : saved ? "✓ Verbunden!" : "Mit Bring! verbinden"}
+            {saving ? "Prüfe Zugangsdaten..." : saved ? "✓ Verbunden!" : "Mit Bring! verbinden"}
           </Button>
         </form>
         {enabled && (
