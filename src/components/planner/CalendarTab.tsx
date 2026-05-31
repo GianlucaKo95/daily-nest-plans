@@ -515,7 +515,6 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
                     </Select>
                   </div>
                 )}
-              )}
               {newEventType === "birthday" ? (
                 <div className="flex items-center gap-2">
                   <Label className="w-16 shrink-0">Datum:</Label>
