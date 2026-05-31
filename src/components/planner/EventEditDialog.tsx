@@ -394,12 +394,12 @@ export function EventEditDialog({
 
           {/* Privater Termin */}
           {eventType !== "birthday" && (
-            <div className="flex items-center justify-between p-3 rounded-lg border">
+            <div className="flex items-center justify-between p-3 rounded-lg border-2 border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30">
               <div className="space-y-0.5">
-                <Label className="text-sm font-medium flex items-center gap-1.5">
+                <Label className="text-sm font-medium flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
                   🔒 Privater Termin
                 </Label>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-xs text-amber-700 dark:text-amber-400">
                   Nur für dich sichtbar — andere Familienmitglieder sehen diesen Termin nicht
                 </p>
               </div>

@@ -94,6 +94,7 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
   };
   
   const [newEventIsAllDay, setNewEventIsAllDay] = useState(false);
+  const [newEventIsPrivate, setNewEventIsPrivate] = useState(false);
   const [newEventTime, setNewEventTime] = useState(getCurrentTimeRounded);
   const [newEventEndTime, setNewEventEndTime] = useState(() => getEndTimeFromStart(getCurrentTimeRounded()));
   const [newEventEndDate, setNewEventEndDate] = useState<Date | undefined>(undefined);
@@ -144,6 +145,7 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
         location: newEventLocation.trim() || undefined,
         locationLat: newEventLocationLat,
         locationLng: newEventLocationLng,
+        isPrivate: (!title && newEventIsPrivate) ? true : undefined,
       };
       onEventsChange([...events, newEvent]);
       // Push to Google Calendar if connected
@@ -164,6 +166,7 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
         setNewEventAssignees([]);
         setNewEventRecurrence("none");
         setNewEventIsAllDay(false);
+        setNewEventIsPrivate(false);
         setNewEventEndDate(undefined);
         setNewEventType("default");
         setNewEventBirthYear("");
@@ -474,6 +477,14 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
                       onCheckedChange={setNewEventIsAllDay}
                     />
                     <Label htmlFor="all-day">Ganztägig</Label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <Switch
+                      id="is-private"
+                      checked={newEventIsPrivate}
+                      onCheckedChange={setNewEventIsPrivate}
+                    />
+                    <Label htmlFor="is-private">🔒 Privat</Label>
                   </div>
                 </div>
               )}
