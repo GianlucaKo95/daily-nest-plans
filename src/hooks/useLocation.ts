@@ -74,6 +74,7 @@ async function savePosition(
   position: DevicePosition
 ) {
   if (!supabase) return;
+  // Save to location_updates (family map view)
   await supabase.from("location_updates").upsert(
     {
       family_id: familyId,
@@ -87,6 +88,12 @@ async function savePosition(
     },
     { onConflict: "family_id,member_id" }
   );
+  // Also sync to push_subscriptions so send-reminders can calculate travel time
+  await supabase.from("push_subscriptions").update({
+    lat: position.latitude,
+    lng: position.longitude,
+    location_updated_at: position.updatedAt,
+  }).eq("user_id", userId).eq("family_id", familyId);
 }
 
 export function useLocation({
@@ -110,6 +117,19 @@ export function useLocation({
       setStatus("unsupported");
       setError("Geolocation wird von diesem Browser nicht unterstützt.");
       return;
+    }
+
+    // Check permission status first — don't prompt if already denied
+    if (navigator.permissions) {
+      try {
+        const perm = await navigator.permissions.query({ name: "geolocation" });
+        if (perm.state === "denied") {
+          setStatus("denied");
+          setError("Standortzugriff wurde verweigert. Bitte in den Browser-Einstellungen erlauben.");
+          return;
+        }
+        // If already granted, skip the prompt — browser uses cached permission
+      } catch { /* permissions API not supported, continue normally */ }
     }
 
     setStatus("requesting");
@@ -154,11 +174,15 @@ export function useLocation({
       return;
     }
 
-    fetchPosition(); // immediate first fetch
-
-    intervalRef.current = setInterval(fetchPosition, intervalMs);
+    // On iOS, don't immediately request GPS — load last known position first
+    // Only trigger GPS after a short delay to avoid permission prompt on every launch
+    const startDelay = setTimeout(() => {
+      fetchPosition();
+      intervalRef.current = setInterval(fetchPosition, intervalMs);
+    }, 3000); // 3 second delay — app loads first, user is already interacting
 
     return () => {
+      clearTimeout(startDelay);
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
   }, [enabled, fetchPosition, intervalMs]);

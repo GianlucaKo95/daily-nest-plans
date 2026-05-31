@@ -12,9 +12,9 @@ const PROXY_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/claude-prox
 export async function callClaude(
   prompt: string,
   maxTokens = 1500,
-  system?: string
+  system?: string,
+  useWebSearch = false,
 ): Promise<string> {
-  // Get current session token for auth
   const session = supabase
     ? (await supabase.auth.getSession()).data.session
     : null;
@@ -32,6 +32,7 @@ export async function callClaude(
       max_tokens: maxTokens,
       messages:   [{ role: "user", content: prompt }],
       system,
+      useWebSearch,
     }),
   });
 

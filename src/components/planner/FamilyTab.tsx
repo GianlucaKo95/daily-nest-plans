@@ -292,10 +292,47 @@ export function FamilyTab({
             <Card className="card-hover">
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-                  <Home className="h-5 w-5 text-primary" />Familienname
+                  <Home className="h-5 w-5 text-primary" />Familienname & Foto
                 </CardTitle>
               </CardHeader>
-              <CardContent>
+              <CardContent className="space-y-4">
+                {/* Family photo */}
+                <div className="flex items-center gap-4">
+                  <div className="h-16 w-16 rounded-xl bg-primary flex items-center justify-center shrink-0 overflow-hidden border-2 border-muted">
+                    {familySettings.familyPhoto ? (
+                      <img src={familySettings.familyPhoto} alt="Familienfoto" className="h-full w-full object-cover" />
+                    ) : (
+                      <Users className="h-7 w-7 text-primary-foreground" />
+                    )}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <label className="cursor-pointer">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={handleFamilyPhotoUpload}
+                      />
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm hover:bg-muted transition-colors">
+                        <Camera className="h-4 w-4" />
+                        {familySettings.familyPhoto ? "Foto ändern" : "Foto hochladen"}
+                      </span>
+                    </label>
+                    {familySettings.familyPhoto && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:text-destructive w-fit"
+                        onClick={() => onFamilySettingsChange({ ...familySettings, familyPhoto: undefined })}
+                      >
+                        <X className="h-3.5 w-3.5 mr-1" />
+                        Foto entfernen
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Family name */}
                 <div className="flex gap-3 items-center">
                   <Input placeholder="z.B. Familie Müller" value={familySettings.familyName || ""}
                     onChange={(e) => onFamilySettingsChange({ ...familySettings, familyName: e.target.value })} className="flex-1" />
@@ -305,7 +342,7 @@ export function FamilyTab({
                     </Button>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground mt-2">Wird oben in der App angezeigt.</p>
+                <p className="text-xs text-muted-foreground">Foto und Name werden oben in der App angezeigt.</p>
               </CardContent>
             </Card>
 

@@ -154,29 +154,61 @@ function WeekPlanFeature({ meals, onMealsChange, onAddShoppingItems, members }: 
     setLoading(true); setError(null); setPlan(null); setApplied(false);
     try {
       const memberNames = members.map((m) => m.name).join(", ") || "Familie";
-      const text = await callClaude(`
-Plane eine komplette Woche mit Mahlzeiten für: ${memberNames}.
-${prefs ? `Präferenzen / Einschränkungen: ${prefs}` : ""}
+      const hasKids = members.some((m) => (m as { role?: string }).role === "Kind");
 
-Erstelle einen ausgewogenen, abwechslungsreichen Wochenplan.
+      // Get already planned meals to avoid repetition
+      const recentMeals = meals
+        .slice(-21)
+        .map((m) => m.title)
+        .filter(Boolean)
+        .join(", ");
+
+      // Random cuisine rotation for variety
+      const cuisines = [
+        "Mediterran", "Asiatisch", "Mexikanisch", "Deutsch/Österreichisch",
+        "Indisch", "Italienisch", "Griechisch", "Nordisch", "Amerikanisch", "Türkisch"
+      ];
+      const shuffled = cuisines.sort(() => Math.random() - 0.5).slice(0, 4);
+
+      // Current season
+      const month = new Date().getMonth();
+      const season = month >= 2 && month <= 4 ? "Frühling" :
+                     month >= 5 && month <= 7 ? "Sommer" :
+                     month >= 8 && month <= 10 ? "Herbst" : "Winter";
+
+      const text = await callClaude(`Du bist ein kreativer Familienkoch. Erstelle einen abwechslungsreichen Wochenplan für: ${memberNames}.
+${prefs ? `Besondere Wünsche/Einschränkungen: ${prefs}` : ""}
+${hasKids ? "Achtung: Es sind Kinder dabei — Gerichte sollten familienfreundlich und nicht zu scharf sein." : ""}
+
+WICHTIGE REGELN FÜR ABWECHSLUNG:
+- Jedes Abendessen muss eine ANDERE Küche / ein anderes Thema haben
+- Bevorzuge diese Küchen diese Woche: ${shuffled.join(", ")}
+- Aktuelle Saison: ${season} → saisonale Zutaten bevorzugen
+- KEINE dieser Gerichte wiederholen (bereits geplant): ${recentMeals || "keine"}
+- Nicht zweimal dasselbe Protein in Folge (z.B. nicht Mo+Di Hähnchen)
+- Mix aus: Fleisch, Fisch, vegetarisch, vegan über die Woche verteilt
+- Frühstück: abwechselnd warm/kalt, herzhaft/süß
+- Mittagessen: leicht und schnell zubereitet
+
 Antworte NUR mit diesem JSON-Array (kein Markdown):
 [
   {
     "day": "Montag",
     "date": "${days[0].date}",
-    "breakfast": "z.B. Haferbrei mit Beeren",
-    "lunch": "z.B. Gemüsesuppe mit Brot",
-    "dinner": "z.B. Spaghetti Bolognese",
-    "snack": "z.B. Apfel und Nüsse",
+    "breakfast": "Konkreter Name z.B. Rührei mit Vollkornbrot und Tomaten",
+    "lunch": "Konkreter Name z.B. Linsensuppe mit Fladenbrot",
+    "dinner": "Konkreter Name z.B. Teriyaki-Lachs mit Jasminreis und Edamame",
+    "snack": "z.B. Apfelscheiben mit Mandelbutter (oder null)",
     "nutritionBreakfast": { "kcal": 320, "protein": 10, "carbs": 55, "fat": 7, "fiber": 6 },
     "nutritionLunch":     { "kcal": 480, "protein": 18, "carbs": 60, "fat": 12, "fiber": 8 },
     "nutritionDinner":    { "kcal": 620, "protein": 28, "carbs": 65, "fat": 18, "fiber": 5 },
     "nutritionSnack":     { "kcal": 150, "protein": 3, "carbs": 20, "fat": 5, "fiber": 3 }
   },
-  ... (für alle 7 Tage, Tue-Son mit korrekten Daten: ${days.map(d => d.date).join(", ")})
+  ... (alle 7 Tage: ${days.map(d => `${d.label} ${d.date}`).join(", ")})
 ]
-Alle Gerichte auf Deutsch. Snack optional (kann null sein).
-nutrition = realistische Nährwerte PRO PORTION.`, 3000);
+- Gerichte mit konkreten Namen, nicht generisch ("Pasta" → "Penne Arrabbiata mit Parmesan")
+- nutrition = realistische Nährwerte PRO PORTION
+- Snack kann null sein`, 3500);
 
       setPlan(JSON.parse(text));
     } catch {

@@ -1,6 +1,6 @@
 import { generateUUID } from "@/lib/uuid";
 import { eventOccursOnDate as eventOccursOnDateUtil } from "@/lib/eventUtils";
-import { useState, useCallback } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { syncAssigneesByTitle } from "@/lib/calendarExport";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { Calendar } from "@/components/ui/calendar";
@@ -10,7 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, CalendarDays, Repeat, Clock, ChevronLeft, ChevronRight, Cake, Bell, X } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { CalendarEvent, FamilyMember, RecurrenceType, EventType } from "@/types/planner";
+import { CalendarEvent, FamilyMember, RecurrenceType, EventType, ReminderOffset } from "@/types/planner";
 import { format, isSameDay, addDays, addWeeks, addMonths, addYears, subDays, subWeeks, subMonths, isBefore, isAfter, startOfDay, startOfWeek, endOfWeek } from "date-fns";
 import { de } from "date-fns/locale";
 import { MultiMemberSelect } from "./MultiMemberSelect";
@@ -58,8 +58,9 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
   const { state: gcState, pushEventToGoogle, updateEventInGoogle, deleteEventFromGoogle } = useGoogleCalendar();
   const { pushEvent: pushCalDAV, deleteCalDAVEvent } = useCalDAVSync(familyId ?? null);
   const myMemberName = members.find((m) => m.id === myMemberId)?.name ?? null;
+  const stableMembers = useMemo(() => members, [members.map(m => m.id).join(",")]);
   const { unreadCount, changelog, markAllRead, notifyChange, formatEntry } =
-    useEventChangelog(familyId ?? null, myMemberId ?? null, myMemberName, members);
+    useEventChangelog(familyId ?? null, myMemberId ?? null, myMemberName, stableMembers);
   const [showChangelog, setShowChangelog] = useState(false);
 
   // Filter private events — only show own private events, hide others'
@@ -95,6 +96,7 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
   
   const [newEventIsAllDay, setNewEventIsAllDay] = useState(false);
   const [newEventIsPrivate, setNewEventIsPrivate] = useState(false);
+  const [newEventReminder, setNewEventReminder] = useState<ReminderOffset>("none");
   const [newEventTime, setNewEventTime] = useState(getCurrentTimeRounded);
   const [newEventEndTime, setNewEventEndTime] = useState(() => getEndTimeFromStart(getCurrentTimeRounded()));
   const [newEventEndDate, setNewEventEndDate] = useState<Date | undefined>(undefined);
@@ -146,6 +148,7 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
         locationLat: newEventLocationLat,
         locationLng: newEventLocationLng,
         isPrivate: (!title && newEventIsPrivate) ? true : undefined,
+        reminder: (!title && newEventReminder !== "none") ? newEventReminder : undefined,
       };
       onEventsChange([...events, newEvent]);
       // Push to Google Calendar if connected
@@ -167,6 +170,7 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
         setNewEventRecurrence("none");
         setNewEventIsAllDay(false);
         setNewEventIsPrivate(false);
+        setNewEventReminder("none");
         setNewEventEndDate(undefined);
         setNewEventType("default");
         setNewEventBirthYear("");
@@ -487,6 +491,30 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
                     <Label htmlFor="is-private">🔒 Privat</Label>
                   </div>
                 </div>
+
+                {/* Reminder */}
+                {!newEventIsAllDay && (
+                  <div className="flex items-center gap-3">
+                    <Label className="text-sm flex items-center gap-1.5 shrink-0">
+                      <Bell className="h-3.5 w-3.5" />
+                      Erinnerung
+                    </Label>
+                    <Select value={newEventReminder} onValueChange={(v) => setNewEventReminder(v as ReminderOffset)}>
+                      <SelectTrigger className="flex-1 h-8 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Keine</SelectItem>
+                        <SelectItem value="5min">5 Min vorher</SelectItem>
+                        <SelectItem value="15min">15 Min vorher</SelectItem>
+                        <SelectItem value="30min">30 Min vorher</SelectItem>
+                        <SelectItem value="1h">1 Std vorher</SelectItem>
+                        <SelectItem value="2h">2 Std vorher</SelectItem>
+                        <SelectItem value="1d">1 Tag vorher</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
               )}
               {newEventType === "birthday" ? (
                 <div className="flex items-center gap-2">

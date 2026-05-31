@@ -24,6 +24,7 @@ interface RecipeResult {
   servings:    number;
   prepTime:    string;
   cookTime:    string;
+  rating?:     string;
   ingredients: { name: string; quantity: string }[];
   steps:       string[];
   tips?:       string;
@@ -59,9 +60,15 @@ export function RecipeAI({ onApply, onAddToShoppingList, currentServings = 4 }: 
     setAddedToList(false);
 
     try {
-      const recipePrompt = `Erstelle ein detailliertes Rezept für: "${prompt}"
+      const recipePrompt = `Suche nach dem besten und am höchsten bewerteten Rezept für: "${prompt}"
 
+Nutze dein Wissen über populäre, gut bewertete Rezepte von bekannten Koch-Websites (Chefkoch, Kitchen Stories, AllRecipes, BBC Good Food etc.).
 Für ${currentServings} Personen.
+
+Wähle das Rezept das:
+- Die besten Bewertungen hat (4+ Sterne, viele Bewertungen)
+- Bewährt und zuverlässig ist
+- Guten Geschmack und Abwechslung bietet
 
 Antworte NUR mit einem JSON-Objekt (kein Markdown, keine Erklärung außerhalb):
 {
@@ -69,6 +76,7 @@ Antworte NUR mit einem JSON-Objekt (kein Markdown, keine Erklärung außerhalb):
   "servings": ${currentServings},
   "prepTime": "15 Min",
   "cookTime": "30 Min",
+  "rating": "4.8/5 (Chefkoch, 2.400 Bewertungen)",
   "ingredients": [
     { "name": "Zutat", "quantity": "200g" }
   ],
@@ -76,7 +84,7 @@ Antworte NUR mit einem JSON-Objekt (kein Markdown, keine Erklärung außerhalb):
     "Schritt 1: ...",
     "Schritt 2: ..."
   ],
-  "tips": "Optionaler Tipp (oder null)",
+  "tips": "Optionaler Tipp basierend auf Nutzerfeedback (oder null)",
   "nutrition": {
     "kcal": 520,
     "protein": 28,
@@ -86,14 +94,14 @@ Antworte NUR mit einem JSON-Objekt (kein Markdown, keine Erklärung außerhalb):
   }
 }
 
-Wichtig:
 - Alle Mengenangaben für ${currentServings} Personen
-- Schritte detailliert und klar formuliert
+- Schritte detailliert und klar
 - Auf Deutsch
-- nutrition = realistische Nährwerte PRO PORTION (nicht gesamt)
-- Bei veganen/vegetarischen Gerichten alle tierischen Produkte weglassen`;
+- nutrition = realistische Nährwerte PRO PORTION
+- rating = Bewertungsinfo wenn bekannt (oder weglassen)
+- Bei veganen/vegetarischen Gerichten keine tierischen Produkte`;
 
-      const recipeText = await callClaude(recipePrompt, 1500);
+      const recipeText = await callClaude(recipePrompt, 1500, undefined, true);
       const clean = recipeText;
       const parsed: RecipeResult = JSON.parse(clean);
       setRecipe(parsed);
@@ -196,6 +204,9 @@ Wichtig:
                 <p className="text-xs text-muted-foreground mt-1">
                   ⏱ Vorbereitung: {recipe.prepTime} · Kochen: {recipe.cookTime} · {recipe.servings} Portionen
                 </p>
+                {recipe.rating && (
+                  <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">⭐ {recipe.rating}</p>
+                )}
               </div>
 
               {/* Nutrition */}

@@ -239,7 +239,6 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
         source: "manual",
         addedAt: new Date().toISOString(),
       };
-      console.log("[ShoppingTab] addItem:", newItem);
       onItemsChange([newItem, ...items]);
       setNewItemName("");
       setNewItemAssignee(undefined);
@@ -248,21 +247,27 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
     }
   };
 
+  const [flashingIds, setFlashingIds] = useState<Set<string>>(new Set());
+
   const toggleItem = (id: string) => {
     const item = items.find((i) => i.id === id);
     const wasChecked = item?.checked ?? false;
-    onItemsChange(
-      items.map((i) => i.id === id ? { ...i, checked: !i.checked } : i)
-    );
-    if (item && !wasChecked) {
-      recordPurchase(item.name);
-      setHistory((h) => [{
-        name: item.name,
-        completed_at: new Date().toISOString(),
-        day_of_week: new Date().getDay(),
-      }, ...h]);
-      // Mark complete in Bring! automatically
-      completeItem(item);
+
+    if (!wasChecked) {
+      // Flash green then remove
+      setFlashingIds((prev) => new Set([...prev, id]));
+      setTimeout(() => {
+        onItemsChange(items.filter((i) => i.id !== id));
+        setFlashingIds((prev) => { const next = new Set(prev); next.delete(id); return next; });
+        if (item) {
+          recordPurchase(item.name);
+          setHistory((h) => [{ name: item.name, completed_at: new Date().toISOString(), day_of_week: new Date().getDay() }, ...h]);
+          completeItem(item);
+        }
+      }, 600);
+    } else {
+      // Un-check: just restore to list
+      onItemsChange(items.map((i) => i.id === id ? { ...i, checked: false } : i));
     }
   };
 
@@ -512,7 +517,11 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
                           {catItems.map((item, index) => (
                         <div
                               key={item.id}
-                              className="relative group flex flex-col items-center gap-2 p-3 rounded-xl bg-muted hover:bg-primary/10 transition-colors cursor-pointer animate-slide-in"
+                              className={`relative group flex flex-col items-center gap-2 p-3 rounded-xl transition-all duration-300 cursor-pointer animate-slide-in ${
+                                flashingIds.has(item.id)
+                                  ? "bg-green-400 dark:bg-green-600 scale-95 opacity-75"
+                                  : "bg-muted hover:bg-primary/10"
+                              }`}
                               style={{ animationDelay: `${index * 30}ms` }}
                               onClick={() => toggleItem(item.id)}
                             >

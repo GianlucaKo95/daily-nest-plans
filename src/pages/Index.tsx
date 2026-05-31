@@ -321,8 +321,16 @@ const Index = () => {
         <div className="container mx-auto px-3 py-2 md:px-4 md:py-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 md:gap-3 min-w-0">
-              <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl bg-primary flex items-center justify-center shrink-0">
-                <Users className="h-4 w-4 md:h-5 md:w-5 text-primary-foreground" />
+              <div className="h-8 w-8 md:h-10 md:w-10 rounded-xl bg-primary flex items-center justify-center shrink-0 overflow-hidden">
+                {familySettings.familyPhoto ? (
+                  <img
+                    src={familySettings.familyPhoto}
+                    alt="Familienfoto"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <Users className="h-4 w-4 md:h-5 md:w-5 text-primary-foreground" />
+                )}
               </div>
               <div className="min-w-0">
                 <h1 className="font-bold text-foreground leading-tight truncate text-sm md:text-base lg:text-xl max-w-[140px] md:max-w-[200px] lg:max-w-none">
