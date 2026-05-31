@@ -239,6 +239,7 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
         source: "manual",
         addedAt: new Date().toISOString(),
       };
+      console.log("[ShoppingTab] addItem:", newItem);
       onItemsChange([newItem, ...items]);
       setNewItemName("");
       setNewItemAssignee(undefined);
@@ -516,7 +517,12 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
                               onClick={() => toggleItem(item.id)}
                             >
                               {/* Neu Badge */}
-                              {item.addedAt && (new Date().getTime() - new Date(item.addedAt).getTime()) < 24 * 60 * 60 * 1000 && (
+                              {item.addedAt && (() => {
+                                const addedTime = item.addedAt instanceof Date
+                                  ? (item.addedAt as Date).getTime()
+                                  : new Date(item.addedAt as string).getTime();
+                                return (new Date().getTime() - addedTime) < 24 * 60 * 60 * 1000;
+                              })() && (
                                 <span className="absolute top-1.5 left-1.5 text-[0.55rem] font-bold px-1 py-0.5 rounded bg-green-500 text-white leading-none z-10">
                                   NEU
                                 </span>
