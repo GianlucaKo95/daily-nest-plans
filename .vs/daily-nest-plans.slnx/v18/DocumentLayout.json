@@ -3,6 +3,10 @@
   "WorkspaceRootPath": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalendarTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\CalendarTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\pages\\Index.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\pages\\Index.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
     },
@@ -31,10 +35,6 @@
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\hooks\\useLocation.ts||{3B902123-F8A7-4915-9F01-361F908088D0}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalendarTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\CalendarTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\hooks\\useEventChangelog.ts||{3B902123-F8A7-4915-9F01-361F908088D0}",
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\hooks\\useEventChangelog.ts||{3B902123-F8A7-4915-9F01-361F908088D0}"
     },
@@ -54,11 +54,11 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 0,
+          "SelectedChildIndex": 12,
           "Children": [
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "Index.tsx",
               "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\pages\\Index.tsx",
               "RelativeDocumentMoniker": "src\\pages\\Index.tsx",
@@ -71,7 +71,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 2,
               "Title": "FamilyTab.tsx",
               "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\FamilyTab.tsx",
               "RelativeDocumentMoniker": "src\\components\\planner\\FamilyTab.tsx",
@@ -84,7 +84,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 3,
               "Title": "RecipeAI.tsx",
               "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\RecipeAI.tsx",
               "RelativeDocumentMoniker": "src\\components\\planner\\RecipeAI.tsx",
@@ -97,7 +97,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 4,
               "Title": "claudeProxy.ts",
               "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\lib\\claudeProxy.ts",
               "RelativeDocumentMoniker": "src\\lib\\claudeProxy.ts",
@@ -110,7 +110,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 5,
               "Title": "MealAIPanel.tsx",
               "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\MealAIPanel.tsx",
               "RelativeDocumentMoniker": "src\\components\\planner\\MealAIPanel.tsx",
@@ -123,7 +123,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 6,
+              "DocumentIndex": 7,
               "Title": "useLocation.ts",
               "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\hooks\\useLocation.ts",
               "RelativeDocumentMoniker": "src\\hooks\\useLocation.ts",
@@ -149,7 +149,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 6,
               "Title": "ShoppingTab.tsx",
               "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\ShoppingTab.tsx",
               "RelativeDocumentMoniker": "src\\components\\planner\\ShoppingTab.tsx",
@@ -196,7 +196,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
+              "DocumentIndex": 0,
               "Title": "CalendarTab.tsx",
               "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalendarTab.tsx",
               "RelativeDocumentMoniker": "src\\components\\planner\\CalendarTab.tsx",

@@ -491,30 +491,31 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
                     <Label htmlFor="is-private">🔒 Privat</Label>
                   </div>
                 </div>
+              )}
 
-                {/* Reminder */}
-                {!newEventIsAllDay && (
-                  <div className="flex items-center gap-3">
-                    <Label className="text-sm flex items-center gap-1.5 shrink-0">
-                      <Bell className="h-3.5 w-3.5" />
-                      Erinnerung
-                    </Label>
-                    <Select value={newEventReminder} onValueChange={(v) => setNewEventReminder(v as ReminderOffset)}>
-                      <SelectTrigger className="flex-1 h-8 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">Keine</SelectItem>
-                        <SelectItem value="5min">5 Min vorher</SelectItem>
-                        <SelectItem value="15min">15 Min vorher</SelectItem>
-                        <SelectItem value="30min">30 Min vorher</SelectItem>
-                        <SelectItem value="1h">1 Std vorher</SelectItem>
-                        <SelectItem value="2h">2 Std vorher</SelectItem>
-                        <SelectItem value="1d">1 Tag vorher</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                )}
+              {/* Reminder */}
+              {newEventType !== "birthday" && !newEventIsAllDay && (
+                <div className="flex items-center gap-3">
+                  <Label className="text-sm flex items-center gap-1.5 shrink-0">
+                    <Bell className="h-3.5 w-3.5" />
+                    Erinnerung
+                  </Label>
+                  <Select value={newEventReminder} onValueChange={(v) => setNewEventReminder(v as ReminderOffset)}>
+                    <SelectTrigger className="flex-1 h-8 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Keine</SelectItem>
+                      <SelectItem value="5min">5 Min vorher</SelectItem>
+                      <SelectItem value="15min">15 Min vorher</SelectItem>
+                      <SelectItem value="30min">30 Min vorher</SelectItem>
+                      <SelectItem value="1h">1 Std vorher</SelectItem>
+                      <SelectItem value="2h">2 Std vorher</SelectItem>
+                      <SelectItem value="1d">1 Tag vorher</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               {newEventType === "birthday" ? (
                 <div className="flex items-center gap-2">
                   <Label className="w-16 shrink-0">Datum:</Label>
