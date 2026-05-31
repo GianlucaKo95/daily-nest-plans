@@ -3,28 +3,16 @@
   "WorkspaceRootPath": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\types\\planner.ts||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\types\\planner.ts||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\ShoppingTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\ShoppingTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalendarTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\CalendarTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\hooks\\useEventChangelog.ts||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\hooks\\useEventChangelog.ts||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalDAVSettingsCard.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\CalDAVSettingsCard.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\hooks\\useCalDAVSync.ts||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\hooks\\useCalDAVSync.ts||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\FamilyTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\components\\planner\\FamilyTab.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\pages\\Index.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}",
-      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:src\\pages\\Index.tsx||{3B902123-F8A7-4915-9F01-361F908088D0}"
     }
   ],
   "DocumentGroupContainers": [
@@ -34,7 +22,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 6,
+          "SelectedChildIndex": 1,
           "Children": [
             {
               "$type": "Bookmark",
@@ -42,78 +30,43 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "useEventChangelog.ts",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\hooks\\useEventChangelog.ts",
-              "RelativeDocumentMoniker": "src\\hooks\\useEventChangelog.ts",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\hooks\\useEventChangelog.ts",
-              "RelativeToolTip": "src\\hooks\\useEventChangelog.ts",
-              "ViewState": "AgIAAFsAAAAAAAAAAAAcwGAAAAATAAAAAAAAAA==",
+              "DocumentIndex": 0,
+              "Title": "planner.ts",
+              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\types\\planner.ts",
+              "RelativeDocumentMoniker": "src\\types\\planner.ts",
+              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\types\\planner.ts",
+              "RelativeToolTip": "src\\types\\planner.ts",
+              "ViewState": "AgIAAGUAAAAAAAAAAAAcwKIAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-31T12:47:23.952Z",
+              "WhenOpened": "2026-05-31T14:17:32.137Z",
               "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "ShoppingTab.tsx",
+              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\ShoppingTab.tsx",
+              "RelativeDocumentMoniker": "src\\components\\planner\\ShoppingTab.tsx",
+              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\ShoppingTab.tsx",
+              "RelativeToolTip": "src\\components\\planner\\ShoppingTab.tsx",
+              "ViewState": "AgIAACkCAAAAAAAAAAAcwGYCAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
+              "WhenOpened": "2026-05-31T14:16:33.387Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{1c4feeaa-4718-4aa9-859d-94ce25d182ba}"
             },
             {
               "$type": "Document",
               "DocumentIndex": 2,
-              "Title": "CalDAVSettingsCard.tsx",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalDAVSettingsCard.tsx",
-              "RelativeDocumentMoniker": "src\\components\\planner\\CalDAVSettingsCard.tsx",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalDAVSettingsCard.tsx",
-              "RelativeToolTip": "src\\components\\planner\\CalDAVSettingsCard.tsx",
-              "ViewState": "AgIAANAAAAAAAAAAAAAcwAIBAAASAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-31T12:38:43.183Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "useCalDAVSync.ts",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\hooks\\useCalDAVSync.ts",
-              "RelativeDocumentMoniker": "src\\hooks\\useCalDAVSync.ts",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\hooks\\useCalDAVSync.ts",
-              "RelativeToolTip": "src\\hooks\\useCalDAVSync.ts",
-              "ViewState": "AgIAADkAAAAAAAAAAAAcwHYAAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-31T12:37:41.323Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 4,
-              "Title": "FamilyTab.tsx",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\FamilyTab.tsx",
-              "RelativeDocumentMoniker": "src\\components\\planner\\FamilyTab.tsx",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\FamilyTab.tsx",
-              "RelativeToolTip": "src\\components\\planner\\FamilyTab.tsx",
-              "ViewState": "AgIAAAgCAAAAAAAAAAAcwEUCAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-31T12:31:37.822Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 5,
-              "Title": "Index.tsx",
-              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\pages\\Index.tsx",
-              "RelativeDocumentMoniker": "src\\pages\\Index.tsx",
-              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\pages\\Index.tsx",
-              "RelativeToolTip": "src\\pages\\Index.tsx",
-              "ViewState": "AgIAAFcBAAAAAAAAAAAcwJQBAAAAAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
-              "WhenOpened": "2026-05-31T12:30:00.19Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
               "Title": "CalendarTab.tsx",
               "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalendarTab.tsx",
               "RelativeDocumentMoniker": "src\\components\\planner\\CalendarTab.tsx",
               "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\src\\components\\planner\\CalendarTab.tsx",
               "RelativeToolTip": "src\\components\\planner\\CalendarTab.tsx",
-              "ViewState": "AgIAAGUCAAAAAAAAAAAcwKICAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAG8CAAAAAAAAAAAcwKwCAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
               "WhenOpened": "2026-05-31T12:29:42.619Z",
               "EditorCaption": ""

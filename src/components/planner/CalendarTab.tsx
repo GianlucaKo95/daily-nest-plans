@@ -277,7 +277,7 @@ export function CalendarTab({ members, events, onEventsChange, myMemberId, famil
       {showChangelog && (
         <div className="fixed inset-0 z-50 flex justify-end">
           <div className="absolute inset-0 bg-black/40" onClick={() => { setShowChangelog(false); markAllRead(); }} />
-          <div className="relative w-full max-w-sm bg-background shadow-xl flex flex-col h-full">
+          <div className="relative w-full max-w-sm bg-background shadow-xl flex flex-col h-full" style={{ paddingTop: "env(safe-area-inset-top)" }}>
             <div className="flex items-center justify-between p-4 border-b">
               <h2 className="font-semibold text-base">Letzte Änderungen</h2>
               <Button variant="ghost" size="icon" onClick={() => { setShowChangelog(false); markAllRead(); }}>

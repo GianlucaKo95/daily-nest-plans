@@ -237,6 +237,7 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
         checked: false,
         assignedTo: newItemAssignee,
         source: "manual",
+        addedAt: new Date().toISOString(),
       };
       onItemsChange([newItem, ...items]);
       setNewItemName("");
@@ -508,16 +509,22 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
                         </p>
                         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3">
                           {catItems.map((item, index) => (
-                            <div
+                        <div
                               key={item.id}
                               className="relative group flex flex-col items-center gap-2 p-3 rounded-xl bg-muted hover:bg-primary/10 transition-colors cursor-pointer animate-slide-in"
                               style={{ animationDelay: `${index * 30}ms` }}
                               onClick={() => toggleItem(item.id)}
                             >
+                              {/* Neu Badge */}
+                              {item.addedAt && (new Date().getTime() - new Date(item.addedAt).getTime()) < 24 * 60 * 60 * 1000 && (
+                                <span className="absolute top-1.5 left-1.5 text-[0.55rem] font-bold px-1 py-0.5 rounded bg-green-500 text-white leading-none z-10">
+                                  NEU
+                                </span>
+                              )}
                               <span className="text-4xl select-none leading-none">
                                 {getShoppingEmoji(item.name)}
                               </span>
-                              <span className="text-xs font-medium text-center leading-tight line-clamp-2 w-full">
+                              <span className="text-xs font-medium text-center leading-tight w-full break-words hyphens-auto">
                                 {item.name}
                                 {item.quantity && (
                                   <span className="block text-muted-foreground">
@@ -526,11 +533,11 @@ export function ShoppingTab({ members, items, onItemsChange, familyId, meals = [
                                 )}
                               </span>
                               {getMemberById(item.assignedTo) && (
-                                <div className="absolute top-1 left-1">
+                                <div className="absolute top-1 right-1">
                                   <MemberAvatar member={getMemberById(item.assignedTo)!} size="xs" />
                                 </div>
                               )}
-                              <div className="absolute top-1 right-1 hidden group-hover:flex gap-0.5" onClick={(e) => e.stopPropagation()}>
+                              <div className="absolute bottom-1 right-1 hidden group-hover:flex gap-0.5" onClick={(e) => e.stopPropagation()}>
                                 <button
                                   className="w-5 h-5 rounded flex items-center justify-center bg-background/80 hover:bg-primary/20"
                                   onClick={() => setEditingItem(item)}

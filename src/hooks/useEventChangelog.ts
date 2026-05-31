@@ -12,16 +12,17 @@ const NOTIFY_FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/notify-chan
 const LAST_SEEN_KEY = "daily-nest-last-seen";
 
 export interface ChangelogEntry {
-  id:            string;
-  action:        "created" | "updated" | "deleted";
-  changed_by:    string;   // member_id
-  event_id:      string;
-  event_title:   string;
-  event_date:    string | null;
-  event_time:    string | null;
-  event_location: string | null;
-  changed_fields: string[] | null;
-  created_at:    string;
+  id:              string;
+  action:          "created" | "updated" | "deleted";
+  changed_by:      string;
+  changed_by_name: string | null;
+  event_id:        string;
+  event_title:     string;
+  event_date:      string | null;
+  event_time:      string | null;
+  event_location:  string | null;
+  changed_fields:  string[] | null;
+  created_at:      string;
 }
 
 export function useEventChangelog(
@@ -79,8 +80,10 @@ export function useEventChangelog(
     event:     CalendarEvent,
     prevEvent?: CalendarEvent,
   ) => {
-    if (!familyId || !memberId || !memberName) return;
+    if (!familyId || !memberId) return;
     if (!supabase) return;
+
+    const name = memberName || members.find((m) => m.id === memberId)?.name || "Jemand";
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -95,7 +98,7 @@ export function useEventChangelog(
         body: JSON.stringify({
           familyId,
           memberId,
-          memberName,
+          memberName: name,
           action,
           event,
           prevEvent,
@@ -104,7 +107,7 @@ export function useEventChangelog(
     } catch (err) {
       console.error("[useEventChangelog] notifyChange error:", err);
     }
-  }, [familyId, memberId, memberName]);
+  }, [familyId, memberId, memberName, members]);
 
   // Format member name from member_id
   const getMemberName = useCallback((id: string): string => {
@@ -113,7 +116,7 @@ export function useEventChangelog(
 
   // Format changelog entry as human-readable string
   const formatEntry = useCallback((entry: ChangelogEntry): { icon: string; text: string; sub: string } => {
-    const who  = getMemberName(entry.changed_by);
+    const who  = entry.changed_by_name || getMemberName(entry.changed_by);
     const date = entry.event_date
       ? new Date(entry.event_date).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })
       : "";
