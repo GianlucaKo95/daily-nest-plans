@@ -130,7 +130,7 @@ export function EventEditDialog({
   if (isHoliday) {
     return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-[380px]">
+        <DialogContent className="sm:max-w-[380px]" style={{ marginTop: "env(safe-area-inset-top)", marginBottom: "env(safe-area-inset-bottom)" }}>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <span className="text-lg">🗓️</span>
@@ -166,7 +166,7 @@ export function EventEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px] max-h-[90dvh] overflow-y-auto" style={{ marginTop: "env(safe-area-inset-top)", marginBottom: "env(safe-area-inset-bottom)" }}>
         <DialogHeader>
           <DialogTitle>Termin bearbeiten</DialogTitle>
         </DialogHeader>
