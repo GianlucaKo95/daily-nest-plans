@@ -1,0 +1,10 @@
+[
+  {
+    "relation": [ "delegate_permission/common.handle_all_urls" ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "de.koeven.dailynestplans",
+      "sha256_cert_fingerprints": [ "D7:79:87:8D:82:A7:FF:46:7D:89:E1:1B:A4:34:E2:14:40:1D:DD:E9:2E:43:7C:5D:D3:F7:2C:E8:74:42:EB:59" ]
+    }
+  }
+]
