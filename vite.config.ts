@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => ({
       useCredentials: true,
       devOptions: { enabled: false },
       workbox: {
-        navigateFallbackDenylist: [/^\/~oauth/],
+        navigateFallbackDenylist: [/^\/~oauth/, /^\/\.well-known/],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         importScripts: ["./sw-push.js"],
         // Cache Supabase API calls for offline fallback
