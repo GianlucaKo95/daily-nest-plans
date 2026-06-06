@@ -3,6 +3,10 @@
   "WorkspaceRootPath": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\.devcontainer\\Dockerfile||{3B902123-F8A7-4915-9F01-361F908088D0}",
+      "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:.devcontainer\\Dockerfile||{3B902123-F8A7-4915-9F01-361F908088D0}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\public\\.well-known\\assetlinks.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
       "RelativeMoniker": "D:0:0:{A2FE74E1-B743-11D0-AE1A-00A0C90FFFC3}|\u003CMiscFiles\u003E|solutionrelative:public\\.well-known\\assetlinks.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
     },
@@ -27,6 +31,19 @@
             {
               "$type": "Document",
               "DocumentIndex": 0,
+              "Title": "Dockerfile",
+              "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\.devcontainer\\Dockerfile",
+              "RelativeDocumentMoniker": ".devcontainer\\Dockerfile",
+              "ToolTip": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\.devcontainer\\Dockerfile",
+              "RelativeToolTip": ".devcontainer\\Dockerfile",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001001|",
+              "WhenOpened": "2026-06-01T09:27:07.25Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
               "Title": "assetlinks.json",
               "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\public\\.well-known\\assetlinks.json",
               "RelativeDocumentMoniker": "public\\.well-known\\assetlinks.json",
@@ -39,7 +56,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 2,
               "Title": "nginx.conf",
               "DocumentMoniker": "C:\\Users\\gkoeh\\source\\repos\\GianlucaKo95\\daily-nest-plans\\nginx.conf",
               "RelativeDocumentMoniker": "nginx.conf",

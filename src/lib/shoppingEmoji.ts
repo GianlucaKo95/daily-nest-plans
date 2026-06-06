@@ -18,7 +18,7 @@ const EMOJI_MAP: Array<{ keywords: string[]; emoji: string }> = [
   { keywords: ["pils", "weizenbier", "radler", "alkoholfreies bier", "craftbeer", "ipa"], emoji: "🍺" },
   { keywords: ["bier"], emoji: "🍺" },
   { keywords: ["rotwein", "weißwein", "rosé", "sekt", "prosecco", "champagner", "cava", "glühwein"], emoji: "🍷" },
-  { keywords: ["wein"], emoji: "🍷" },
+  { keywords: ["wein "], emoji: "🍷" }, // trailing space prevents matching "weingummi"
   { keywords: ["cola", "fanta", "sprite", "limonade", "limo", "energy drink", "energydrink", "isotonisch", "sportgetränk", "eistee-dose"], emoji: "🥤" },
   { keywords: ["smoothie", "shake", "protein shake", "proteinshake"], emoji: "🥤" },
   { keywords: ["hafermilch", "mandelmilch", "sojamilch", "kokosmilch", "reismilch", "erbsenmilch", "oatmilk"], emoji: "🥛" },
