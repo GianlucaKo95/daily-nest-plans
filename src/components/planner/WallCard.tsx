@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { setWall, useWall, type WallSettings } from "@/lib/wall";
 import { findPlaces, type FoundPlace } from "@/hooks/useWeather";
+import { useSpeech } from "@/hooks/useSpeech";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, Section, SwitchRow } from "./parts";
@@ -33,6 +34,7 @@ export function WallCard() {
   return (
     <Section title="Wandmodus" action={<Button variant="ghost" size="sm" onClick={() => setWall(null)}>Ausschalten</Button>}>
       <div className="space-y-5">
+        <VoiceTest />
         <PlacePicker current={wall.place} onPick={(p) => set({ place: { name: p.name, lat: p.lat, lng: p.lng } })} />
         <SwitchRow label="Nachts abdunkeln" hint="Eine Berührung macht den Bildschirm wieder hell" checked={wall.night} onChange={(night) => set({ night })} />
         {wall.night && (
@@ -43,6 +45,22 @@ export function WallCard() {
         )}
       </div>
     </Section>
+  );
+}
+
+function VoiceTest() {
+  const { can, known, say } = useSpeech();
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <div>
+        <p>Vorlesen für Kinder</p>
+        <p className="text-sm text-muted-foreground">
+          {can ? "Kinder tippen auf ihr Gesicht neben der Uhr und hören ihren Tag"
+            : known ? "Diesem Gerät fehlt eine deutsche Stimme. Die Bilder gehen trotzdem" : "Stimmen werden gesucht"}
+        </p>
+      </div>
+      <Button variant="outline" disabled={!can} onClick={() => say([{ text: "Hallo! Um halb vier am Nachmittag geht es zum Schwimmen." }])}>Probe hören</Button>
+    </div>
   );
 }
 

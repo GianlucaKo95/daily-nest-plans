@@ -11,6 +11,7 @@ import { getWeatherInfo, useWeather, type WeatherData } from "@/hooks/useWeather
 import { getEventDisplayTitle, isHolidayEvent, timeRange } from "@/lib/eventUtils";
 import { eventsOn, planDay, upNext, whenText } from "@/lib/upNext";
 import { DayPlan } from "./DayPlan";
+import { KidsButtons } from "./KidsDay";
 import { Empty, Section } from "./parts";
 import { Avatar, namesOf, PenStroke } from "./people";
 import { PinBoard } from "./PinBoard";
@@ -50,6 +51,7 @@ export function WallToday({
           <p className="text-[6.5rem] font-medium leading-[0.85] tabular-nums tracking-[-0.04em]">{format(now, "HH:mm")}</p>
           <h1 className="mt-5 text-2xl leading-tight">{format(today, "EEEE, d. MMMM", { locale: de })}</h1>
           {birthdays.map((b) => <p key={b.id} className="mt-1 text-lg text-primary">Heute: {getEventDisplayTitle(b, today.getFullYear())}</p>)}
+          <KidsButtons members={members} events={events} meals={meals} routines={stars.routines} setRoutines={setRoutines} />
         </div>
         {weather && <Weather weather={weather} now={now} />}
       </header>

@@ -54,6 +54,7 @@ Für einen fest montierten Bildschirm, einzuschalten unter Familie, Konto. Gilt 
 - Alles ist in `rem` bemessen, `html.wall` in `index.css` passt die Größe an den Bildschirm an.
 - Nach zwei Minuten ohne Berührung geht es zurück zu „Heute“, nachts wird der Bildschirm schwarz mit schwacher Uhr.
 - Die Einstellungen sind mit einer PIN geschützt. Sie hält Kinder ab, mehr nicht. PIN vergessen: Seite einmal mit `?wand=aus` öffnen.
+- Kinder tippen neben der Uhr auf ihr Gesicht und bekommen ihren Tag in Bildern gezeigt und vorgelesen (`lib/kidsDay.ts`, Sprachausgabe des Browsers). Ein Emoji im Titel eines Termins bestimmt das Bild.
 - Private Termine erscheinen dort nie. Gegen drei Uhr nachts lädt die App neu und holt sich dabei neue Versionen.
 
 ### KI-Hilfen
