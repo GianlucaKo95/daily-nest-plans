@@ -68,6 +68,7 @@ export function FamilyTab(p: FamilyTabProps) {
   const [view, setView] = useState<View>("members");
   const [target, setTarget] = useState<FamilyMember | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [cleared, setCleared] = useState(0); // reloads the cards of subscriptions that were switched off
   const [deleting, setDeleting] = useState<FamilyMember | null>(null);
 
   const saveMember = (member: FamilyMember) => {
@@ -170,15 +171,15 @@ export function FamilyTab(p: FamilyTabProps) {
           <>
             <AppleCard
               familyId={familyId} user={p.connections.apple?.user ?? null} apple={p.apple} members={members}
-              events={p.events} setEvents={setEvents} onChange={p.connections.refresh}
+              events={p.events} setEvents={setEvents} onChange={p.connections.refresh} onCleared={() => setCleared((n) => n + 1)}
             />
             <div className="space-y-4">
               <BringCard
                 familyId={familyId} connection={p.connections.bring} bring={p.bring}
                 items={p.shopping} setItems={p.setShopping} onChange={p.connections.refresh}
               />
-              <CalDAVSettingsCard familyId={familyId} />
-              <GoogleCalendarCard google={p.google} setEvents={setEvents} />
+              <CalDAVSettingsCard key={`caldav-${cleared}`} familyId={familyId} />
+              <GoogleCalendarCard key={`google-${cleared}`} google={p.google} setEvents={setEvents} />
             </div>
           </>
         ) : <GoogleCalendarCard google={p.google} setEvents={setEvents} />)}
