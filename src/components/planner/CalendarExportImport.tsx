@@ -7,22 +7,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { Download, Upload, FileJson, CalendarDays, Cake } from "lucide-react";
+import { Dialog, DialogBody, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import { Select } from "@/components/ui/select";
+import { Download, MoreHorizontal, Upload } from "lucide-react";
+import { Field } from "./parts";
 import { CalendarEvent, FamilyMember } from "@/types/planner";
 import {
   exportToJSON,
@@ -119,7 +107,7 @@ export function CalendarExportImport({
         setImportEventType("auto");
         setShowTypeDialog(true);
       } else {
-        onImport(importedEvents);
+        onImport(importedEvents.map((e) => ({ ...e, date: new Date(e.date) })));
         toast.success(`${importedEvents.length} Termin${importedEvents.length !== 1 ? "e" : ""} importiert`);
       }
     } catch (error) {
@@ -140,101 +128,39 @@ export function CalendarExportImport({
 
   return (
     <>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept=".json,.ics,.ical"
-        className="hidden"
-        onChange={handleFileChange}
-      />
+      <input ref={fileInputRef} type="file" accept=".json,.ics,.ical" className="hidden" onChange={handleFileChange} />
 
-      {/* Import type dialog for iCal */}
       <Dialog open={showTypeDialog} onOpenChange={setShowTypeDialog}>
-        <DialogContent className="sm:max-w-[400px]">
-          <DialogHeader>
-            <DialogTitle>iCal importieren</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2">
-            <p className="text-sm text-muted-foreground">
-              {pendingEventsRef.current.length} Einträge gefunden. Als welche Kategorie sollen diese importiert werden?
-            </p>
-            <div className="space-y-2">
-              <Label>Ereignistyp</Label>
-              <Select
-                value={importEventType}
-                onValueChange={(v) => setImportEventType(v as ImportEventType)}
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="auto">
-                    <div className="flex items-center gap-2">
-                      <CalendarDays className="h-4 w-4" />
-                      Automatisch (aus Datei übernehmen)
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="default">
-                    <div className="flex items-center gap-2">
-                      <CalendarDays className="h-4 w-4" />
-                      Alle als Termin importieren
-                    </div>
-                  </SelectItem>
-                  <SelectItem value="birthday">
-                    <div className="flex items-center gap-2">
-                      <Cake className="h-4 w-4" />
-                      Alle als Geburtstag importieren
-                    </div>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {importEventType === "birthday" && (
-              <p className="text-xs text-muted-foreground bg-muted rounded-lg p-3">
-                🎂 Alle Einträge werden als jährlich wiederkehrende Geburtstage importiert. Das Geburtsjahr wird automatisch aus dem Datum ermittelt, sofern möglich.
-              </p>
-            )}
-          </div>
+        <DialogContent title="Kalenderdatei importieren" className="sm:max-w-sm">
+          <DialogBody>
+            <Field
+              label={`${pendingEventsRef.current.length} Einträge übernehmen als`}
+              hint={importEventType === "birthday" ? "Die Einträge wiederholen sich dann jedes Jahr" : undefined}
+            >
+              {(id) => (
+                <Select id={id} value={importEventType} onValueChange={setImportEventType} options={[
+                  { value: "auto", label: "Wie in der Datei" }, { value: "default", label: "Termine" }, { value: "birthday", label: "Geburtstage" },
+                ]} />
+              )}
+            </Field>
+          </DialogBody>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowTypeDialog(false)}>
-              Abbrechen
-            </Button>
-            <Button onClick={handleConfirmImport}>
-              Importieren
-            </Button>
+            <Button variant="outline" onClick={() => setShowTypeDialog(false)}>Abbrechen</Button>
+            <Button onClick={handleConfirmImport}>Importieren</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="sm" className="gap-2">
-            <Download className="h-4 w-4" />
-            Export / Import
-          </Button>
+          <Button variant="ghost" size="icon" aria-label="Importieren und exportieren"><MoreHorizontal /></Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem onClick={handleExportJSON}>
-            <FileJson className="h-4 w-4 mr-2" />
-            Als JSON exportieren
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleExportICal}>
-            <CalendarDays className="h-4 w-4 mr-2" />
-            Als iCal exportieren
-          </DropdownMenuItem>
+        <DropdownMenuContent>
+          <DropdownMenuItem onSelect={() => handleImportClick("ical")}><Upload />Kalenderdatei importieren</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => handleImportClick("json")}><Upload />JSON importieren</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => handleImportClick("json")}>
-            <Upload className="h-4 w-4 mr-2" />
-            JSON importieren
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleImportClick("ical")}>
-            <Upload className="h-4 w-4 mr-2" />
-            iCal importieren
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => handleImportClick("ical")}>
-            <Cake className="h-4 w-4 mr-2" />
-            Geburtstags-iCal importieren
-          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={handleExportICal}><Download />Als Kalenderdatei exportieren</DropdownMenuItem>
+          <DropdownMenuItem onSelect={handleExportJSON}><Download />Als JSON exportieren</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </>

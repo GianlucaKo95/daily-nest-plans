@@ -1,3 +1,5 @@
+import { bestMatch } from "./keywordMatch";
+
 /**
  * shoppingCategory.ts
  *
@@ -6,28 +8,28 @@
  */
 
 export type ShoppingCategory =
-  | "🥦 Obst & Gemüse"
-  | "🥛 Milch & Käse"
-  | "🥩 Fleisch & Fisch"
-  | "🍞 Brot & Backwaren"
-  | "🥣 Frühstück & Cerealien"
-  | "🍝 Pasta, Reis & Körner"
-  | "🧂 Gewürze & Öle"
-  | "🥫 Konserven & Fertigprodukte"
-  | "❄️ Tiefkühl"
-  | "🧃 Getränke"
-  | "🍫 Süßes & Snacks"
-  | "🧴 Drogerie & Hygiene"
-  | "🧹 Haushalt & Reinigung"
-  | "👶 Baby & Kind"
-  | "🐾 Tierbedarf"
-  | "💊 Gesundheit"
-  | "🛒 Sonstiges";
+  | "Obst & Gemüse"
+  | "Milch & Käse"
+  | "Fleisch & Fisch"
+  | "Brot & Backwaren"
+  | "Frühstück & Cerealien"
+  | "Pasta, Reis & Körner"
+  | "Gewürze & Öle"
+  | "Konserven & Fertigprodukte"
+  | "Tiefkühl"
+  | "Getränke"
+  | "Süßes & Snacks"
+  | "Drogerie & Hygiene"
+  | "Haushalt & Reinigung"
+  | "Baby & Kind"
+  | "Tierbedarf"
+  | "Gesundheit"
+  | "Sonstiges";
 
 const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = [
   // ── Obst & Gemüse ─────────────────────────────────────────────────────────
   {
-    category: "🥦 Obst & Gemüse",
+    category: "Obst & Gemüse",
     keywords: [
       "apfel", "äpfel", "birne", "birnen", "banane", "bananen", "orange", "orangen",
       "zitrone", "zitronen", "limette", "limetten", "grapefruit", "mango", "mangos",
@@ -55,7 +57,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Milch & Käse ──────────────────────────────────────────────────────────
   {
-    category: "🥛 Milch & Käse",
+    category: "Milch & Käse",
     keywords: [
       "milch", "vollmilch", "fettarme milch", "h-milch", "hafermilch", "mandelmilch",
       "sojamilch", "kokosmilch", "reismilch", "erbsenmilch", "käse", "gouda", "emmentaler",
@@ -71,7 +73,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Fleisch & Fisch ───────────────────────────────────────────────────────
   {
-    category: "🥩 Fleisch & Fisch",
+    category: "Fleisch & Fisch",
     keywords: [
       "hähnchen", "hühnchen", "huhn", "hähnchenbrustfilet", "putenbrust", "putenfilet",
       "ente", "gans", "hackfleisch", "rinderhack", "schweinehack", "steak", "rindersteak",
@@ -89,7 +91,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Brot & Backwaren ──────────────────────────────────────────────────────
   {
-    category: "🍞 Brot & Backwaren",
+    category: "Brot & Backwaren",
     keywords: [
       "brot", "vollkornbrot", "roggenbrot", "sauerteigbrot", "dinkelbrot", "mischbrot",
       "schwarzbrot", "pumpernickel", "toastbrot", "weißbrot", "toast", "baguette",
@@ -104,7 +106,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Frühstück & Cerealien ─────────────────────────────────────────────────
   {
-    category: "🥣 Frühstück & Cerealien",
+    category: "Frühstück & Cerealien",
     keywords: [
       "müsli", "granola", "birchermüsli", "haferflocken", "oats", "porridge",
       "cornflakes", "cerealien", "knuspermüsli", "flakes", "overnight oats",
@@ -115,7 +117,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Pasta, Reis & Körner ──────────────────────────────────────────────────
   {
-    category: "🍝 Pasta, Reis & Körner",
+    category: "Pasta, Reis & Körner",
     keywords: [
       "nudel", "nudeln", "pasta", "spaghetti", "penne", "fusilli", "rigatoni",
       "tagliatelle", "farfalle", "tortellini", "gnocchi", "lasagne", "lasagneplatten",
@@ -128,7 +130,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Gewürze & Öle ─────────────────────────────────────────────────────────
   {
-    category: "🧂 Gewürze & Öle",
+    category: "Gewürze & Öle",
     keywords: [
       "salz", "meersalz", "himalayasalz", "fleur de sel", "pfeffer", "paprikapulver",
       "cayennepfeffer", "chilipulver", "currypulver", "kreuzkümmel", "zimt", "koriander",
@@ -146,7 +148,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Konserven & Fertigprodukte ────────────────────────────────────────────
   {
-    category: "🥫 Konserven & Fertigprodukte",
+    category: "Konserven & Fertigprodukte",
     keywords: [
       "dose", "konserve", "dosenerbsen", "dosenmais", "dosenspargel", "dosenbohnen",
       "dosenlinsen", "thunfisch dose", "sardinen dose", "lachs dose", "instantnudeln",
@@ -157,7 +159,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Tiefkühl ──────────────────────────────────────────────────────────────
   {
-    category: "❄️ Tiefkühl",
+    category: "Tiefkühl",
     keywords: [
       "tiefkühl", "tk-", "gefroren", "frozen", "tiefkühlgemüse", "tk-gemüse",
       "tiefkühlpizza", "pommes frites", "tiefkühlpommes", "tk-fisch", "fischstäbchen",
@@ -167,7 +169,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Getränke ──────────────────────────────────────────────────────────────
   {
-    category: "🧃 Getränke",
+    category: "Getränke",
     keywords: [
       "wasser", "mineralwasser", "sprudelwasser", "saft", "orangensaft", "apfelsaft",
       "traubensaft", "multivitaminsaft", "kaffee", "espresso", "cappuccino",
@@ -182,7 +184,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Süßes & Snacks ────────────────────────────────────────────────────────
   {
-    category: "🍫 Süßes & Snacks",
+    category: "Süßes & Snacks",
     keywords: [
       "schokolade", "schokoladenriegel", "schoki", "vollmilchschokolade",
       "zartbitterschokolade", "nutella", "gummibär", "gummibärchen", "weingummi",
@@ -197,7 +199,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Drogerie & Hygiene ────────────────────────────────────────────────────
   {
-    category: "🧴 Drogerie & Hygiene",
+    category: "Drogerie & Hygiene",
     keywords: [
       "shampoo", "haarspülung", "conditioner", "haarkur", "haarmaske", "duschgel",
       "bodylotion", "körpermilch", "gesichtscreme", "sonnencreme", "lsf", "deodorant",
@@ -212,7 +214,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Haushalt & Reinigung ──────────────────────────────────────────────────
   {
-    category: "🧹 Haushalt & Reinigung",
+    category: "Haushalt & Reinigung",
     keywords: [
       "waschmittel", "colorwaschmittel", "feinwaschmittel", "weichspüler",
       "spülmittel", "spültabs", "spülmaschinentabs", "allzweckreiniger", "badreiniger",
@@ -228,7 +230,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Baby & Kind ───────────────────────────────────────────────────────────
   {
-    category: "👶 Baby & Kind",
+    category: "Baby & Kind",
     keywords: [
       "windel", "windeln", "babywindel", "höschenwindeln", "schwimmwindeln",
       "babynahrung", "babybrei", "quetschbeutel", "babymilch", "anfangsmilch",
@@ -239,7 +241,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Tierbedarf ────────────────────────────────────────────────────────────
   {
-    category: "🐾 Tierbedarf",
+    category: "Tierbedarf",
     keywords: [
       "katzenfutter", "katzentrockenfutter", "katzennaßfutter", "katzenmilch",
       "katzensnack", "hundefutter", "hundetrockenfutter", "hundenassfutter",
@@ -250,7 +252,7 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 
   // ── Gesundheit ────────────────────────────────────────────────────────────
   {
-    category: "💊 Gesundheit",
+    category: "Gesundheit",
     keywords: [
       "schmerzmittel", "ibuprofen", "aspirin", "paracetamol", "nasenspray",
       "vitamine", "nahrungsergänzung", "omega 3", "magnesium", "zink", "vitamin c",
@@ -261,46 +263,26 @@ const CATEGORY_MAP: Array<{ keywords: string[]; category: ShoppingCategory }> = 
 ];
 
 export function detectCategory(name: string): ShoppingCategory {
-  const lower = name.toLowerCase().trim();
-
-  for (const entry of CATEGORY_MAP) {
-    for (const keyword of entry.keywords) {
-      if (lower.includes(keyword) || keyword.includes(lower) && lower.length > 3) {
-        return entry.category;
-      }
-    }
-  }
-
-  // Broad fallbacks
-  if (/gemüse|kraut|salat|obst|frucht|beere/.test(lower)) return "🥦 Obst & Gemüse";
-  if (/milch|käse|joghurt|sahne/.test(lower))             return "🥛 Milch & Käse";
-  if (/fleisch|filet|wurst|fisch/.test(lower))            return "🥩 Fleisch & Fisch";
-  if (/brot|back|mehl|kuchen/.test(lower))                return "🍞 Brot & Backwaren";
-  if (/getränk|saft|wasser|kaffee|tee|bier|wein/.test(lower)) return "🧃 Getränke";
-  if (/süß|schoko|snack|chips|keks/.test(lower))          return "🍫 Süßes & Snacks";
-  if (/reinig|putz|wasch/.test(lower))                    return "🧹 Haushalt & Reinigung";
-  if (/hygiene|pflege|deo|creme|shampoo/.test(lower))     return "🧴 Drogerie & Hygiene";
-
-  return "🛒 Sonstiges";
+  return bestMatch(name, CATEGORY_MAP)?.category ?? "Sonstiges";
 }
 
 // Sort order for categories in the shopping list
 export const CATEGORY_ORDER: ShoppingCategory[] = [
-  "🥦 Obst & Gemüse",
-  "🥛 Milch & Käse",
-  "🥩 Fleisch & Fisch",
-  "🍞 Brot & Backwaren",
-  "🥣 Frühstück & Cerealien",
-  "🍝 Pasta, Reis & Körner",
-  "🧂 Gewürze & Öle",
-  "🥫 Konserven & Fertigprodukte",
-  "❄️ Tiefkühl",
-  "🧃 Getränke",
-  "🍫 Süßes & Snacks",
-  "🧴 Drogerie & Hygiene",
-  "🧹 Haushalt & Reinigung",
-  "👶 Baby & Kind",
-  "🐾 Tierbedarf",
-  "💊 Gesundheit",
-  "🛒 Sonstiges",
+  "Obst & Gemüse",
+  "Milch & Käse",
+  "Fleisch & Fisch",
+  "Brot & Backwaren",
+  "Frühstück & Cerealien",
+  "Pasta, Reis & Körner",
+  "Gewürze & Öle",
+  "Konserven & Fertigprodukte",
+  "Tiefkühl",
+  "Getränke",
+  "Süßes & Snacks",
+  "Drogerie & Hygiene",
+  "Haushalt & Reinigung",
+  "Baby & Kind",
+  "Tierbedarf",
+  "Gesundheit",
+  "Sonstiges",
 ];

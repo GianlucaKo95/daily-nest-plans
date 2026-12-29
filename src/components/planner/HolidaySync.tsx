@@ -1,10 +1,7 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { CalendarDays, RefreshCw, MapPin, Loader2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
+import { Loader2, LocateFixed } from "lucide-react";
 import {
   getPublicHolidays,
   fetchSchoolHolidays,
@@ -12,41 +9,28 @@ import {
   GERMAN_STATES,
   type Holiday,
 } from "@/lib/holidays";
-import { CalendarEvent, FamilySettings } from "@/types/planner";
+import { CalendarEvent, FamilySettings, Updater } from "@/types/planner";
+import { toLocalDate } from "@/lib/eventUtils";
+import { Field, Section, SwitchRow } from "./parts";
 import { generateUUID } from "@/lib/uuid";
 
 interface HolidaySyncProps {
   events: CalendarEvent[];
-  onEventsChange: (events: CalendarEvent[]) => void;
-  familySettings: FamilySettings;
-  onFamilySettingsChange: (s: FamilySettings) => void;
+  setEvents: Updater<CalendarEvent[]>;
+  settings: FamilySettings;
+  setSettings: Updater<FamilySettings>;
   hasSchoolChildren: boolean;
 }
 
-export function HolidaySync({
-  events,
-  onEventsChange,
-  familySettings,
-  onFamilySettingsChange,
-  hasSchoolChildren,
-}: HolidaySyncProps) {
-  const [loading,       setLoading]       = useState(false);
-  const [locating,      setLocating]      = useState(false);
-  const [lastSync,      setLastSync]      = useState<string | null>(
-    familySettings.holidayLastSync ?? null
-  );
-  const [statusMsg,     setStatusMsg]     = useState<string | null>(null);
+export function HolidaySync({ events, setEvents, settings, setSettings, hasSchoolChildren }: HolidaySyncProps) {
+  const [loading,   setLoading]   = useState(false);
+  const [locating,  setLocating]  = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  const state          = familySettings.holidayState ?? "";
-  const includeSchool  = familySettings.holidayIncludeSchool ?? true;
-  const includePublic  = familySettings.holidayIncludePublic ?? true;
-
-  const setState = (s: string) =>
-    onFamilySettingsChange({ ...familySettings, holidayState: s });
-  const setIncludeSchool = (v: boolean) =>
-    onFamilySettingsChange({ ...familySettings, holidayIncludeSchool: v });
-  const setIncludePublic = (v: boolean) =>
-    onFamilySettingsChange({ ...familySettings, holidayIncludePublic: v });
+  const state         = settings.holidayState ?? "";
+  const includeSchool = settings.holidayIncludeSchool ?? true;
+  const includePublic = settings.holidayIncludePublic ?? true;
+  const set = (patch: Partial<FamilySettings>) => setSettings((s) => ({ ...s, ...patch }));
 
   // ── Auto-detect state via Nominatim reverse geocoding ────────────────────
   const detectState = async () => {
@@ -64,13 +48,13 @@ export function HolidaySync({
       const data = await res.json();
       const detectedState = data?.address?.state as string | undefined;
       if (detectedState && GERMAN_STATES.includes(detectedState)) {
-        setState(detectedState);
-        setStatusMsg(`📍 ${detectedState} erkannt`);
+        set({ holidayState: detectedState });
+        setStatusMsg(`${detectedState} erkannt`);
       } else {
-        setStatusMsg("Bundesland konnte nicht erkannt werden");
+        setStatusMsg("Das Bundesland wurde nicht erkannt");
       }
     } catch {
-      setStatusMsg("Standortbestimmung fehlgeschlagen");
+      setStatusMsg("Der Standort ließ sich nicht bestimmen");
     } finally {
       setLocating(false);
     }
@@ -98,17 +82,12 @@ export function HolidaySync({
         }
       }
 
-      // Remove old auto-generated holiday events
-      const withoutHolidays = events.filter(
-        (e) => e.source !== "holiday-sync"
-      );
-
       // Build new holiday events
       const newEvents: CalendarEvent[] = allHolidays.map((h) => ({
         id:          generateUUID(),
         title:       h.name,
-        date:        h.date,
-        endDate:     h.endDate,
+        date:        toLocalDate(h.date),
+        endDate:     h.endDate ? toLocalDate(h.endDate) : undefined,
         isAllDay:    true,
         recurrence:  "none" as const,
         assignedTo:  [],
@@ -117,112 +96,51 @@ export function HolidaySync({
         category:    h.isSchoolHoliday ? "Schulferien" : "Feiertage",
       }));
 
-      onEventsChange([...withoutHolidays, ...newEvents]);
+      setEvents((prev) => [...prev.filter((e) => e.source !== "holiday-sync"), ...newEvents]);
 
-      const now = new Date().toLocaleString("de-DE");
-      setLastSync(now);
-      onFamilySettingsChange({
-        ...familySettings,
-        holidayState:          state,
-        holidayLastSync:       now,
-        holidayIncludeSchool:  includeSchool,
-        holidayIncludePublic:  includePublic,
-      });
-
-      setStatusMsg(`✓ ${newEvents.length} Feiertage/Ferien importiert`);
-    } catch (err) {
-      setStatusMsg("Fehler beim Laden der Ferien");
+      set({ holidayLastSync: new Date().toLocaleDateString("de-DE") });
+      setStatusMsg(`${newEvents.length} Einträge übernommen`);
+    } catch {
+      setStatusMsg("Die Ferien ließen sich nicht laden, versuch es später noch einmal");
     } finally {
       setLoading(false);
     }
   };
 
   const removeHolidays = () => {
-    onEventsChange(events.filter((e) => e.source !== "holiday-sync"));
-    setLastSync(null);
-    onFamilySettingsChange({ ...familySettings, holidayLastSync: undefined });
-    setStatusMsg("Feiertage entfernt");
+    setEvents((prev) => prev.filter((e) => e.source !== "holiday-sync"));
+    set({ holidayLastSync: undefined });
+    setStatusMsg("Aus dem Kalender entfernt");
   };
 
+  const active = events.some((e) => e.source === "holiday-sync");
+
   return (
-    <Card className="card-hover">
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <CalendarDays className="h-5 w-5 text-primary" />
-          Feiertage & Ferien
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-
-        {/* State selector + auto-detect */}
-        <div className="space-y-1.5">
-          <Label>Bundesland</Label>
-          <div className="flex gap-2">
-            <Select value={state} onValueChange={setState}>
-              <SelectTrigger className="flex-1">
-                <SelectValue placeholder="Bundesland wählen…" />
-              </SelectTrigger>
-              <SelectContent>
-                {GERMAN_STATES.map((s) => (
-                  <SelectItem key={s} value={s}>{s}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              variant="outline"
-              size="icon"
-              title="Standort automatisch erkennen"
-              onClick={detectState}
-              disabled={locating}
-            >
-              {locating ? <Loader2 className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
-            </Button>
-          </div>
-        </div>
-
-        {/* Options */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <Label className="cursor-pointer">Gesetzliche Feiertage</Label>
-            <Switch checked={includePublic} onCheckedChange={setIncludePublic} />
-          </div>
-          {hasSchoolChildren && (
-            <div className="flex items-center justify-between">
-              <Label className="cursor-pointer">Schulferien</Label>
-              <Switch checked={includeSchool} onCheckedChange={setIncludeSchool} />
+    <Section title="Feiertage und Ferien">
+      <div className="space-y-4">
+        <Field label="Bundesland">
+          {(id) => (
+            <div className="flex gap-2">
+              <Select id={id} value={state} onValueChange={(holidayState) => set({ holidayState })} placeholder="Auswählen"
+                options={GERMAN_STATES.map((s) => ({ value: s, label: s }))} />
+              <Button variant="outline" size="icon" aria-label="Über den Standort erkennen" onClick={detectState} disabled={locating}>
+                {locating ? <Loader2 className="animate-spin" /> : <LocateFixed />}
+              </Button>
             </div>
           )}
-        </div>
-
-        {/* Status */}
-        {statusMsg && (
-          <p className="text-sm text-muted-foreground">{statusMsg}</p>
-        )}
-        {lastSync && !statusMsg && (
-          <p className="text-xs text-muted-foreground">
-            Zuletzt synchronisiert: {lastSync}
-          </p>
-        )}
-
-        {/* Actions */}
-        <div className="flex gap-2">
-          <Button
-            className="flex-1 gap-2"
-            onClick={syncHolidays}
-            disabled={loading || !state}
-          >
-            {loading
-              ? <><Loader2 className="h-4 w-4 animate-spin" /> Lädt…</>
-              : <><RefreshCw className="h-4 w-4" /> Jetzt synchronisieren</>
-            }
+        </Field>
+        <SwitchRow label="Gesetzliche Feiertage" checked={includePublic} onChange={(v) => set({ holidayIncludePublic: v })} />
+        {hasSchoolChildren && <SwitchRow label="Schulferien" checked={includeSchool} onChange={(v) => set({ holidayIncludeSchool: v })} />}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant={active ? "outline" : "default"} onClick={syncHolidays} disabled={loading || !state}>
+            {loading ? <><Loader2 className="animate-spin" />Wird geladen</> : active ? "Aktualisieren" : "In den Kalender"}
           </Button>
-          {events.some((e) => e.source === "holiday-sync") && (
-            <Button variant="outline" onClick={removeHolidays}>
-              Entfernen
-            </Button>
-          )}
+          {active && <Button variant="ghost" onClick={removeHolidays}>Entfernen</Button>}
+          <span role="status" className="text-sm text-muted-foreground">
+            {statusMsg ?? (active && settings.holidayLastSync ? `Stand ${settings.holidayLastSync.split(",")[0]}` : null)}
+          </span>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </Section>
   );
 }

@@ -61,7 +61,7 @@ The application will be available at `http://localhost:8080`
 
 The default `compose.yaml` includes:
 - **Service**: Web application running inside a container
-- **Port Mapping**: Container port 80 mapped to host port 8080
+- **Port Mapping**: Container port 8099 mapped to host port 8080
 - **Restart Policy**: Automatic restart unless stopped manually
 
 ## Stopping the Application

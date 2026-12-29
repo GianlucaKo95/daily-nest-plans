@@ -8,7 +8,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { handleGoogleCallback } from "@/lib/googleCalendar";
-import { Loader2, CheckCircle, XCircle } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 export default function GoogleCallback() {
   const [searchParams] = useSearchParams();
@@ -29,30 +29,16 @@ export default function GoogleCallback() {
     });
   }, [searchParams, navigate]);
 
+  const text = {
+    loading: "Google Kalender wird verbunden",
+    success: "Google Kalender ist verbunden",
+    error: "Die Verbindung zu Google hat nicht geklappt",
+  }[status];
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="text-center space-y-4">
-        {status === "loading" && (
-          <>
-            <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
-            <p className="text-muted-foreground">Google Kalender wird verbunden...</p>
-          </>
-        )}
-        {status === "success" && (
-          <>
-            <CheckCircle className="h-10 w-10 text-green-500 mx-auto" />
-            <p className="font-semibold text-foreground">Google Kalender verbunden!</p>
-            <p className="text-sm text-muted-foreground">Du wirst weitergeleitet...</p>
-          </>
-        )}
-        {status === "error" && (
-          <>
-            <XCircle className="h-10 w-10 text-destructive mx-auto" />
-            <p className="font-semibold text-foreground">Verbindung fehlgeschlagen</p>
-            <p className="text-sm text-muted-foreground">Du wirst weitergeleitet...</p>
-          </>
-        )}
-      </div>
-    </div>
+    <main className="flex min-h-dvh items-center justify-center gap-3 px-4" role="status">
+      {status === "loading" && <Loader2 className="animate-spin text-muted-foreground" />}
+      <p>{text}</p>
+    </main>
   );
 }

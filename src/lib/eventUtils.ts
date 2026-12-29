@@ -1,75 +1,128 @@
-import { CalendarEvent } from "@/types/planner";
-import { addDays, addWeeks, addMonths, addYears, isBefore, isAfter, isSameDay, startOfDay } from "date-fns";
+import type { CalendarEvent } from "@/types/planner";
+import { addDays, differenceInCalendarDays, getDaysInMonth, startOfDay } from "date-fns";
 
-// Parse date strings safely in local timezone (avoids UTC midnight → previous day bug in EU timezones)
-function parseLocalDate(dateInput: string | Date): Date {
-  if (dateInput instanceof Date) return dateInput;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateInput)) {
-    const [y, m, d] = dateInput.split("-").map(Number);
-    return new Date(y, m - 1, d);
-  }
-  return new Date(dateInput);
+/** Date-only strings are UTC for `new Date`, which can shift them by a day. */
+export function toLocalDate(input: string | Date): Date {
+  if (input instanceof Date) return input;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(input);
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : new Date(input);
 }
 
+export const isHolidayEvent = (event: CalendarEvent) =>
+  event.source === "holiday-sync" || event.category === "Feiertage";
 
-/**
- * Returns the display title for an event, including birthday age if applicable.
- * For birthday events with a birthYear, shows "🎂 Title (wird X)" for the given display year.
- */
-export function getEventDisplayTitle(event: CalendarEvent, displayYear?: number): string {
-  if (event.eventType === "birthday") {
-    const year = displayYear ?? new Date().getFullYear();
-    const age = event.birthYear ? year - event.birthYear : null;
-    const ageText = age !== null && age > 0 ? ` (wird ${age})` : "";
-    return `🎂 ${event.title}${ageText}`;
-  }
-  return event.title;
+/** "Oma Inge wird 72" for birthdays with a known year, otherwise the title. */
+export function getEventDisplayTitle(event: CalendarEvent, year = new Date().getFullYear()): string {
+  if (event.eventType !== "birthday") return event.title;
+  const age = event.birthYear ? year - event.birthYear : 0;
+  return age > 0 ? `${event.title} wird ${age}` : `Geburtstag ${event.title}`;
 }
 
-/**
- * Returns true if a CalendarEvent occurs on the given date,
- * taking recurrence, multi-day spans, and overnight events into account.
- * Single source of truth — used by DashboardTab, CalendarTab, WeeklyView.
- */
-export function eventOccursOnDate(event: CalendarEvent, checkDate: Date): boolean {
-  const eventStartDate = startOfDay(parseLocalDate(event.date));
-  const targetDate = startOfDay(checkDate);
+function spanInDays(event: CalendarEvent, start: Date): number {
+  if (event.endDate) {
+    return Math.max(0, differenceInCalendarDays(toLocalDate(event.endDate), start));
+  }
+  const overnight = !event.isAllDay && event.time && event.endTime && event.endTime < event.time;
+  return overnight ? 1 : 0;
+}
 
-  // Determine effective end date (handles multi-day and overnight events)
-  const eventEndDate = event.endDate
-    ? startOfDay(parseLocalDate(event.endDate))
-    : (!event.isAllDay && event.time && event.endTime && event.endTime < event.time)
-      ? startOfDay(addDays(new Date(event.date), 1)) // overnight
-      : eventStartDate;
+/** Does an occurrence start on this day? */
+function startsOn(event: CalendarEvent, start: Date, day: Date): boolean {
+  const diff = differenceInCalendarDays(day, start);
+  if (diff === 0) return true;
+  if (diff < 0) return false;
+  // A series on the 31st (or 29 February) falls on the last day of shorter months
+  const sameDayOfMonth = day.getDate() === Math.min(start.getDate(), getDaysInMonth(day));
+  switch (event.recurrence) {
+    case "daily": return true;
+    case "weekly": return diff % 7 === 0;
+    case "monthly": return sameDayOfMonth;
+    case "yearly": return day.getMonth() === start.getMonth() && sameDayOfMonth;
+    default: return false;
+  }
+}
 
-  const spanDays = Math.round(
-    (eventEndDate.getTime() - eventStartDate.getTime()) / (1000 * 60 * 60 * 24)
+/** The day the occurrence visible on `day` started, or null if there is none. */
+export function occurrenceStart(event: CalendarEvent, day: Date): Date | null {
+  const start = startOfDay(toLocalDate(event.date));
+  const target = startOfDay(day);
+  const span = spanInDays(event, start);
+  for (let back = 0; back <= span; back++) {
+    const candidate = addDays(target, -back);
+    if (startsOn(event, start, candidate)) return candidate;
+  }
+  return null;
+}
+
+export const eventOccursOnDate = (event: CalendarEvent, day: Date) =>
+  occurrenceStart(event, day) !== null;
+
+const hours = (time: string) => {
+  const [h, m] = time.split(":").map(Number);
+  return (h || 0) + (m || 0) / 60;
+};
+
+/** Visible part of a timed event on `day`, in hours from 0 to 24. */
+export function hoursOnDay(event: CalendarEvent, day: Date): { from: number; to: number } | null {
+  if (event.isAllDay || !event.time) return null;
+  const start = occurrenceStart(event, day);
+  if (!start) return null;
+  const offset = differenceInCalendarDays(day, start);
+  const span = spanInDays(event, startOfDay(toLocalDate(event.date)));
+  const begin = hours(event.time);
+  const end = event.endTime ? hours(event.endTime) : span === 0 ? Math.min(24, begin + 1) : 24;
+  const from = offset === 0 ? begin : 0;
+  const to = offset === span ? end : 24;
+  return { from, to: Math.max(to, Math.min(24, from + 0.25)) };
+}
+
+/** All-day first, then by time. */
+export function sortEvents(events: CalendarEvent[]): CalendarEvent[] {
+  return [...events].sort((a, b) =>
+    a.isAllDay !== b.isAllDay ? (a.isAllDay ? -1 : 1) : (a.time ?? "").localeCompare(b.time ?? "")
   );
-
-  const isInRange = (start: Date): boolean => {
-    const end = addDays(start, spanDays);
-    return (isSameDay(targetDate, start) || isAfter(targetDate, start)) &&
-           (isSameDay(targetDate, end) || isBefore(targetDate, end));
-  };
-
-  if (isInRange(eventStartDate)) return true;
-  if (event.recurrence === "none") return false;
-
-  const maxDate = addYears(eventStartDate, 2);
-  if (isAfter(targetDate, maxDate)) return false;
-
-  const addFn: Record<string, (d: Date) => Date> = {
-    daily:   (d) => addDays(d, 1),
-    weekly:  (d) => addWeeks(d, 1),
-    monthly: (d) => addMonths(d, 1),
-    yearly:  (d) => addYears(d, 1),
-  };
-
-  let current = eventStartDate;
-  while (isBefore(current, addDays(targetDate, 1))) {
-    if (isInRange(current)) return true;
-    current = addFn[event.recurrence](current);
-    if (isAfter(current, maxDate)) break;
-  }
-  return false;
 }
+
+export interface Placed<T> { item: T; from: number; to: number; column: number; columns: number }
+
+/** Puts overlapping blocks next to each other. */
+export function placeBlocks<T>(blocks: { item: T; from: number; to: number }[]): Placed<T>[] {
+  const sorted = [...blocks].sort((a, b) => a.from - b.from || b.to - a.to);
+  const out: Placed<T>[] = [];
+  let group: Placed<T>[] = [];
+  let groupEnd = -1;
+  const close = () => {
+    const columns = Math.max(1, ...group.map((g) => g.column + 1));
+    group.forEach((g) => { g.columns = columns; });
+    out.push(...group);
+    group = [];
+  };
+  for (const b of sorted) {
+    if (b.from >= groupEnd) { close(); groupEnd = -1; }
+    let column = 0;
+    while (group.some((g) => g.column === column && g.to > b.from)) column++;
+    group.push({ ...b, column, columns: 1 });
+    groupEnd = Math.max(groupEnd, b.to);
+  }
+  close();
+  return out;
+}
+
+/** Moves an event by the distance between two days, including its end. */
+export function shiftEvent(event: CalendarEvent, from: Date, to: Date): CalendarEvent {
+  const days = differenceInCalendarDays(to, from);
+  if (days === 0) return event;
+  return {
+    ...event,
+    date: addDays(toLocalDate(event.date), days),
+    endDate: event.endDate && addDays(toLocalDate(event.endDate), days),
+  };
+}
+
+export const toTime = (value: number) => {
+  const minutes = Math.min(24 * 60 - 1, Math.max(0, Math.round(value * 4) * 15));
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+};
+
+export const timeRange = (event: CalendarEvent) =>
+  event.isAllDay || !event.time ? "Ganztägig" : event.endTime ? `${event.time}–${event.endTime}` : event.time;

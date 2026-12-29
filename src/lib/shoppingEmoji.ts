@@ -1,3 +1,5 @@
+import { bestMatch } from "./keywordMatch";
+
 /**
  * Maps shopping item names to fitting emojis.
  * Word-boundary aware matching — longer/more-specific keywords first.
@@ -311,30 +313,5 @@ const EMOJI_MAP: Array<{ keywords: string[]; emoji: string }> = [
 ];
 
 export function getShoppingEmoji(name: string): string {
-  const lower = name.toLowerCase().trim()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-
-  // Try exact and includes matching — simpler and more reliable
-  for (const entry of EMOJI_MAP) {
-    for (const keyword of entry.keywords) {
-      const kw = keyword.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      if (lower === kw || lower.includes(kw) || kw.includes(lower) && lower.length > 3) {
-        return entry.emoji;
-      }
-    }
-  }
-
-  // Broad fallbacks
-  if (/gemüse|kraut|kresse|sprossen|gemu/.test(lower))  return "🥬";
-  if (/obst|frucht|beere/.test(lower))                   return "🍎";
-  if (/fleisch|filet|braten/.test(lower))                return "🥩";
-  if (/fisch|meeresfrüchte|meeresfruchte/.test(lower))  return "🐟";
-  if (/back|bäcker|backer/.test(lower))                  return "🍞";
-  if (/getränk|getrãnk|drink/.test(lower))               return "🥤";
-  if (/snack/.test(lower))                               return "🍿";
-  if (/bio|organic/.test(lower))                         return "🌱";
-  if (/reinig|putz/.test(lower))                         return "🧴";
-  if (/hygiene|pflege/.test(lower))                      return "🧴";
-
-  return "🛒";
+  return bestMatch(name, EMOJI_MAP)?.emoji ?? "🛒";
 }

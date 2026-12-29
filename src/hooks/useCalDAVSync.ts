@@ -37,7 +37,6 @@ export interface CalDAVConfig {
 
 export function useCalDAVSync(familyId: string | null) {
   const [config, setConfig]         = useState<CalDAVConfig | null>(null);
-  const [loading, setLoading]       = useState(false);
 
   // Load existing config
   useEffect(() => {
@@ -114,5 +113,5 @@ export function useCalDAVSync(familyId: string | null) {
     await callCalDAV({ direction: "delete", familyId, eventId });
   }, [config, familyId]);
 
-  return { config, loading, listCalendars, saveConfig, toggleEnabled, pushEvent, deleteCalDAVEvent };
+  return { config, listCalendars, saveConfig, toggleEnabled, pushEvent, deleteCalDAVEvent };
 }

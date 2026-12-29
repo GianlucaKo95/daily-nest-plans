@@ -1,444 +1,230 @@
-import { generateUUID } from "@/lib/uuid";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Plus, Trash2, Sun, Moon, CheckCircle2, Pencil, ClipboardList } from "lucide-react";
-import { Routine, FamilyMember, RoutineTime, ChildTask } from "@/types/planner";
+import { format } from "date-fns";
+import { Plus, X } from "lucide-react";
+import type { ChildTask, FamilyMember, Reward, RewardRedemption, Routine, RoutineTime, StarHistory, Updater } from "@/types/planner";
 import { cn } from "@/lib/utils";
-import { MemberSelect, MemberAvatar } from "./MemberSelect";
-import { RoutineEditDialog } from "./RoutineEditDialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { generateUUID } from "@/lib/uuid";
+import { bankTaskStars } from "@/lib/stars";
+import { useToday } from "@/hooks/useToday";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogBody, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { AddRow, Empty, Field, Section, Segmented, Tick } from "./parts";
+import { Avatar, PersonSelect, wash } from "./people";
+import { Rewards } from "./Rewards";
+import { RoutineChecklist } from "./RoutineChecklist";
+import { PageHeader } from "./Shell";
+import type { StarData } from "./StickerCard";
+
+const TEMPLATES: Record<RoutineTime, string[]> = {
+  morning: [
+    "Zähne putzen", "Anziehen", "Frühstücken", "Schultasche packen", "Bett machen", "Haare kämmen",
+    "Gesicht waschen", "Frühstück abräumen", "Jacke anziehen", "Schuhe anziehen", "Vitamintablette nehmen",
+  ],
+  evening: [
+    "Zähne putzen", "Schlafanzug anziehen", "Schultasche für morgen packen", "Zimmer aufräumen", "Buch lesen",
+    "Gute Nacht sagen", "Duschen", "Hausaufgaben erledigt?", "Trinkflasche befüllen", "Wecker stellen", "Handy weglegen",
+  ],
+};
+
+type View = "routines" | "tasks" | "rewards";
 
 interface RoutinesTabProps {
-  members: FamilyMember[];
-  routines: Routine[];
-  onRoutinesChange: (routines: Routine[]) => void;
-  childTasks: ChildTask[];
-  onChildTasksChange: (tasks: ChildTask[]) => void;
+  members: FamilyMember[]; stars: StarData;
+  setRoutines: Updater<Routine[]>; setTasks: Updater<ChildTask[]>; setHistory: Updater<StarHistory[]>;
+  setRewards: Updater<Reward[]>; setRedemptions: Updater<RewardRedemption[]>;
 }
 
-export function RoutinesTab({ members, routines, onRoutinesChange, childTasks, onChildTasksChange }: RoutinesTabProps) {
-  const [newRoutineTitle, setNewRoutineTitle] = useState("");
-  const [newRoutineTime, setNewRoutineTime] = useState<RoutineTime>("morning");
-  const [editingRoutine, setEditingRoutine] = useState<Routine | null>(null);
-  const [newTaskTitle, setNewTaskTitle] = useState("");
+export function RoutinesTab({ members, stars, setRoutines, setTasks, setHistory, setRewards, setRedemptions }: RoutinesTabProps) {
+  const children = members.filter((m) => m.isChild);
+  const [chosen, setView] = useState<View>("routines");
+  const view: View = children.length > 0 ? chosen : "tasks";
 
-  // Only show children in the member select for routines
-  const childMembers = members.filter((m) => m.isChild);
-  const onlyChildId = childMembers.length === 1 ? childMembers[0].id : undefined;
-  const defaultTaskAssignee = members.length === 1 ? members[0].id : undefined;
-
-  const [newRoutineAssignee, setNewRoutineAssignee] = useState<string | undefined>(onlyChildId);
-  const [newTaskAssignee, setNewTaskAssignee] = useState<string | undefined>(onlyChildId);
-
-  const addRoutine = (title?: string) => {
-    const routineTitle = title || newRoutineTitle.trim();
-    if (routineTitle) {
-      const newRoutine: Routine = {
-        id: generateUUID(),
-        title: routineTitle,
-        completed: false,
-        createdAt: new Date(),
-        assignedTo: newRoutineAssignee,
-        routineTime: newRoutineTime,
-      };
-      onRoutinesChange([newRoutine, ...routines]);
-      if (!title) {
-        setNewRoutineTitle("");
-        setNewRoutineAssignee(onlyChildId);
-      }
-    }
-  };
-
-  const toggleRoutine = (id: string) => {
-    onRoutinesChange(
-      routines.map((routine) =>
-        routine.id === id ? { ...routine, completed: !routine.completed } : routine
-      )
-    );
-  };
-
-  const removeRoutine = (id: string) => {
-    onRoutinesChange(routines.filter((routine) => routine.id !== id));
-  };
-
-  const updateRoutine = (updatedRoutine: Routine) => {
-    onRoutinesChange(
-      routines.map((routine) => (routine.id === updatedRoutine.id ? updatedRoutine : routine))
-    );
-  };
-
-  const updateRoutineAssignee = (id: string, assignedTo: string | undefined) => {
-    onRoutinesChange(
-      routines.map((routine) =>
-        routine.id === id ? { ...routine, assignedTo } : routine
-      )
-    );
-  };
-
-  const clearCompleted = () => {
-    onRoutinesChange(routines.filter((routine) => !routine.completed));
-  };
-
-  const morningRoutines = routines.filter((r) => r.routineTime === "morning");
-  const eveningRoutines = routines.filter((r) => r.routineTime === "evening");
-
-  const getMemberById = (id: string | undefined) => {
-    return members.find((m) => m.id === id);
-  };
-
-  // Extended template pool — more suggestions than shown at once
-  const ROUTINE_TEMPLATES_EXTENDED = {
-    morning: [
-      "Zähne putzen", "Anziehen", "Frühstücken", "Schultasche packen",
-      "Bett machen", "Haare kämmen", "Gesicht waschen", "Frühstück abräumen",
-      "Jacke anziehen", "Schuhe anziehen", "Vitamintablette nehmen",
-    ],
-    evening: [
-      "Zähne putzen", "Schlafanzug anziehen", "Schultasche für morgen packen",
-      "Zimmer aufräumen", "Buch lesen", "Gute Nacht sagen", "Duschen",
-      "Hausaufgaben erledigt?", "Trinkflasche befüllen", "Wecker stellen",
-      "Handy weglegen",
-    ],
-  };
-
-  const getTemplatesForTime = (time: RoutineTime) => {
-    const allTemplates = ROUTINE_TEMPLATES_EXTENDED[time];
-    const timeRoutines = routines.filter((r) => r.routineTime === time);
-
-    // A template is "used" when it exists for ALL children
-    const usedTemplates = allTemplates.filter((template) => {
-      if (childMembers.length === 0) return false;
-      return childMembers.every((child) =>
-        timeRoutines.some((r) =>
-          r.title.toLowerCase() === template.toLowerCase() &&
-          r.assignedTo === child.id
-        )
-      );
-    });
-
-    // Filter out used templates and show max 6
-    const available = allTemplates.filter((t) => !usedTemplates.includes(t));
-    return available.slice(0, 6);
-  };
-
-  const renderRoutineList = (items: Routine[], emptyMessage: string, time: RoutineTime) => {
-    const completedCount = items.filter((r) => r.completed).length;
-    const pendingCount = items.length - completedCount;
-    const templates = getTemplatesForTime(time);
-
-    return (
-      <div className="space-y-4">
-        {/* Quick add templates */}
-        <div className="flex flex-wrap gap-2">
-          {templates.map((template) => (
-            <Button
-              key={template}
-              variant="outline"
-              size="sm"
-              className="text-xs"
-              onClick={() => {
-                const newRoutine: Routine = {
-                  id: generateUUID(),
-                  title: template,
-                  completed: false,
-                  createdAt: new Date(),
-                  assignedTo: newRoutineAssignee,
-                  routineTime: time,
-                };
-                onRoutinesChange([newRoutine, ...routines]);
-              }}
-            >
-              <Plus className="h-3 w-3 mr-1" />
-              {template}
-            </Button>
-          ))}
-        </div>
-
-        {items.length > 0 && (
-          <div className="flex items-center justify-between text-sm text-muted-foreground border-b pb-3">
-            <span>
-              {pendingCount} ausstehend, {completedCount} erledigt
-            </span>
-            {completedCount > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearCompleted}
-                className="text-muted-foreground hover:text-destructive"
-              >
-                Erledigte löschen
-              </Button>
-            )}
-          </div>
+  return (
+    <>
+      <PageHeader title="Aufgaben">
+        {children.length > 0 && (
+          <Segmented
+            label="Bereich" value={view} onChange={setView} className="w-full lg:w-auto"
+            options={[{ value: "routines", label: "Routinen" }, { value: "tasks", label: "Einmalig" }, { value: "rewards", label: "Belohnungen" }]}
+          />
         )}
+      </PageHeader>
+      <div key={view} className="animate-rise">
+        {view === "routines" && <Routines items={stars.routines} setRoutines={setRoutines} kids={children} />}
+        {view === "tasks" && <Tasks members={members} tasks={stars.tasks} setTasks={setTasks} setHistory={setHistory} />}
+        {view === "rewards" && <Rewards kids={children} data={stars} setRewards={setRewards} setRedemptions={setRedemptions} />}
+      </div>
+    </>
+  );
+}
 
-        {items.length === 0 ? (
-          <div className="text-center py-8">
-            <CheckCircle2 className="h-10 w-10 text-muted-foreground/40 mx-auto mb-3" />
-            <p className="text-muted-foreground">{emptyMessage}</p>
-          </div>
-        ) : (
-          <ul className="space-y-2">
-            {items.map((routine, index) => {
-              const assignee = getMemberById(routine.assignedTo);
-              return (
-                <li
-                  key={routine.id}
-                  className={cn(
-                    "flex items-center gap-3 p-3 rounded-lg transition-all animate-slide-in",
-                    routine.completed ? "bg-secondary/50" : "bg-muted"
-                  )}
-                  style={{ animationDelay: `${index * 30}ms` }}
-                >
-                  <Checkbox
-                    checked={routine.completed}
-                    onCheckedChange={() => toggleRoutine(routine.id)}
-                    className={cn(
-                      "h-5 w-5",
-                      routine.completed && "animate-check-bounce"
-                    )}
-                  />
-                  {assignee && <MemberAvatar member={assignee} size="sm" />}
-                  <span
-                    className={cn(
-                      "flex-1 font-medium transition-all",
-                      routine.completed && "list-item-done"
-                    )}
-                  >
-                    {routine.title}
-                  </span>
-                  {!routine.completed && (
-                    <MemberSelect
-                      members={childMembers}
-                      value={routine.assignedTo}
-                      onValueChange={(v) => updateRoutineAssignee(routine.id, v)}
-                      placeholder="Kind zuweisen..."
-                    />
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-primary"
-                    onClick={() => setEditingRoutine(routine)}
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    onClick={() => removeRoutine(routine.id)}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
+function Routines({ items, setRoutines, kids }: { items: Routine[]; setRoutines: Updater<Routine[]>; kids: FamilyMember[] }) {
+  const [time, setTime] = useState<RoutineTime>(() => (new Date().getHours() < 14 ? "morning" : "evening"));
+  const [adding, setAdding] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [editing, setEditing] = useState<Routine | null>(null);
+  const [open, setOpen] = useState(false);
+
+  const list = items.filter((r) => r.routineTime === time);
+  const orphans = list.filter((r) => !kids.some((c) => c.id === r.assignedTo));
+  const toggle = (id: string) => setRoutines((prev) => prev.map((r) => (r.id === id ? { ...r, completed: !r.completed } : r)));
+  const edit = (r: Routine) => { setEditing(r); setOpen(true); };
+  const add = (name: string, childId: string) => {
+    setRoutines((prev) => [...prev, {
+      id: generateUUID(), title: name.trim(), completed: false, createdAt: new Date(), assignedTo: childId, routineTime: time,
+    }]);
+    setTitle("");
+  };
+
+  return (
+    <div className="space-y-4">
+      <Segmented
+        label="Tageszeit" value={time} onChange={(t) => { setTime(t); setAdding(null); }} className="lg:w-60"
+        options={[{ value: "morning", label: "Morgens" }, { value: "evening", label: "Abends" }]}
+      />
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {kids.map((child) => {
+          const own = list.filter((r) => r.assignedTo === child.id);
+          const done = own.filter((r) => r.completed).length;
+          const ideas = TEMPLATES[time].filter((t) => !own.some((r) => r.title.toLowerCase() === t.toLowerCase())).slice(0, 6);
+          return (
+            <Section
+              key={child.id} title={child.name} meta={own.length ? `${done} von ${own.length}` : undefined}
+              action={<span className="pr-2"><Avatar member={child} /></span>}
+            >
+              {own.length === 0 && adding !== child.id && <Empty className="pb-2">Noch keine Routine für {time === "morning" ? "den Morgen" : "den Abend"}</Empty>}
+              <RoutineChecklist routines={own} onToggle={toggle} onEdit={edit} />
+              {adding === child.id ? (
+                <div className="space-y-3 pt-2">
+                  <AddRow placeholder="Neue Routine" value={title} onChange={setTitle} onAdd={() => add(title, child.id)} />
+                  <div className="flex flex-wrap gap-2">
+                    {ideas.map((t) => (
+                      <button key={t} type="button" onClick={() => add(t, child.id)} className="h-9 rounded-lg bg-muted px-3 text-sm text-soft transition-colors hover:text-foreground">
+                        {t}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <Button variant="ghost" size="sm" className="-ml-3 mt-1" onClick={() => { setAdding(child.id); setTitle(""); }}>
+                  <Plus />Hinzufügen
+                </Button>
+              )}
+            </Section>
+          );
+        })}
+        {orphans.length > 0 && (
+          <Section title="Ohne Kind"><RoutineChecklist routines={orphans} onToggle={toggle} onEdit={edit} /></Section>
         )}
       </div>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent title="Routine bearbeiten" className="sm:max-w-md">
+          {editing && (
+            <>
+              <DialogBody>
+                <Field label="Name">{(id) => <Input id={id} value={editing.title} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />}</Field>
+                <Field label="Kind">
+                  {(id) => <PersonSelect id={id} members={kids} value={editing.assignedTo} onChange={(assignedTo) => setEditing({ ...editing, assignedTo })} />}
+                </Field>
+                <Segmented
+                  label="Tageszeit" value={editing.routineTime} onChange={(routineTime) => setEditing({ ...editing, routineTime })}
+                  options={[{ value: "morning", label: "Morgens" }, { value: "evening", label: "Abends" }]}
+                />
+              </DialogBody>
+              <DialogFooter>
+                <Button variant="danger" className="-ml-3 mr-auto" onClick={() => { setRoutines((p) => p.filter((r) => r.id !== editing.id)); setOpen(false); }}>Löschen</Button>
+                <Button variant="outline" onClick={() => setOpen(false)}>Abbrechen</Button>
+                <Button disabled={!editing.title.trim()} onClick={() => {
+                  setRoutines((p) => p.map((r) => (r.id === editing.id ? { ...editing, completed: r.completed, title: editing.title.trim() } : r)));
+                  setOpen(false);
+                }}>Speichern</Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
+function Tasks({ members, tasks, setTasks, setHistory }: {
+  members: FamilyMember[]; tasks: ChildTask[]; setTasks: Updater<ChildTask[]>; setHistory: Updater<StarHistory[]>;
+}) {
+  const today = useToday();
+  const [title, setTitle] = useState("");
+  const [person, setPerson] = useState<string | undefined>();
+
+  const add = () => {
+    setTasks((prev) => [{
+      id: generateUUID(), title: title.trim(), completed: false, createdAt: new Date(), assignedTo: person,
+      earnsStar: members.find((m) => m.id === person)?.isChild ?? false,
+    }, ...prev]);
+    setTitle("");
+  };
+  /** Finished tasks may go, the stars they earned stay. */
+  const remove = (gone: ChildTask[]) => {
+    setHistory((prev) => bankTaskStars(prev, format(today, "yyyy-MM-dd"), gone));
+    setTasks((prev) => prev.filter((t) => !gone.some((g) => g.id === t.id)));
+  };
+  const toggle = (id: string) => setTasks((prev) => prev.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t)));
+
+  const open = tasks.filter((t) => !t.completed);
+  const done = tasks.filter((t) => t.completed);
+
+  const row = (t: ChildTask) => {
+    const who = members.find((m) => m.id === t.assignedTo);
+    return (
+      <li key={t.id} className="flex items-center">
+        <button type="button" role="checkbox" aria-checked={t.completed} onClick={() => toggle(t.id)} className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left">
+          <Tick done={t.completed} />
+          <span className={cn("min-w-0 flex-1", t.completed && "text-muted-foreground line-through")}>{t.title}</span>
+          {who && <Avatar member={who} size="sm" />}
+        </button>
+        <button
+          type="button" aria-label={`${t.title} löschen`} onClick={() => remove([t])}
+          className="-mr-2 ml-1 flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-line/5 hover:text-foreground"
+        >
+          <X className="!size-4" />
+        </button>
+      </li>
     );
   };
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      {childMembers.length > 0 && (
-        <>
-        <Card className="card-hover">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-            <Sun className="h-5 w-5 text-primary" />
-            Kinder-Routinen
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex flex-wrap gap-2">
-            <Input
-              placeholder="Neue Routine hinzufügen..."
-              value={newRoutineTitle}
-              onChange={(e) => setNewRoutineTitle(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && addRoutine()}
-              className="flex-1 min-w-[200px]"
-            />
-            <MemberSelect
-              members={childMembers}
-              value={newRoutineAssignee}
-              onValueChange={setNewRoutineAssignee}
-              placeholder="Kind zuweisen..."
-            />
-            <Tabs value={newRoutineTime} onValueChange={(v) => setNewRoutineTime(v as RoutineTime)} className="w-auto">
-              <TabsList className="h-10">
-                <TabsTrigger value="morning" className="gap-1 px-3">
-                  <Sun className="h-4 w-4" />
-                  <span className="hidden sm:inline">Morgens</span>
-                </TabsTrigger>
-                <TabsTrigger value="evening" className="gap-1 px-3">
-                  <Moon className="h-4 w-4" />
-                  <span className="hidden sm:inline">Abends</span>
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-            <Button onClick={() => addRoutine()} className="gap-1">
-              <Plus className="h-4 w-4" />
-              Hinzufügen
-            </Button>
-          </div>
-
-          <Tabs defaultValue="morning" className="w-full">
-            <TabsList className="w-full grid grid-cols-2">
-              <TabsTrigger value="morning" className="gap-2">
-                <Sun className="h-4 w-4" />
-                Morgens ({morningRoutines.length})
-              </TabsTrigger>
-              <TabsTrigger value="evening" className="gap-2">
-                <Moon className="h-4 w-4" />
-                Abends ({eveningRoutines.length})
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="morning" className="mt-4">
-              {renderRoutineList(morningRoutines, "Noch keine Morgenroutinen. Füge oben eine hinzu!", "morning")}
-            </TabsContent>
-            <TabsContent value="evening" className="mt-4">
-              {renderRoutineList(eveningRoutines, "Noch keine Abendroutinen. Füge oben eine hinzu!", "evening")}
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
-
-      <RoutineEditDialog
-        routine={editingRoutine}
-        members={childMembers}
-        open={!!editingRoutine}
-        onOpenChange={(open) => !open && setEditingRoutine(null)}
-        onSave={updateRoutine}
-      />
-        </>
+    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+      <Section>
+        <AddRow placeholder="Neue Aufgabe" value={title} onChange={setTitle} onAdd={add} />
+        {title.trim() && <PersonChips members={members} value={person} onChange={setPerson} />}
+        {open.length === 0
+          ? <Empty className="pt-4">Gerade ist nichts offen</Empty>
+          : <ul className="-mb-2 pt-2">{open.map(row)}</ul>}
+      </Section>
+      {done.length > 0 && (
+        <Section title="Erledigt" meta={done.length} action={<Button variant="ghost" size="sm" onClick={() => remove(done)}>Aufräumen</Button>}>
+          <ul className="-mb-2">{done.map(row)}</ul>
+        </Section>
       )}
+    </div>
+  );
+}
 
-      {/* One-time Child Tasks */}
-      <Card className="card-hover">
-        <CardHeader className="pb-3">
-          <CardTitle className="flex items-center gap-2 text-lg font-semibold">
-            <ClipboardList className="h-5 w-5 text-primary" />
-            Tagesaufgaben
-            <span className="text-sm font-normal text-muted-foreground ml-1">
-              (für alle Familienmitglieder, kein Reset)
-            </span>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {members.length === 0 ? (
-            <p className="text-center text-muted-foreground py-4">
-              Noch keine Familienmitglieder hinzugefügt.
-            </p>
-          ) : (
-            <>
-              <div className="flex flex-wrap gap-2">
-                <Input
-                  placeholder="Neue Aufgabe hinzufügen..."
-                  value={newTaskTitle}
-                  onChange={(e) => setNewTaskTitle(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && newTaskTitle.trim()) {
-                      const isChildAssignee = members.find(m => m.id === newTaskAssignee)?.isChild ?? false;
-                      onChildTasksChange([
-                        { id: generateUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee, earnsStar: isChildAssignee },
-                        ...childTasks,
-                      ]);
-                      setNewTaskTitle("");
-                      setNewTaskAssignee(defaultTaskAssignee);
-                    }
-                  }}
-                  className="flex-1 min-w-[200px]"
-                />
-                <MemberSelect
-                  members={members}
-                  value={newTaskAssignee}
-                  onValueChange={setNewTaskAssignee}
-                  placeholder="Zuweisen an..."
-                />
-                <Button
-                  onClick={() => {
-                    if (newTaskTitle.trim()) {
-                      const isChildAssignee = members.find(m => m.id === newTaskAssignee)?.isChild ?? false;
-                      onChildTasksChange([
-                        { id: generateUUID(), title: newTaskTitle.trim(), completed: false, createdAt: new Date(), assignedTo: newTaskAssignee, earnsStar: isChildAssignee },
-                        ...childTasks,
-                      ]);
-                      setNewTaskTitle("");
-                      setNewTaskAssignee(defaultTaskAssignee);
-                    }
-                  }}
-                  className="gap-1"
-                >
-                  <Plus className="h-4 w-4" />
-                  Hinzufügen
-                </Button>
-              </div>
-
-              {childTasks.length === 0 ? (
-                <div className="text-center py-8">
-                  <ClipboardList className="h-10 w-10 text-muted-foreground/40 mx-auto mb-3" />
-                  <p className="text-muted-foreground">Keine Tagesaufgaben. Diese werden nicht täglich zurückgesetzt.</p>
-                </div>
-              ) : (
-                <>
-                  {childTasks.filter(t => t.completed).length > 0 && (
-                    <div className="flex justify-end">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => onChildTasksChange(childTasks.filter(t => !t.completed))}
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        Erledigte löschen
-                      </Button>
-                    </div>
-                  )}
-                  <ul className="space-y-2">
-                    {childTasks.map((task, index) => {
-                      const assignee = getMemberById(task.assignedTo);
-                      return (
-                        <li
-                          key={task.id}
-                          className={cn(
-                            "flex items-center gap-3 p-3 rounded-lg transition-all animate-slide-in",
-                            task.completed ? "bg-secondary/50" : "bg-muted"
-                          )}
-                          style={{ animationDelay: `${index * 30}ms` }}
-                        >
-                          <Checkbox
-                            checked={task.completed}
-                            onCheckedChange={() =>
-                              onChildTasksChange(childTasks.map(t => t.id === task.id ? { ...t, completed: !t.completed } : t))
-                            }
-                            className="h-5 w-5"
-                          />
-                          {assignee && <MemberAvatar member={assignee} size="sm" />}
-                          <span className={cn("flex-1 font-medium transition-all", task.completed && "list-item-done")}>
-                            {task.title}
-                          </span>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                            onClick={() => onChildTasksChange(childTasks.filter(t => t.id !== task.id))}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </>
-              )}
-            </>
-          )}
-        </CardContent>
-      </Card>
+/** Pick one person for a new entry, or nobody. */
+export function PersonChips({ members, value, onChange }: {
+  members: FamilyMember[]; value?: string; onChange: (id: string | undefined) => void;
+}) {
+  return (
+    <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pt-3" role="group" aria-label="Für wen?">
+      {members.map((m) => (
+        <button
+          key={m.id} type="button" aria-pressed={value === m.id} onClick={() => onChange(value === m.id ? undefined : m.id)}
+          className={cn("flex h-9 shrink-0 items-center gap-2 rounded-lg border pl-1.5 pr-3 text-sm", value === m.id ? "border-transparent font-medium" : "border-line/15 text-soft")}
+          style={value === m.id ? { backgroundColor: wash(m.color, 20), boxShadow: `inset 0 0 0 1.5px ${m.color}` } : undefined}
+        >
+          <Avatar member={m} size="sm" />{m.name}
+        </button>
+      ))}
     </div>
   );
 }

@@ -1,73 +1,49 @@
-# Welcome to your Lovable project
+# Familienplaner
 
-## Project info
+Gemeinsamer Tagesplan für Familien: Kalender mit einer Spalte pro Person, Einkaufsliste, Essensplan, Routinen mit Sternen für Kinder und eine Pinnwand. Läuft als PWA und als Home-Assistant-Add-on (`Daily Nest Plans`).
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
-
-## How can I edit this code?
-
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+## Entwickeln
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+bun install
+bun run dev      # http://localhost:8080
+bun run test
+bun run lint
+bun run build    # prüft die Typen und baut nach dist/
 ```
 
-**Edit a file directly in GitHub**
+Ohne Supabase-Zugang speichert die App nur im Browser. Für Konten und Abgleich gehören diese Werte in `.env.local`:
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```sh
+VITE_SUPABASE_URL=https://<projekt>.supabase.co
+VITE_SUPABASE_ANON_KEY=<anon key>
+VITE_GOOGLE_CLIENT_ID=<optional, für Google Kalender>
+```
 
-**Use GitHub Codespaces**
+## Aufbau
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+| Ordner | Inhalt |
+| --- | --- |
+| `src/pages/Index.tsx` | Daten, Anmeldung und Tageswechsel, verteilt alles an die Bereiche |
+| `src/components/planner` | Die Bereiche der App. `parts.tsx` und `people.tsx` enthalten die gemeinsamen Bausteine |
+| `src/components/ui` | Eingaben, Dialoge und Menüs auf Basis von Radix |
+| `src/hooks` | Abgleich, Bring!, Kalenderdienste, Mitteilungen |
+| `src/lib` | Logik ohne Oberfläche, getestet in `src/test` |
 
-## What technologies are used for this project?
+### Abgleich
 
-This project is built with:
+Jede Tabelle in Supabase enthält pro Familie eine Zeile mit einer JSON-Liste. `useSupabaseSync` merkt sich den zuletzt gesehenen Serverstand, liest vor dem Speichern den aktuellen und fügt nur die eigenen Änderungen ein (`lib/mergeSync.ts`). Geschrieben wird nur, wenn die Zeile seitdem unverändert ist, sonst beginnt der Vorgang neu. Änderungen ohne Verbindung werden später nachgeholt.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+Termine und Einkäufe immer über `useEventActions` und `useShoppingActions` ändern. Nur so erfahren Bring!, Google, CalDAV und die Familie davon.
 
-## How can I deploy this project?
+### Edge Functions
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+Die App ruft `bring-sync`, `caldav-sync`, `notify-changes` und `claude-proxy` auf. Ihr Code liegt nicht in diesem Repository. `supabase/schema.sql` ist der Stand der ersten Version, Tabellen wie `families`, `family_memberships` oder `bring_sync_config` fehlen darin.
 
-## Can I connect a custom domain to my Lovable project?
+### Gestaltung
 
-Yes, you can!
+Neutrale Papiertöne und ein Kugelschreiberblau als einziger Akzent, definiert in `src/index.css`. Farbe gehört den Personen: Jede hat eine Stiftfarbe, die als Strich neben ihren Einträgen steht. Der goldene Stern-Sticker ist das einzige auffällige Element.
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+## Veröffentlichen
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+Ein Push auf `main` baut das Image für amd64 und arm64, legt es unter `ghcr.io/gianlucako95/daily-nest-plans` ab und setzt die Version in `config.yaml`. Home Assistant bietet danach das Update an. Ohne Home Assistant siehe [INSTALL.md](INSTALL.md).

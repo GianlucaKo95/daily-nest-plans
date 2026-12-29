@@ -39,7 +39,7 @@ export interface FamilySettings {
 
 export type RecurrenceType = "none" | "daily" | "weekly" | "monthly" | "yearly";
 
-export type EventType = "default" | "birthday";
+export type EventType = "default" | "birthday" | "holiday";
 
 export type RoutineTime = "morning" | "evening";
 
@@ -59,9 +59,13 @@ export interface CalendarEvent {
   endTime?: string; // HH:mm format, only used when isAllDay is false
   eventType?: EventType; // default or birthday
   birthYear?: number; // Year of birth, used for birthday events to calculate age
-  source?: "holiday-sync" | "manual"; // origin of the event
+  source?: "holiday-sync" | "manual" | "google-calendar" | "caldav"; // origin of the event
   category?: EventCategory; // "Feiertage" is locked / read-only
   reminder?: ReminderOffset; // push notification reminder offset
+  location?: string;
+  locationLat?: number;
+  locationLng?: number;
+  notes?: string;
   isPrivate?: boolean;       // if true, only visible to assigned members
 }
 
@@ -73,9 +77,6 @@ export interface Routine {
   assignedTo?: string; // FamilyMember id (child)
   routineTime: RoutineTime; // morning or evening
 }
-
-// Keep Task as alias for backward compatibility with localStorage
-export type Task = Routine;
 
 export interface ChildTask {
   id: string;
@@ -105,6 +106,7 @@ export interface StarHistory {
   morningCompleted: number;
   eveningTotal: number;
   eveningCompleted: number;
+  bonus?: number; // stars from one-off tasks that were cleared from the list
 }
 
 export type MealType = "breakfast" | "lunch" | "dinner" | "snack";
@@ -160,3 +162,6 @@ export interface StickyNote {
   pinned?: boolean;
   posX?: number; // horizontal position in px within the pinboard
 }
+
+/** Setter that accepts a value or an updater, like React's setState. */
+export type Updater<T> = (updater: T | ((prev: T) => T)) => void;

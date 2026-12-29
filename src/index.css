@@ -1,144 +1,117 @@
-@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap');
+@import "@fontsource-variable/figtree/index.css";
+@import "@fontsource/caveat/500.css";
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
+  /* Paper and ink. Colour belongs to the people, the one accent is a ballpoint blue. */
   :root {
-    --background: 180 15% 96%;
-    --foreground: 190 20% 15%;
+    color-scheme: light;
+    --background: 246 246 243;
+    --card: 255 255 255;
+    --muted: 236 236 231;
+    --foreground: 30 32 36;
+    --soft-foreground: 76 79 86;
+    --muted-foreground: 101 104 111;
+    --line: 30 32 36;
+    --primary: 42 75 155;
+    --primary-foreground: 255 255 255;
+    --destructive: 176 52 45;
+    --destructive-foreground: 255 255 255;
+    --success: 40 112 69;
+    --shadow: 0 1px 2px rgb(30 32 36 / 0.05);
+    --shadow-float: 0 12px 32px -8px rgb(30 32 36 / 0.22), 0 2px 6px rgb(30 32 36 / 0.06);
 
-    --card: 180 12% 98%;
-    --card-foreground: 190 20% 15%;
-
-    --popover: 180 12% 98%;
-    --popover-foreground: 190 20% 15%;
-
-    --primary: 191 55% 41%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 340 35% 81%;
-    --secondary-foreground: 340 40% 35%;
-
-    --muted: 180 12% 91%;
-    --muted-foreground: 190 12% 42%;
-
-    --accent: 80 40% 60%;
-    --accent-foreground: 90 35% 20%;
-
-    --destructive: 352 60% 50%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 180 12% 87%;
-    --input: 180 12% 87%;
-    --ring: 191 55% 41%;
-
-    --radius: 0.75rem;
-
-    --sidebar-background: 180 15% 96%;
-    --sidebar-foreground: 190 20% 15%;
-    --sidebar-primary: 191 55% 41%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 180 12% 91%;
-    --sidebar-accent-foreground: 190 20% 15%;
-    --sidebar-border: 180 12% 87%;
-    --sidebar-ring: 191 55% 41%;
-
-    /* Custom tokens */
-    --success: 100 30% 45%;
-    --success-foreground: 0 0% 100%;
-    --warning: 42 85% 55%;
-    --warning-foreground: 35 80% 20%;
-    
-    /* Pastel palette for highlights */
-    --pastel-pink: 340 35% 81%;
-    --pastel-mint: 180 30% 82%;
-    --pastel-lavender: 260 30% 85%;
-    --pastel-peach: 20 55% 82%;
-    --pastel-sky: 191 35% 82%;
+    --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    --keyboard: 0px;
+    --tabbar: 60px;
   }
 
   .dark {
-    --background: 190 15% 9%;
-    --foreground: 180 15% 92%;
-
-    --card: 190 14% 12%;
-    --card-foreground: 180 15% 92%;
-
-    --popover: 190 14% 12%;
-    --popover-foreground: 180 15% 92%;
-
-    --primary: 191 50% 38%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 340 25% 28%;
-    --secondary-foreground: 340 30% 85%;
-
-    --muted: 190 10% 17%;
-    --muted-foreground: 180 10% 58%;
-
-    --accent: 80 30% 32%;
-    --accent-foreground: 80 25% 88%;
-
-    --destructive: 352 50% 42%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 190 10% 20%;
-    --input: 190 10% 20%;
-    --ring: 191 50% 38%;
-
-    --sidebar-background: 190 15% 9%;
-    --sidebar-foreground: 180 15% 92%;
-    --sidebar-primary: 191 50% 38%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 190 10% 17%;
-    --sidebar-accent-foreground: 180 15% 92%;
-    --sidebar-border: 190 10% 20%;
-    --sidebar-ring: 191 50% 38%;
-
-    --success: 100 25% 38%;
-    --success-foreground: 0 0% 100%;
-    --warning: 42 65% 42%;
-    --warning-foreground: 0 0% 100%;
-    
-    --pastel-pink: 340 20% 28%;
-    --pastel-mint: 180 20% 26%;
-    --pastel-lavender: 260 20% 28%;
-    --pastel-peach: 20 30% 28%;
-    --pastel-sky: 191 25% 28%;
+    color-scheme: dark;
+    --background: 22 23 25;
+    --card: 30 31 34;
+    --muted: 43 44 48;
+    --foreground: 236 236 233;
+    --soft-foreground: 194 195 198;
+    --muted-foreground: 154 156 162;
+    --line: 236 236 233;
+    --primary: 168 188 243;
+    --primary-foreground: 20 26 44;
+    --destructive: 242 150 142;
+    --destructive-foreground: 44 14 11;
+    --success: 140 203 163;
+    --shadow: none;
+    --shadow-float: 0 0 0 1px rgb(236 236 233 / 0.08), 0 16px 40px rgb(0 0 0 / 0.5);
   }
-}
 
-@layer base {
   * {
-    @apply border-border;
+    border-color: rgb(var(--line) / 0.1);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
-    @apply bg-background text-foreground font-sans antialiased;
-    font-family: 'Nunito', sans-serif;
+    @apply bg-background font-sans text-[15px] leading-normal text-foreground antialiased;
+    overscroll-behavior-y: none;
+  }
+
+  h1, h2, h3 {
+    @apply font-medium;
+    text-wrap: balance;
+  }
+
+  svg.lucide {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    stroke-width: 1.5;
+  }
+
+  button, a, label, input, select, textarea {
+    touch-action: manipulation;
+  }
+
+  /* Below 16px iOS zooms into a field on focus */
+  @media (pointer: coarse) {
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+  }
+
+  input[type="date"], input[type="time"] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-width: 0;
+  }
+
+  input::-webkit-date-and-time-value {
+    text-align: left;
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--primary));
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, ::before, ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer utilities {
-  .tab-active {
-    @apply bg-primary text-primary-foreground shadow-md shadow-primary/25;
+  .no-scrollbar {
+    scrollbar-width: none;
   }
-  
-  .tab-inactive {
-    @apply bg-transparent text-muted-foreground hover:bg-primary/10 hover:text-primary transition-colors;
-  }
-
-  .card-hover {
-    @apply transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5;
-  }
-
-  .list-item-done {
-    @apply line-through text-muted-foreground opacity-60;
-  }
-
-  .safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
 }

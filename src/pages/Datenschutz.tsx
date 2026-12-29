@@ -1,11 +1,6 @@
-/**
- * Datenschutzerklärung – DSGVO-konform
- *
- * WICHTIG: Ersetze alle [PLATZHALTER] mit deinen echten Angaben
- * bevor du die App öffentlich betreibst.
- */
+/** Datenschutzerklärung des Familienplaners. */
 
-import { ArrowLeft, Shield } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 
@@ -13,23 +8,22 @@ export default function Datenschutz() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-[100dvh] bg-background">
-      <header className="border-b bg-card/80 backdrop-blur-sm sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-3 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="h-4 w-4" />
+    <div className="min-h-dvh">
+      <header className="border-b sticky top-0 z-10 bg-background pt-[env(safe-area-inset-top)]">
+        <div className="mx-auto max-w-2xl px-4 py-2 flex items-center gap-3">
+          <Button variant="ghost" size="icon" aria-label="Zurück" className="-ml-2" onClick={() => navigate(-1)}>
+            <ArrowLeft />
           </Button>
           <div className="flex items-center gap-2">
-            <Shield className="h-5 w-5 text-primary" />
-            <h1 className="font-bold text-foreground">Datenschutzerklärung</h1>
+            <h1 className="font-medium text-foreground">Datenschutzerklärung</h1>
           </div>
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8 max-w-2xl space-y-8 text-sm text-foreground">
+      <main className="mx-auto max-w-2xl space-y-8 px-4 py-6 leading-relaxed">
 
         <section className="space-y-2">
-          <p className="text-muted-foreground">Stand: {new Date().toLocaleDateString("de-DE", { year: "numeric", month: "long", day: "numeric" })}</p>
+          <p className="text-muted-foreground">Stand: 29. Dezember 2026</p>
           <p>
             Der Schutz deiner persönlichen Daten ist uns wichtig. Diese Datenschutzerklärung
             informiert dich über Art, Umfang und Zweck der Verarbeitung personenbezogener Daten
@@ -38,19 +32,17 @@ export default function Datenschutz() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold">1. Verantwortlicher</h2>
+          <h2 className="text-base font-medium">1. Verantwortlicher</h2>
           <div className="bg-muted rounded-xl p-4 space-y-1">
             <p className="font-medium">KoeVen</p>
             <p>Waldstrasse 1c</p>
             <p>47199 Duisburg</p>
-            <p>E-Mail: <a href="mailto:info@koeven.de" className="text-primary hover:underline">info@koeven.de</a></p>
+            <p>E-Mail: <a href="mailto:info@koeven.de" className="text-primary underline underline-offset-2">info@koeven.de</a></p>
           </div>
-          <p className="text-muted-foreground text-xs">
-          </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold">2. Welche Daten werden gespeichert?</h2>
+          <h2 className="text-base font-medium">2. Welche Daten werden gespeichert?</h2>
           <div className="space-y-3">
             <div className="border rounded-xl p-4 space-y-2">
               <h3 className="font-semibold">Kontodaten</h3>
@@ -72,7 +64,7 @@ export default function Datenschutz() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold">3. Zweck der Datenverarbeitung</h2>
+          <h2 className="text-base font-medium">3. Zweck der Datenverarbeitung</h2>
           <ul className="space-y-2 text-muted-foreground">
             <li className="flex gap-2"><span className="text-primary shrink-0">→</span>Bereitstellung der Familienplaner-Funktionen</li>
             <li className="flex gap-2"><span className="text-primary shrink-0">→</span>Authentifizierung und Kontosicherheit</li>
@@ -83,7 +75,7 @@ export default function Datenschutz() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold">4. Auftragsverarbeiter</h2>
+          <h2 className="text-base font-medium">4. Auftragsverarbeiter</h2>
           <div className="border rounded-xl p-4 space-y-2">
             <h3 className="font-semibold">Supabase Inc.</h3>
             <p className="text-muted-foreground">
@@ -92,14 +84,14 @@ export default function Datenschutz() {
               Mit Supabase besteht ein Auftragsverarbeitungsvertrag (AVV) gemäß Art. 28 DSGVO.
             </p>
             <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer"
-              className="text-primary hover:underline text-xs">
+              className="text-primary underline underline-offset-2 text-sm">
               Datenschutzerklärung von Supabase →
             </a>
           </div>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold">5. Speicherdauer</h2>
+          <h2 className="text-base font-medium">5. Speicherdauer</h2>
           <p className="text-muted-foreground">
             Deine Daten werden gespeichert solange du ein aktives Konto besitzt.
             Nach Löschung deines Kontos werden alle personenbezogenen Daten innerhalb von
@@ -108,7 +100,7 @@ export default function Datenschutz() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold">6. Deine Rechte (DSGVO)</h2>
+          <h2 className="text-base font-medium">6. Deine Rechte (DSGVO)</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {[
               { title: "Auskunft (Art. 15)", desc: "Du kannst jederzeit Auskunft über deine gespeicherten Daten verlangen." },
@@ -119,18 +111,18 @@ export default function Datenschutz() {
               { title: "Beschwerde (Art. 77)", desc: "Du hast das Recht, dich bei einer Datenschutzbehörde zu beschweren." },
             ].map((right) => (
               <div key={right.title} className="border rounded-xl p-3 space-y-1">
-                <p className="font-semibold text-xs">{right.title}</p>
-                <p className="text-muted-foreground text-xs">{right.desc}</p>
+                <p className="font-semibold text-sm">{right.title}</p>
+                <p className="text-muted-foreground text-sm">{right.desc}</p>
               </div>
             ))}
           </div>
           <p className="text-muted-foreground">
-            Zur Ausübung deiner Rechte wende dich an: <a href="mailto:[DEINE@EMAIL.DE]" className="text-primary hover:underline">[DEINE@EMAIL.DE]</a>
+            Zur Ausübung deiner Rechte wende dich an: <a href="mailto:info@koeven.de" className="text-primary underline underline-offset-2">info@koeven.de</a>
           </p>
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold">7. Datensicherheit</h2>
+          <h2 className="text-base font-medium">7. Datensicherheit</h2>
           <p className="text-muted-foreground">
             Alle Daten werden verschlüsselt übertragen (TLS/HTTPS). Passwörter werden
             ausschließlich als bcrypt-Hash gespeichert — niemals im Klartext.
@@ -140,7 +132,7 @@ export default function Datenschutz() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold">8. Cookies & lokale Speicherung</h2>
+          <h2 className="text-base font-medium">8. Cookies & lokale Speicherung</h2>
           <p className="text-muted-foreground">
             Die App verwendet <strong>localStorage</strong> im Browser um Daten offline verfügbar
             zu halten und Einstellungen zu speichern. Es werden keine Tracking-Cookies oder
@@ -149,7 +141,7 @@ export default function Datenschutz() {
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-base font-bold">9. Änderungen dieser Datenschutzerklärung</h2>
+          <h2 className="text-base font-medium">9. Änderungen dieser Datenschutzerklärung</h2>
           <p className="text-muted-foreground">
             Wir behalten uns vor, diese Datenschutzerklärung bei Bedarf anzupassen.
             Bei wesentlichen Änderungen werden registrierte Nutzer per E-Mail informiert.
@@ -157,8 +149,8 @@ export default function Datenschutz() {
         </section>
 
         <div className="border-t pt-6 text-center">
-          <Button variant="outline" onClick={() => navigate(-1)} className="gap-2">
-            <ArrowLeft className="h-4 w-4" />
+          <Button variant="outline" onClick={() => navigate(-1)}>
+            <ArrowLeft />
             Zurück
           </Button>
         </div>

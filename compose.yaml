@@ -2,5 +2,5 @@ services:
   web:
     image: ghcr.io/gianlucako95/daily-nest-plans:latest
     ports:
-      - "8080:80"
+      - "8080:8099"
     restart: unless-stopped

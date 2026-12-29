@@ -7,6 +7,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { CalendarEvent } from "@/types/planner";
+import { toLocalDate } from "@/lib/eventUtils";
 
 const NOTIFY_FN = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/notify-changes`;
 const LAST_SEEN_KEY = "daily-nest-last-seen";
@@ -28,18 +29,11 @@ export interface ChangelogEntry {
 export function useEventChangelog(
   familyId:   string | null,
   memberId:   string | null,
-  memberName: string | null,
   members:    Array<{ id: string; name: string }>,
 ) {
   const [unreadCount,    setUnreadCount]    = useState(0);
   const [changelog,      setChangelog]      = useState<ChangelogEntry[]>([]);
-  const [lastSeen,       setLastSeen]       = useState<string | null>(null);
-
-  // Load last seen timestamp from localStorage
-  useEffect(() => {
-    const stored = localStorage.getItem(LAST_SEEN_KEY);
-    setLastSeen(stored);
-  }, []);
+  const [lastSeen, setLastSeen] = useState<string | null>(() => localStorage.getItem(LAST_SEEN_KEY));
 
   // Update last seen when user visits the changelog
   const markAllRead = useCallback(() => {
@@ -67,8 +61,7 @@ export function useEventChangelog(
 
     if (error) { console.error("[useEventChangelog]", error); return; }
     setChangelog(data ?? []);
-    // Only update unreadCount if we haven't already marked all as read
-    setUnreadCount((prev) => prev === 0 ? 0 : (data ?? []).length);
+    setUnreadCount((data ?? []).length);
   }, [familyId, memberId, lastSeen]);
 
   // Load on mount
@@ -85,7 +78,7 @@ export function useEventChangelog(
     if (!familyId || !memberId) return;
     if (!supabase) return;
 
-    const name = memberName || members.find((m) => m.id === memberId)?.name || "Jemand";
+    const name = members.find((m) => m.id === memberId)?.name || "Jemand";
 
     try {
       const { data: { session } } = await supabase.auth.getSession();
@@ -109,42 +102,18 @@ export function useEventChangelog(
     } catch (err) {
       console.error("[useEventChangelog] notifyChange error:", err);
     }
-  }, [familyId, memberId, memberName, members]);
+  }, [familyId, memberId, members]);
 
-  // Format member name from member_id
-  const getMemberName = useCallback((id: string): string => {
-    return members.find((m) => m.id === id)?.name ?? "Jemand";
+  const formatEntry = useCallback((entry: ChangelogEntry): { text: string; sub: string } => {
+    const who  = entry.changed_by_name || members.find((m) => m.id === entry.changed_by)?.name || "Jemand";
+    const verb = { created: "eingetragen", updated: "geändert", deleted: "gelöscht" }[entry.action];
+    const when = [
+      entry.event_date && toLocalDate(entry.event_date).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "short" }),
+      entry.event_time && `${entry.event_time} Uhr`,
+      entry.event_location,
+    ].filter(Boolean).join(", ");
+    return { text: `${who} hat „${entry.event_title}“ ${verb}`, sub: when };
   }, [members]);
-
-  // Format changelog entry as human-readable string
-  const formatEntry = useCallback((entry: ChangelogEntry): { icon: string; text: string; sub: string } => {
-    const who  = entry.changed_by_name || getMemberName(entry.changed_by);
-    const date = entry.event_date
-      ? new Date(entry.event_date).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })
-      : "";
-    const time = entry.event_time ? ` um ${entry.event_time} Uhr` : "";
-
-    if (entry.action === "created") {
-      return {
-        icon: "📅",
-        text: `${who} hat "${entry.event_title}" hinzugefügt`,
-        sub:  `${date}${time}${entry.event_location ? ` · ${entry.event_location}` : ""}`,
-      };
-    } else if (entry.action === "deleted") {
-      return {
-        icon: "🗑️",
-        text: `${who} hat "${entry.event_title}" gelöscht`,
-        sub:  date,
-      };
-    } else {
-      const fields = entry.changed_fields?.join(", ") ?? "";
-      return {
-        icon: "✏️",
-        text: `${who} hat "${entry.event_title}" geändert`,
-        sub:  `${fields} → ${date}${time}`,
-      };
-    }
-  }, [getMemberName]);
 
   return {
     unreadCount,

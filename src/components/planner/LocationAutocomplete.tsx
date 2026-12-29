@@ -172,7 +172,7 @@ export function LocationAutocomplete({
   return (
     <div ref={containerRef} className={cn("relative", className)}>
       <div className="relative flex items-center">
-        <MapPin className="absolute left-3 h-4 w-4 text-muted-foreground pointer-events-none" />
+        <MapPin className="absolute left-3 !size-4 text-muted-foreground pointer-events-none" />
         <Input
           value={inputValue}
           onChange={handleInput}
@@ -183,14 +183,14 @@ export function LocationAutocomplete({
           autoComplete="off"
         />
         <div className="absolute right-2 flex items-center gap-1">
-          {isLoading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+          {isLoading && <Loader2 className="!size-4 animate-spin text-muted-foreground" />}
           {inputValue && !isLoading && (
             <button
               type="button"
               onClick={handleClear}
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              <X className="h-4 w-4" />
+              <X className="!size-4" />
             </button>
           )}
         </div>
@@ -198,33 +198,33 @@ export function LocationAutocomplete({
 
       {/* Suggestions dropdown */}
       {isOpen && suggestions.length > 0 && (
-        <div className="absolute z-50 w-full mt-1 bg-popover border rounded-lg shadow-lg overflow-hidden">
+        <div className="absolute z-50 w-full mt-1 rounded-xl bg-card shadow-float overflow-hidden">
           {suggestions.map((result, idx) => (
             <button
               key={idx}
               type="button"
               className={cn(
-                "w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-accent transition-colors",
-                activeIndex === idx && "bg-accent"
+                "w-full text-left px-3 py-2.5 flex items-start gap-2.5 hover:bg-line/5 transition-colors",
+                activeIndex === idx && "bg-line/5"
               )}
               onMouseDown={(e) => {
                 e.preventDefault(); // prevent input blur before click
                 handleSelect(result);
               }}
             >
-              <MapPin className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+              <MapPin className="!size-4 text-primary shrink-0 mt-0.5" />
               <div className="min-w-0">
                 <div className="text-sm font-medium truncate">
                   {result.shortName}
                 </div>
-                <div className="text-xs text-muted-foreground truncate">
+                <div className="text-sm text-muted-foreground truncate">
                   {result.displayName}
                 </div>
               </div>
             </button>
           ))}
-          <div className="px-3 py-1.5 border-t bg-muted/30">
-            <span className="text-[10px] text-muted-foreground">
+          <div className="px-3 py-1.5 border-t ">
+            <span className="text-xs text-muted-foreground">
               © OpenStreetMap-Mitwirkende
             </span>
           </div>

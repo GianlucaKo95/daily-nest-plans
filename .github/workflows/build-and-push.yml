@@ -12,6 +12,14 @@ jobs:
     - name: Checkout code
       uses: actions/checkout@v4
 
+    - uses: oven-sh/setup-bun@v2
+
+    - name: Lint and test
+      run: |
+        bun install --frozen-lockfile
+        bun run lint
+        bun run test
+
     - name: Set lowercase repository name
       run: echo "REPO_NAME=$(echo ${{ github.repository }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
 

@@ -1,10 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
-import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 
-export default defineConfig(({ mode }) => ({
+export default defineConfig({
   base: './',
   server: {
     host: "::",
@@ -13,7 +12,6 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
-    mode === "development" && componentTagger(),
     VitePWA({
       registerType: "autoUpdate",
       useCredentials: true,
@@ -45,12 +43,12 @@ export default defineConfig(({ mode }) => ({
       },
       manifest: {
         name: "Familienplaner",
-        short_name: "Familien",
-        description: "Organisiert euer Familienleben gemeinsam",
-        theme_color: "#2e9ab4",
-        background_color: "#0f1a1c",
+        short_name: "Familie",
+        description: "Termine, Einkauf, Essen und Aufgaben für alle zu Hause",
+        theme_color: "#F6F6F3",
+        background_color: "#F6F6F3",
         display: "standalone",
-        orientation: "portrait",
+        orientation: "any",
         start_url: "./",
         scope: "./",
         lang: "de",
@@ -80,11 +78,10 @@ export default defineConfig(({ mode }) => ({
           },
         ],
       },
-      // iOS specific meta tags injected into index.html
-      includeAssets: ["favicon.ico", "pwa-192x192.png", "pwa-512x512.png"],
+      includeAssets: ["favicon.ico", "icon.svg", "pwa-192x192.png", "pwa-512x512.png"],
     }),
-  ].filter(Boolean),
+  ],
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
   },
-}));
+});

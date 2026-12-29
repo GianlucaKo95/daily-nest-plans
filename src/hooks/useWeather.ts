@@ -21,19 +21,18 @@ export type WeatherStatus = "idle" | "loading" | "ready" | "error" | "denied";
 const CACHE_KEY = "family-planner-weather";
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 
-// ── WMO Weather codes → label + emoji ────────────────────────────────────
-export function getWeatherInfo(code: number, isDay: boolean): { label: string; emoji: string } {
-  if (code === 0)              return { label: "Klar",            emoji: isDay ? "☀️" : "🌙" };
-  if (code <= 2)               return { label: "Teilweise bewölkt", emoji: isDay ? "⛅" : "☁️" };
-  if (code === 3)              return { label: "Bewölkt",          emoji: "☁️" };
-  if (code <= 49)              return { label: "Nebelig",          emoji: "🌫️" };
-  if (code <= 55)              return { label: "Nieselregen",      emoji: "🌦️" };
-  if (code <= 65)              return { label: "Regen",            emoji: "🌧️" };
-  if (code <= 75)              return { label: "Schnee",           emoji: "❄️" };
-  if (code <= 82)              return { label: "Regenschauer",     emoji: "🌦️" };
-  if (code <= 86)              return { label: "Schneeschauer",    emoji: "🌨️" };
-  if (code <= 99)              return { label: "Gewitter",         emoji: "⛈️" };
-  return                              { label: "Unbekannt",        emoji: "🌡️" };
+/** WMO weather code in words. */
+export function getWeatherInfo(code: number): string {
+  if (code === 0) return "Klar";
+  if (code <= 2) return "Teilweise bewölkt";
+  if (code === 3) return "Bewölkt";
+  if (code <= 49) return "Neblig";
+  if (code <= 57) return "Nieselregen";
+  if (code <= 67) return "Regen";
+  if (code <= 77) return "Schnee";
+  if (code <= 82) return "Regenschauer";
+  if (code <= 86) return "Schneeschauer";
+  return "Gewitter";
 }
 
 // ── Reverse geocode via Nominatim ─────────────────────────────────────────

@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { Users, Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Link } from "react-router-dom";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Field } from "@/components/planner/parts";
+import { EntryScreen, TextButton } from "./EntryScreen";
 
 interface AuthScreenProps {
   onSignIn: (email: string, password: string) => Promise<unknown>;
@@ -15,6 +17,12 @@ interface AuthScreenProps {
 
 type View = "login" | "register" | "reset";
 
+const COPY: Record<View, { title: string; text: string; action: string }> = {
+  login: { title: "Familienplaner", text: "Termine, Einkauf, Essen und Aufgaben für alle zu Hause.", action: "Anmelden" },
+  register: { title: "Konto anlegen", text: "Danach legst du eine Familie an oder trittst einer bei.", action: "Konto anlegen" },
+  reset: { title: "Neues Passwort", text: "Du bekommst einen Link per E-Mail.", action: "Link senden" },
+};
+
 export function AuthScreen({ onSignIn, onSignUp, onResetPassword, onContinueOffline }: AuthScreenProps) {
   const [view, setView] = useState<View>("login");
   const [email, setEmail] = useState("");
@@ -23,7 +31,6 @@ export function AuthScreen({ onSignIn, onSignUp, onResetPassword, onContinueOffl
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
-  const navigate = useNavigate();
 
   const handleSubmit = async () => {
     if (!email.trim()) {
@@ -42,12 +49,12 @@ export function AuthScreen({ onSignIn, onSignUp, onResetPassword, onContinueOffl
         const error = await onResetPassword(email);
         if (error) {
           toast({
-            title: "Fehler",
+            title: "Das hat nicht geklappt",
             description: (error as { message?: string }).message ?? "Unbekannter Fehler",
             variant: "destructive",
           });
         } else {
-          toast({ title: "E-Mail gesendet", description: "Prüfe dein Postfach für den Reset-Link." });
+          toast({ title: "E-Mail gesendet", description: "In der Nachricht ist ein Link für ein neues Passwort." });
           setView("login");
         }
         return;
@@ -61,8 +68,8 @@ export function AuthScreen({ onSignIn, onSignUp, onResetPassword, onContinueOffl
       // Privacy consent required for registration
       if (view === "register" && !privacyAccepted) {
         toast({
-          title: "Datenschutz erforderlich",
-          description: "Bitte stimme der Datenschutzerklärung zu um fortzufahren.",
+          title: "Zustimmung fehlt",
+          description: "Bitte stimme der Datenschutzerklärung zu.",
           variant: "destructive",
         });
         return;
@@ -79,9 +86,9 @@ export function AuthScreen({ onSignIn, onSignUp, onResetPassword, onContinueOffl
           msg.includes("User already registered") ? "Diese E-Mail ist bereits registriert." :
           msg.includes("Password should be at least") ? "Das Passwort muss mindestens 8 Zeichen lang sein." :
           msg;
-        toast({ title: "Fehler", description: translated, variant: "destructive" });
+        toast({ title: "Das hat nicht geklappt", description: translated, variant: "destructive" });
       } else if (view === "register") {
-        toast({ title: "Konto erstellt! 🎉", description: "Du wirst automatisch angemeldet." });
+        toast({ title: "Dein Konto ist angelegt" });
       }
     } finally {
       setLoading(false);
@@ -89,151 +96,48 @@ export function AuthScreen({ onSignIn, onSignUp, onResetPassword, onContinueOffl
   };
 
   return (
-    <div className="min-h-[100dvh] flex flex-col items-center justify-center bg-background px-4 py-8">
-      {/* Logo */}
-      <div className="mb-8 flex flex-col items-center gap-3">
-        <div className="h-16 w-16 rounded-2xl bg-primary flex items-center justify-center shadow-lg">
-          <Users className="h-8 w-8 text-primary-foreground" />
-        </div>
-        <h1 className="text-2xl font-bold text-foreground">Familienplaner</h1>
-        <p className="text-sm text-muted-foreground text-center">
-          Organisiert euer Familienleben gemeinsam
-        </p>
-      </div>
-
-      {/* Card */}
-      <div className="w-full max-w-sm bg-card border rounded-2xl p-6 shadow-md space-y-5">
-        <h2 className="text-lg font-semibold text-foreground">
-          {view === "login" ? "Anmelden" : view === "register" ? "Konto erstellen" : "Passwort zurücksetzen"}
-        </h2>
-
-        <div className="space-y-3">
-          {/* Email */}
-          <div className="space-y-1.5">
-            <Label htmlFor="email">E-Mail</Label>
-            <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input id="email" type="email" placeholder="familie@beispiel.de" value={email}
-                onChange={(e) => setEmail(e.target.value)} className="pl-9"
-                onKeyDown={(e) => e.key === "Enter" && handleSubmit()} autoComplete="email" />
-            </div>
-          </div>
-
-          {/* Password */}
-          {view !== "reset" && (
-            <div className="space-y-1.5">
-              <Label htmlFor="password">Passwort</Label>
+    <EntryScreen
+      title={COPY[view].title} text={COPY[view].text}
+      footer={
+        <>
+          {view === "login" && <TextButton onClick={() => setView("register")}>Konto anlegen</TextButton>}
+          {view === "login" && <TextButton onClick={() => setView("reset")}>Passwort vergessen</TextButton>}
+          {view !== "login" && <TextButton onClick={() => setView("login")}>Zurück zur Anmeldung</TextButton>}
+          <TextButton onClick={onContinueOffline}>Ohne Konto auf diesem Gerät nutzen</TextButton>
+          <Link to="/datenschutz" className="flex min-h-10 items-center text-sm text-muted-foreground hover:text-foreground">Datenschutz</Link>
+        </>
+      }
+    >
+      <form onSubmit={(e) => { e.preventDefault(); handleSubmit(); }} className="space-y-4">
+        <Field label="E-Mail">{(id) => <Input id={id} type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />}</Field>
+        {view !== "reset" && (
+          <Field label="Passwort" hint={view === "register" ? "Mindestens 8 Zeichen" : undefined}>
+            {(id) => (
               <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input id="password" type={showPassword ? "text" : "password"} placeholder="••••••••"
-                  value={password} onChange={(e) => setPassword(e.target.value)}
-                  className="pl-9 pr-10" onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-                  autoComplete={view === "register" ? "new-password" : "current-password"} />
-                <button type="button" onClick={() => setShowPassword((s) => !s)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors" tabIndex={-1}>
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Privacy consent checkbox — only on register */}
-          {view === "register" && (
-            <label className="flex items-start gap-3 cursor-pointer group">
-              <div className="relative mt-0.5">
-                <input
-                  type="checkbox"
-                  checked={privacyAccepted}
-                  onChange={(e) => setPrivacyAccepted(e.target.checked)}
-                  className="sr-only"
+                <Input
+                  id={id} type={showPassword ? "text" : "password"} className="pr-11" value={password} onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={view === "register" ? "new-password" : "current-password"}
                 />
-                <div className={[
-                  "h-5 w-5 rounded border-2 flex items-center justify-center transition-colors",
-                  privacyAccepted ? "bg-primary border-primary" : "border-muted-foreground group-hover:border-primary"
-                ].join(" ")}>
-                  {privacyAccepted && (
-                    <svg className="h-3 w-3 text-primary-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-                    </svg>
-                  )}
-                </div>
-              </div>
-              <span className="text-sm text-muted-foreground leading-relaxed">
-                Ich habe die{" "}
                 <button
-                  type="button"
-                  onClick={(e) => { e.preventDefault(); navigate("/datenschutz"); }}
-                  className="text-primary font-medium hover:underline"
+                  type="button" aria-label={showPassword ? "Passwort verbergen" : "Passwort zeigen"} onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-0 top-0 flex size-10 items-center justify-center text-muted-foreground hover:text-foreground"
                 >
-                  Datenschutzerklärung
+                  {showPassword ? <EyeOff /> : <Eye />}
                 </button>
-                {" "}gelesen und stimme der Verarbeitung meiner Daten zu.
-              </span>
-            </label>
-          )}
-        </div>
-
-        {/* Submit */}
-        <Button onClick={handleSubmit}
-          disabled={loading || (view === "register" && !privacyAccepted)}
-          className="w-full">
-          {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {view === "login" ? "Anmelden" : view === "register" ? "Konto erstellen" : "Reset-Link senden"}
+              </div>
+            )}
+          </Field>
+        )}
+        {view === "register" && (
+          <label className="flex cursor-pointer items-start gap-3 text-sm text-soft">
+            <Checkbox checked={privacyAccepted} onCheckedChange={(v) => setPrivacyAccepted(v === true)} />
+            <span>Ich habe die <Link to="/datenschutz" className="text-primary underline underline-offset-2">Datenschutzerklärung</Link> gelesen und stimme der Verarbeitung meiner Daten zu.</span>
+          </label>
+        )}
+        <Button type="submit" className="w-full" disabled={loading || (view === "register" && !privacyAccepted)}>
+          {loading && <Loader2 className="animate-spin" />}{COPY[view].action}
         </Button>
-
-        {/* Secondary actions */}
-        <div className="space-y-2 text-center text-sm">
-          {view === "login" && (
-            <>
-              <button onClick={() => setView("reset")}
-                className="text-muted-foreground hover:text-foreground transition-colors block mx-auto">
-                Passwort vergessen?
-              </button>
-              <p className="text-muted-foreground">
-                Noch kein Konto?{" "}
-                <button onClick={() => setView("register")} className="text-primary font-medium hover:underline">
-                  Registrieren
-                </button>
-              </p>
-            </>
-          )}
-          {view === "register" && (
-            <p className="text-muted-foreground">
-              Bereits ein Konto?{" "}
-              <button onClick={() => setView("login")} className="text-primary font-medium hover:underline">
-                Anmelden
-              </button>
-            </p>
-          )}
-          {view === "reset" && (
-            <button onClick={() => setView("login")}
-              className="text-muted-foreground hover:text-foreground transition-colors">
-              ← Zurück zur Anmeldung
-            </button>
-          )}
-        </div>
-
-        {/* Divider + offline mode */}
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center"><span className="w-full border-t" /></div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-card px-2 text-muted-foreground">oder</span>
-          </div>
-        </div>
-
-        <Button variant="outline" onClick={onContinueOffline} className="w-full text-muted-foreground">
-          Ohne Konto weitermachen
-        </Button>
-        <p className="text-center text-xs text-muted-foreground">
-          Daten werden nur lokal auf diesem Gerät gespeichert.
-        </p>
-      </div>
-
-      {/* Footer link */}
-      <button onClick={() => navigate("/datenschutz")}
-        className="mt-6 text-xs text-muted-foreground hover:text-foreground transition-colors">
-        Datenschutzerklärung
-      </button>
-    </div>
+      </form>
+    </EntryScreen>
   );
 }

@@ -5,13 +5,16 @@
  * and suggest items that are likely needed soon.
  */
 
+import { format } from "date-fns";
+import { toLocalDate } from "@/lib/eventUtils";
 import { callClaude } from "@/lib/claudeProxy";
-import { useState, useEffect, useCallback } from "react";
-import { Sparkles, Plus, RefreshCw, ChevronDown, ChevronUp, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useState, useEffect, useCallback, useRef } from "react";
+import { Loader2, MoreHorizontal, Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { getShoppingEmoji } from "@/lib/shoppingEmoji";
 import { CalendarEvent, MealPlan, ShoppingItem } from "@/types/planner";
-import { generateUUID } from "@/lib/uuid";
+import { Section } from "./parts";
 
 interface ShoppingAISuggestionsProps {
   familyId:  string | null;
@@ -19,7 +22,7 @@ interface ShoppingAISuggestionsProps {
   meals:     MealPlan[];
   events:    CalendarEvent[];
   items:     ShoppingItem[];
-  onAddItem: (item: ShoppingItem) => void;
+  onAdd:     (name: string) => void;
 }
 
 interface AISuggestion {
@@ -47,12 +50,10 @@ function clearDismissed() {
 }
 
 export function ShoppingAISuggestions({
-  familyId, history, meals, events, items, onAddItem
+  familyId, history, meals, events, items, onAdd
 }: ShoppingAISuggestionsProps) {
   const [suggestions, setSuggestions]   = useState<AISuggestion[]>([]);
   const [loading, setLoading]           = useState(false);
-  const [collapsed, setCollapsed]       = useState(false);
-  const [lastFetched, setLastFetched]   = useState<Date | null>(null);
   const [error, setError]               = useState<string | null>(null);
   const [enabled, setEnabled]           = useState(
     localStorage.getItem(ENABLED_KEY) !== "false"
@@ -64,15 +65,14 @@ export function ShoppingAISuggestions({
     localStorage.setItem(ENABLED_KEY, String(next));
   };
 
-  const currentNames = items.map((i) => i.name.toLowerCase());
-  const dismissed    = getDismissed();
-
   const fetchSuggestions = useCallback(async () => {
     if (!familyId || history.length < 3) return;
     setLoading(true);
     setError(null);
 
     try {
+      const currentNames = items.map((i) => i.name.toLowerCase());
+      const dismissed    = getDismissed();
       const today     = new Date();
       const dayNames  = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
       const todayName = dayNames[today.getDay()];
@@ -117,7 +117,7 @@ export function ShoppingAISuggestions({
           const diff = (d.getTime() - today.getTime()) / 86400000;
           return diff >= 0 && diff <= 7;
         })
-        .map((m) => `${m.date}: ${[m.title].filter(Boolean).join(", ")}`)
+        .map((m) => `${format(new Date(m.date), "yyyy-MM-dd")}: ${m.title}`)
         .join("\n");
 
       // ── Upcoming events ────────────────────────────────────────────────
@@ -127,7 +127,7 @@ export function ShoppingAISuggestions({
           const diff = (d.getTime() - today.getTime()) / 86400000;
           return diff >= 0 && diff <= 7 && e.eventType !== "birthday";
         })
-        .map((e) => `${e.date}: ${e.title}`)
+        .map((e) => `${format(toLocalDate(e.date), "yyyy-MM-dd")}: ${e.title}`)
         .join("\n");
 
       const prompt = `Du bist ein präziser Einkaufsassistent für eine deutschsprachige Familie.
@@ -174,28 +174,23 @@ Maximal 8 Vorschläge. Keine Duplikate.`;
       );
 
       setSuggestions(filtered);
-      setLastFetched(new Date());
     } catch (err) {
       console.error("[ShoppingAI] error:", err);
-      setError("KI-Vorschläge konnten nicht geladen werden.");
+      setError("Die Vorschläge konnten nicht geladen werden");
     } finally {
       setLoading(false);
     }
-  }, [familyId, history, meals, events, currentNames, dismissed]);
+  }, [familyId, history, meals, events, items]);
 
+  const asked = useRef(false); // one automatic request per visit is enough
   useEffect(() => {
-    if (enabled && history.length >= 3 && !lastFetched) {
-      fetchSuggestions();
-    }
-  }, [history.length, enabled]);
+    if (!enabled || !familyId || history.length < 3 || asked.current) return;
+    asked.current = true;
+    fetchSuggestions();
+  }, [history.length, enabled, familyId, fetchSuggestions]);
 
   const handleAdd = (suggestion: AISuggestion) => {
-    onAddItem({
-      id:         generateUUID(),
-      name:       suggestion.name,
-      checked:    false,
-      assignedTo: undefined,
-    });
+    onAdd(suggestion.name);
     setSuggestions((s) => s.filter((x) => x.name !== suggestion.name));
   };
 
@@ -206,127 +201,41 @@ Maximal 8 Vorschläge. Keine Duplikate.`;
 
   if (!enabled) {
     return (
-      <div className="rounded-xl border border-muted overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 bg-muted/30">
-          <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-muted-foreground" />
-            <span className="text-sm font-medium text-muted-foreground">KI-Vorschläge</span>
-            <span className="text-xs text-muted-foreground">(deaktiviert)</span>
-          </div>
-          <button onClick={toggleEnabled} className="text-xs text-primary hover:underline">
-            Aktivieren
-          </button>
-        </div>
-      </div>
+      <Button variant="ghost" size="sm" className="-ml-3" onClick={toggleEnabled}>Vorschläge einschalten</Button>
     );
   }
-
-  if (history.length < 3 && !loading) return null;
-  if (!loading && suggestions.length === 0 && !error) return null;
+  if (history.length < 3 || (!loading && suggestions.length === 0 && !error)) return null;
 
   return (
-    <div className="rounded-xl border bg-gradient-to-br from-violet-50 to-indigo-50 dark:from-violet-950/30 dark:to-indigo-950/30 border-violet-200 dark:border-violet-800 overflow-hidden">
-      {/* Header */}
-      <button
-        onClick={() => setCollapsed(!collapsed)}
-        className="w-full flex items-center justify-between px-4 py-3"
-      >
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-violet-500" />
-          <span className="text-sm font-semibold text-violet-700 dark:text-violet-300">
-            KI-Vorschläge
-          </span>
-          {suggestions.length > 0 && (
-            <span className="h-5 w-5 rounded-full bg-violet-500 text-white text-xs flex items-center justify-center font-bold">
-              {suggestions.length}
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={(e) => { e.stopPropagation(); clearDismissed(); fetchSuggestions(); }}
-            className="p-1 rounded-lg hover:bg-violet-100 dark:hover:bg-violet-900/40 transition-colors"
-            title="Neu analysieren"
-          >
-            <RefreshCw className={cn("h-3.5 w-3.5 text-violet-500", loading && "animate-spin")} />
-          </button>
-          <button
-            onClick={(e) => { e.stopPropagation(); toggleEnabled(); }}
-            className="p-1 rounded-lg hover:bg-violet-100 dark:hover:bg-violet-900/40 transition-colors"
-            title="KI-Vorschläge deaktivieren"
-          >
-            <X className="h-3.5 w-3.5 text-violet-400" />
-          </button>
-          {collapsed
-            ? <ChevronDown className="h-4 w-4 text-violet-400" />
-            : <ChevronUp   className="h-4 w-4 text-violet-400" />
-          }
-        </div>
-      </button>
-
-      {/* Content */}
-      {!collapsed && (
-        <div className="px-4 pb-4 space-y-2">
-          {loading && (
-            <div className="flex items-center gap-2 text-sm text-violet-500 py-2">
-              <RefreshCw className="h-4 w-4 animate-spin" />
-              Analysiere Einkaufsgewohnheiten...
-            </div>
-          )}
-
-          {error && !loading && (
-            <p className="text-xs text-destructive">{error}</p>
-          )}
-
-          {!loading && suggestions.map((s) => (
-            <div
-              key={s.name}
-              className={cn(
-                "flex items-center gap-3 p-2.5 rounded-lg bg-white/70 dark:bg-white/5",
-                s.urgent && "ring-1 ring-orange-300 dark:ring-orange-700"
-              )}
-            >
-              <span className="text-xl shrink-0">{getShoppingEmoji(s.name)}</span>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground truncate">
-                  {s.urgent && <span className="text-orange-500 mr-1">⚡</span>}
-                  {s.name}
-                </p>
-                <p className="text-xs text-muted-foreground truncate">{s.reason}</p>
-                {s.category && (
-                  <p className="text-[0.6rem] text-violet-400 truncate">{s.category}</p>
-                )}
+    <Section
+      title="Bald wieder nötig"
+      action={
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Mehr"><MoreHorizontal /></Button></DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem onSelect={() => { clearDismissed(); fetchSuggestions(); }}>Neu vorschlagen</DropdownMenuItem>
+            <DropdownMenuItem onSelect={toggleEnabled}>Vorschläge ausschalten</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      }
+    >
+      {loading && <p className="flex items-center gap-2 text-muted-foreground"><Loader2 className="animate-spin" />Einkäufe der letzten 90 Tage werden ausgewertet</p>}
+      {error && !loading && <p className="text-destructive">{error}</p>}
+      {!loading && (
+        <ul className="-my-1">
+          {suggestions.map((s) => (
+            <li key={s.name} className="flex min-h-12 items-center gap-3">
+              <span aria-hidden className="w-7 text-center text-[22px] leading-none">{getShoppingEmoji(s.name)}</span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate leading-snug">{s.name}</p>
+                <p className="truncate text-sm text-muted-foreground">{s.urgent ? `Bald: ${s.reason}` : s.reason}</p>
               </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  onClick={() => handleDismiss(s)}
-                  className="p-1.5 rounded-lg hover:bg-muted transition-colors text-muted-foreground"
-                  title="Ignorieren"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  onClick={() => handleAdd(s)}
-                  className="p-1.5 rounded-lg bg-violet-500 hover:bg-violet-600 transition-colors text-white"
-                  title="Zur Liste hinzufügen"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
+              <Button variant="ghost" size="icon" aria-label={`${s.name} nicht vorschlagen`} onClick={() => handleDismiss(s)}><X /></Button>
+              <Button variant="outline" size="icon" aria-label={`${s.name} auf die Liste`} onClick={() => handleAdd(s)}><Plus /></Button>
+            </li>
           ))}
-
-          {!loading && suggestions.length === 0 && !error && (
-            <p className="text-xs text-violet-500 py-1">
-              Alle Vorschläge bereits erledigt. Super! 🎉
-            </p>
-          )}
-
-          <p className="text-[0.6rem] text-violet-400 pt-1">
-            Basiert auf {history.length} Einkäufen der letzten 90 Tage
-          </p>
-        </div>
+        </ul>
       )}
-    </div>
+    </Section>
   );
 }

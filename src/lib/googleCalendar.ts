@@ -213,11 +213,13 @@ export async function deleteGoogleEvent(
 // ── Conversion helpers ────────────────────────────────────────────────────
 
 import type { CalendarEvent } from "@/types/planner";
+import { format } from "date-fns";
+import { toLocalDate } from "@/lib/eventUtils";
 
 /** Convert a Familienplaner event to Google Calendar format */
 export function toGoogleEvent(event: CalendarEvent): GoogleEvent {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const dateStr = (d: Date) => d.toISOString().split("T")[0];
+  const dateStr = (d: Date) => format(d, "yyyy-MM-dd");
 
   if (event.isAllDay) {
     const start = new Date(event.date);
@@ -255,9 +257,9 @@ export function toGoogleEvent(event: CalendarEvent): GoogleEvent {
 /** Convert a Google Calendar event to Familienplaner format */
 export function fromGoogleEvent(g: GoogleEvent): Partial<CalendarEvent> {
   const isAllDay = Boolean(g.start.date);
-  const date     = new Date(g.start.date ?? g.start.dateTime ?? "");
+  const date     = toLocalDate(g.start.date ?? g.start.dateTime ?? "");
   const endDate  = g.end.date
-    ? (() => { const d = new Date(g.end.date!); d.setDate(d.getDate() - 1); return d; })()
+    ? (() => { const d = toLocalDate(g.end.date!); d.setDate(d.getDate() - 1); return d; })()
     : g.end.dateTime ? new Date(g.end.dateTime) : undefined;
 
   const time    = g.start.dateTime

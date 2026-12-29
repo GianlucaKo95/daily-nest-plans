@@ -5,7 +5,7 @@
  * Handles: connect, disconnect, sync events bidirectionally.
  */
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import {
   isGoogleConnected,
   startGoogleAuth,
@@ -18,7 +18,7 @@ import {
   toGoogleEvent,
   fromGoogleEvent,
 } from "@/lib/googleCalendar";
-import { CalendarEvent } from "@/types/planner";
+import { CalendarEvent, Updater } from "@/types/planner";
 import { generateUUID } from "@/lib/uuid";
 
 const LS_CALENDAR_ID = "google-selected-calendar-id";
@@ -39,7 +39,7 @@ interface UseGoogleCalendarReturn {
   connect: () => void;
   disconnect: () => void;
   selectCalendar: (id: string) => void;
-  syncFromGoogle: (events: CalendarEvent[], onUpdate: (events: CalendarEvent[]) => void) => Promise<void>;
+  syncFromGoogle: (setEvents: Updater<CalendarEvent[]>) => Promise<void>;
   pushEventToGoogle: (event: CalendarEvent) => Promise<boolean>;
   updateEventInGoogle: (event: CalendarEvent) => Promise<boolean>;
   deleteEventFromGoogle: (eventId: string) => Promise<boolean>;
@@ -77,7 +77,7 @@ export function useGoogleCalendar(): UseGoogleCalendarReturn {
         setState((s) => ({ ...s, selectedCalendarId: primary.id }));
       }
     });
-  }, [state.connected]);
+  }, [state.connected, state.selectedCalendarId]);
 
   const connect = useCallback(() => startGoogleAuth(), []);
 
@@ -102,8 +102,7 @@ export function useGoogleCalendar(): UseGoogleCalendarReturn {
 
   /** Pull events from Google and merge into Familienplaner */
   const syncFromGoogle = useCallback(async (
-    existingEvents: CalendarEvent[],
-    onUpdate: (events: CalendarEvent[]) => void
+    setEvents: Updater<CalendarEvent[]>
   ) => {
     const calId = state.selectedCalendarId;
     if (!calId) return;
@@ -118,11 +117,6 @@ export function useGoogleCalendar(): UseGoogleCalendarReturn {
       const eventMap     = getEventMap();
       const reverseMap   = Object.fromEntries(
         Object.entries(eventMap).map(([k, v]) => [v, k])
-      );
-
-      // Remove old Google-sourced events and replace with fresh ones
-      const nonGoogleEvents = existingEvents.filter(
-        (e) => e.source !== "google-calendar"
       );
 
       const imported: CalendarEvent[] = googleEvents.map((g) => {
@@ -142,8 +136,18 @@ export function useGoogleCalendar(): UseGoogleCalendarReturn {
       const now2 = new Date();
       localStorage.setItem(LS_LAST_SYNC, now2.toISOString());
       setState((s) => ({ ...s, syncing: false, lastSync: now2 }));
-      onUpdate([...nonGoogleEvents, ...imported]);
-    } catch (err) {
+      setEvents((prev) => {
+        const known = new Map(prev.map((e) => [e.id, e]));
+        const isOwn = (id: string) => known.has(id) && known.get(id)!.source !== "google-calendar";
+        return [
+          ...prev.filter((e) => e.source !== "google-calendar"),
+          // Events created here are already in the list, and Google does not know who an event is for
+          ...imported
+            .filter((e) => !isOwn(e.id))
+            .map((e) => ({ ...e, assignedTo: known.get(e.id)?.assignedTo ?? [] })),
+        ];
+      });
+    } catch {
       setState((s) => ({ ...s, syncing: false, error: "Sync fehlgeschlagen." }));
     }
   }, [state.selectedCalendarId]);
@@ -183,14 +187,8 @@ export function useGoogleCalendar(): UseGoogleCalendarReturn {
     return ok;
   }, [state.selectedCalendarId]);
 
-  return {
-    state,
-    connect,
-    disconnect,
-    selectCalendar,
-    syncFromGoogle,
-    pushEventToGoogle,
-    updateEventInGoogle,
-    deleteEventFromGoogle,
-  };
+  return useMemo(() => ({
+    state, connect, disconnect, selectCalendar, syncFromGoogle,
+    pushEventToGoogle, updateEventInGoogle, deleteEventFromGoogle,
+  }), [state, connect, disconnect, selectCalendar, syncFromGoogle, pushEventToGoogle, updateEventInGoogle, deleteEventFromGoogle]);
 }
