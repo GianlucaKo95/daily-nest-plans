@@ -3,10 +3,13 @@ import { DAVClient, type DAVCalendar } from "tsdav";
 import type { AppleCalendarInfo, AppleEvent, AppleEventInput } from "../src/types/apple";
 import { UserError } from "./http";
 import { create, dropOccurrence, expand, isSeries, update } from "./ics";
-import type { AppleAccess } from "./store";
+import type { AppleAccess, Assignments } from "./store";
 
 const SERVER = process.env.CALDAV_URL ?? "https://caldav.icloud.com";
 const LIST_AGE = 15_000;
+
+/** File name of an event. Stays the same when it moves to another calendar. */
+export const keyOf = (ref: string) => ref.slice(ref.lastIndexOf("/") + 1);
 
 interface Cached { version: string; from: string; to: string; objects: { url: string; data: string }[] }
 
@@ -83,13 +86,15 @@ export class Apple {
     return objects;
   }
 
-  async events(from: string, to: string, settings: AppleAccess["calendars"]): Promise<AppleEvent[]> {
+  async events(from: string, to: string, settings: AppleAccess["calendars"], assigned: Assignments = {}): Promise<AppleEvent[]> {
     const client = await this.connect();
     const lists = await Promise.all(
       this.calendars.filter((c) => !settings[c.url]?.hidden).map(async (calendar) =>
         (await this.objects(client, calendar, from, to)).flatMap((o) => {
           try {
-            return expand(o.data, o.url, calendar.url, from, to);
+            const key = keyOf(o.url);
+            const own = Object.hasOwn(assigned, key) ? assigned[key] : {};
+            return expand(o.data, o.url, calendar.url, from, to).map((e) => ({ ...e, ...own }));
           } catch (e) {
             console.warn("[apple] Termin nicht lesbar:", e instanceof Error ? e.message : e);
             return [];
@@ -98,6 +103,12 @@ export class Apple {
       )
     );
     return lists.flat();
+  }
+
+  /** Fails for addresses outside the connected calendars. */
+  async check(ref: string) {
+    await this.connect(60 * 60_000);
+    this.owner(ref);
   }
 
   private changed(url: string) {

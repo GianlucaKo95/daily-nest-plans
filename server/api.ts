@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AppleEventInput, AppleReminder } from "../src/types/apple";
-import { Apple } from "./apple";
+import { Apple, keyOf } from "./apple";
 import type { Auth } from "./auth";
 import { Bring, type BringChange } from "./bring";
 import { readJson, sendJson, text, UserError } from "./http";
@@ -160,7 +160,7 @@ export class Api {
         const { client, access } = this.appleFor(familyId);
         const from = query.get("from") ?? "", to = query.get("to") ?? "";
         if (!DAY.test(from) || !DAY.test(to) || Date.parse(to) - Date.parse(from) > 800 * 86_400_000) throw new UserError("Der Zeitraum passt nicht");
-        return { events: await client.events(from, to, access.calendars) };
+        return { events: await client.events(from, to, access.calendars, this.store.get(familyId).assigned) };
       }
       case "POST /apple/events": {
         const { client, access } = this.appleFor(familyId);
@@ -168,10 +168,28 @@ export class Api {
         if (!input.title || !input.day || !input.endDay) throw new UserError("Name und Datum fehlen");
         return client.create(text(body.calendar, 1000) || access.target || "", { people: [], ...input } as AppleEventInput);
       }
-      case "PATCH /apple/events":
-        return this.appleFor(familyId).client.update(text(body.ref, 1000), eventInput(body));
-      case "DELETE /apple/events":
-        return this.appleFor(familyId).client.remove(text(body.ref, 1000), text(body.occurrence) || undefined);
+      case "PATCH /apple/events": {
+        const { client } = this.appleFor(familyId);
+        const ref = text(body.ref, 1000), key = keyOf(ref);
+        const { people, isPrivate, ...rest } = eventInput(body);
+        await client.check(ref);
+        if ("people" in body || "isPrivate" in body) {
+          const { assigned = {} } = this.store.get(familyId);
+          const before = Object.hasOwn(assigned, key) ? assigned[key] : {};
+          await this.store.set(familyId, { assigned: {
+            ...assigned, [key]: { ...before, ...("people" in body && { people }), ...("isPrivate" in body && { isPrivate }) },
+          } });
+        }
+        return Object.keys(rest).length ? client.update(ref, rest) : undefined;
+      }
+      case "DELETE /apple/events": {
+        const { client } = this.appleFor(familyId);
+        const ref = text(body.ref, 1000), occurrence = text(body.occurrence) || undefined;
+        await client.remove(ref, occurrence);
+        if (occurrence) return;
+        const { [keyOf(ref)]: _gone, ...assigned } = this.store.get(familyId).assigned ?? {};
+        return this.store.set(familyId, { assigned });
+      }
     }
     throw new UserError("Das kennt der Server nicht", 404);
   }

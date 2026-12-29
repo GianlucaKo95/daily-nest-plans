@@ -72,7 +72,7 @@ function toEvent(d: Draft, original: EventTarget): CalendarEvent {
     const year = parseInt(d.birthYear);
     return {
       ...base, eventType: "birthday", birthYear: year >= 1900 ? year : undefined, recurrence: "yearly", isAllDay: true,
-      assignedTo: [], endDate: undefined, time: undefined, endTime: undefined, reminder: undefined, location: undefined, isPrivate: undefined,
+      assignedTo: d.people, endDate: undefined, time: undefined, endTime: undefined, reminder: undefined, location: undefined, isPrivate: undefined,
     };
   }
   let end = isBefore(d.end, d.start) ? d.start : d.end;
@@ -166,6 +166,11 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
                 )}
               </Field>
 
+              <div className="space-y-1.5">
+                <Label>Für wen?</Label>
+                <PeoplePicker members={members} value={draft.people} onChange={(people) => set({ people })} />
+              </div>
+
               {draft.birthday ? (
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Datum">
@@ -180,15 +185,10 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
                 </div>
               ) : (
                 <>
-                  <div className="space-y-1.5">
-                    <Label>Für wen?</Label>
-                    <PeoplePicker members={members} value={draft.people} onChange={(people) => set({ people })} />
-                  </div>
-
                   {isSeries && (
                     <p className="text-soft">
                       {[longDay(draft.start), draft.allDay ? null : `${draft.time} bis ${draft.endTime}`].filter(Boolean).join(", ")}. Dieser Termin
-                      wiederholt sich. Änderungen gelten für die ganze Serie, Tag und Uhrzeit änderst du in der Kalender-App.
+                      wiederholt sich. Personen und Änderungen gelten für die ganze Serie, Tag und Uhrzeit änderst du in der Kalender-App.
                     </p>
                   )}
                   {!isSeries && <SwitchRow label="Ganztägig" checked={draft.allDay} onChange={(allDay) => set({ allDay })} />}

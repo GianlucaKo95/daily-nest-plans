@@ -12,7 +12,10 @@ export interface AppleAccess {
   calendars: Record<string, { people?: string[]; hidden?: boolean }>;
 }
 
-export interface Connections { bring?: BringAccess; apple?: AppleAccess }
+/** Who an Apple event is for. Kept here, so it also works in calendars that are read-only and never bothers iCloud. */
+export type Assignments = Record<string, { people?: string[]; isPrivate?: boolean }>;
+
+export interface Connections { bring?: BringAccess; apple?: AppleAccess; assigned?: Assignments }
 
 /** Logins per family. They stay in one file on this machine and never go to the browser or to Supabase. */
 export class Store {

@@ -45,7 +45,7 @@ Termine und Einkäufe immer über `useEventActions` und `useShoppingActions` än
 Beides läuft über den Server im Add-on, weil der Browser dort nicht direkt anfragen darf. Er prüft die Anmeldung und die Familie bei Supabase. Die Passwörter liegen in `/data/connections.json` und verlassen das Gerät nur in Richtung Bring! und iCloud.
 
 - **Bring!**: Die App liest die Liste alle zehn Sekunden, solange sie offen ist, und gleicht sie mit `lib/bringMerge.ts` ab. `bring` an einem Artikel heißt, dass er dort schon gesehen wurde. Fehlt er dann in Bring!, verschwindet er auch hier.
-- **Apple**: Termine bleiben in iCloud und werden nur eingeblendet. Personen und „Privat“ stehen als eigene Felder im Termin. Tag und Uhrzeit einer Serie lassen sich nur in der Kalender-App ändern. Geburtstage bleiben im Familienplaner.
+- **Apple**: Termine bleiben in iCloud und werden nur eingeblendet. Personen und „Privat“ merkt sich der Server in `/data`, damit sich auch Termine aus reinen Lesekalendern zuordnen lassen. Tag und Uhrzeit einer Serie lassen sich nur in der Kalender-App ändern. Geburtstage bleiben im Familienplaner.
 
 ### Edge Functions
 
