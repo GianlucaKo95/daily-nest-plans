@@ -26,7 +26,7 @@
 
     --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
     --keyboard: 0px;
-    --tabbar: 60px;
+    --tabbar: 3.75rem;
   }
 
   .dark {
@@ -51,13 +51,20 @@
     border-color: rgb(var(--line) / 0.1);
   }
 
+  /* On the wall a 24 inch screen is as wide as a small tablet, only larger */
+  html.wall {
+    font-size: max(16px, calc(100vmin / 48));
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
 
   body {
-    @apply bg-background font-sans text-[15px] leading-normal text-foreground antialiased;
+    @apply bg-background font-sans text-[0.9375rem] leading-normal text-foreground antialiased;
     overscroll-behavior-y: none;
   }
 
@@ -67,8 +74,8 @@
   }
 
   svg.lucide {
-    width: 18px;
-    height: 18px;
+    width: 1.125rem;
+    height: 1.125rem;
     flex-shrink: 0;
     stroke-width: 1.5;
   }
@@ -80,7 +87,7 @@
   /* Below 16px iOS zooms into a field on focus */
   @media (pointer: coarse) {
     input, select, textarea {
-      font-size: 16px !important;
+      font-size: 1rem !important;
     }
   }
 

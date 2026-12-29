@@ -9,7 +9,7 @@ export const popClass =
   "z-50 overflow-hidden rounded-xl bg-card p-1 shadow-float data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-top-1";
 
 const itemClass =
-  "flex min-h-10 cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-sm outline-none data-[highlighted]:bg-line/5 data-[disabled]:opacity-45 [&_svg]:size-[18px] [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&_svg]:text-muted-foreground";
+  "flex min-h-10 cursor-pointer select-none items-center gap-3 rounded-lg px-3 py-2 text-sm outline-none data-[highlighted]:bg-line/5 data-[disabled]:opacity-45 [&_svg]:size-[1.125rem] [&_svg]:shrink-0 [&_svg]:stroke-[1.5] [&_svg]:text-muted-foreground";
 
 export const DropdownMenuContent = ({ className, ...props }: React.ComponentProps<typeof Menu.Content>) => (
   <Menu.Portal>

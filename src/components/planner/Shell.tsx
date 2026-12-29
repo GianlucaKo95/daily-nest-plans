@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { CalendarDays, CloudOff, House, ListChecks, Settings, ShoppingBasket, Soup, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useWall } from "@/lib/wall";
 import { useHasPendingChanges } from "@/lib/syncStatus";
 
 export type TabType = "dashboard" | "calendar" | "routines" | "shopping" | "meals" | "family";
@@ -12,6 +13,8 @@ const TABS: { id: TabType; label: string; icon: LucideIcon }[] = [
   { id: "shopping", label: "Einkauf", icon: ShoppingBasket },
   { id: "meals", label: "Essen", icon: Soup },
 ];
+
+const FAMILY = { id: "family" as const, label: "Familie", icon: Settings };
 
 interface ShellState {
   active: TabType;
@@ -40,9 +43,10 @@ const FamilyPicture = ({ photo, className }: { photo?: string; className?: strin
 
 export function Shell({ children, ...state }: ShellState & { children: ReactNode }) {
   const { active, onNavigate, familyName, familyPhoto } = state;
+  const wall = useWall();
   return (
     <ShellContext.Provider value={state}>
-      <div className="min-h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
+      <div className="min-h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r px-3 py-5 lg:flex">
           <div className="flex items-center gap-3 px-2">
             <FamilyPicture photo={familyPhoto} className="size-9" />
@@ -57,7 +61,7 @@ export function Shell({ children, ...state }: ShellState & { children: ReactNode
           </nav>
         </aside>
 
-        <main className="mx-auto w-full max-w-[1440px] px-4 pb-[calc(var(--tabbar)+env(safe-area-inset-bottom)+24px)] lg:px-8 lg:pb-12">
+        <main className="mx-auto w-full max-w-[90rem] px-4 pb-[calc(var(--tabbar)+env(safe-area-inset-bottom)+24px)] lg:px-8 lg:pb-12">
           {children}
         </main>
 
@@ -65,7 +69,7 @@ export function Shell({ children, ...state }: ShellState & { children: ReactNode
           aria-label="Bereiche"
           className="fixed inset-x-0 bottom-0 z-40 flex border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden"
         >
-          {TABS.map(({ id, label, icon: Icon }) => (
+          {(wall ? [...TABS, FAMILY] : TABS).map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
@@ -76,7 +80,7 @@ export function Shell({ children, ...state }: ShellState & { children: ReactNode
                 active === id ? "font-medium text-primary" : "text-muted-foreground"
               )}
             >
-              <Icon className="!size-[22px]" />
+              <Icon className="!size-[1.375rem]" />
               {label}
             </button>
           ))}
@@ -95,7 +99,7 @@ function SideItem({ label, icon: Icon, active, onClick }: {
       aria-current={active ? "page" : undefined}
       onClick={onClick}
       className={cn(
-        "flex h-10 w-full items-center gap-3 rounded-lg px-3 text-[15px] transition-colors",
+        "flex h-10 w-full items-center gap-3 rounded-lg px-3 text-[0.9375rem] transition-colors",
         active ? "bg-line/[0.07] font-medium" : "text-soft hover:bg-line/5 hover:text-foreground"
       )}
     >
@@ -125,7 +129,7 @@ export function PageHeader({ title, meta, aside, children }: { title: string; me
     <header className="pb-4 pt-[calc(env(safe-area-inset-top)+16px)] lg:pb-6 lg:pt-8">
       <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-3">
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl leading-tight tracking-[-0.01em] lg:text-[28px]">{title}</h1>
+          <h1 className="text-2xl leading-tight tracking-[-0.01em] lg:text-[1.75rem]">{title}</h1>
           {meta && <div className="mt-0.5 text-soft">{meta}</div>}
         </div>
         <div className="order-1 flex items-center gap-1 lg:order-2">

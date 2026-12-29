@@ -22,8 +22,8 @@ const initials = (name: string) =>
   name.trim().split(/\s+/).map((n) => n[0]).join("").toUpperCase().slice(0, 2);
 
 const AVATAR_SIZE = {
-  sm: "size-6 text-[11px]",
-  md: "size-8 text-[13px]",
+  sm: "size-6 text-[0.6875rem]",
+  md: "size-8 text-[0.8125rem]",
   lg: "size-10 text-sm",
   xl: "size-20 text-2xl",
 };

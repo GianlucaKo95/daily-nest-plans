@@ -3,6 +3,7 @@ import { isSameDay } from "date-fns";
 import type { CalendarEvent, FamilyMember } from "@/types/planner";
 import { cn } from "@/lib/utils";
 import { getEventDisplayTitle, hoursOnDay, isHolidayEvent, placeBlocks, toTime } from "@/lib/eventUtils";
+import { scale } from "@/lib/wall";
 import { useNow } from "@/hooks/useToday";
 import { PenStroke, wash } from "./people";
 
@@ -40,7 +41,7 @@ export function EventBar({ event, members, day, onOpen, className }: {
     <button
       type="button"
       onClick={(e) => { e.stopPropagation(); onOpen(event); }}
-      className={cn("flex min-h-7 w-full min-w-0 items-center gap-2 rounded-md py-1 pl-1 pr-2 text-left text-[13px] leading-tight", className)}
+      className={cn("flex min-h-7 w-full min-w-0 items-center gap-2 rounded-md py-1 pl-1 pr-2 text-left text-[0.8125rem] leading-tight", className)}
       style={{ backgroundColor: wash(colorOf(event, members)) }}
     >
       <PenStroke ids={isHolidayEvent(event) ? [] : event.assignedTo} members={members} />
@@ -53,13 +54,17 @@ export function TimeGrid({
   columns, allDay, members, hours, hourHeight, minColumn, onOpen, onCreate, onMove, onResize,
 }: TimeGridProps) {
   const now = useNow();
+  const s = scale();
+  const gutter = GUTTER * s;
   const dragged = useRef<{ event: CalendarEvent; from: string; grab: number } | null>(null);
   const [target, setTarget] = useState<{ key: string; hour: number } | null>(null);
   const [resize, setResize] = useState<{ event: CalendarEvent; key: string; startY: number; to: number; now: number } | null>(null);
 
-  const template = { gridTemplateColumns: `${GUTTER}px repeat(${columns.length}, minmax(${minColumn}px, 1fr))` };
+  const template = { gridTemplateColumns: `${gutter}px repeat(${columns.length}, minmax(${minColumn}px, 1fr))` };
   const height = (hours.to - hours.from) * hourHeight;
-  const labels = Array.from({ length: hours.to - hours.from }, (_, i) => hours.from + i);
+  // Low rows only have room for every other hour
+  const labels = Array.from({ length: hours.to - hours.from }, (_, i) => hours.from + i)
+    .filter((_, i) => hourHeight >= 24 * s || i % 2 === 0);
   const nowHour = now.getHours() + now.getMinutes() / 60;
   const showNow = nowHour >= hours.from && nowHour < hours.to;
   const today = columns.map((c) => isSameDay(c.day, now));
@@ -94,7 +99,7 @@ export function TimeGrid({
 
   return (
     <div className="no-scrollbar overflow-x-auto">
-      <div style={{ minWidth: GUTTER + columns.length * minColumn }}>
+      <div style={{ minWidth: gutter + columns.length * minColumn }}>
         <div className="grid" style={template}>
           <span />
           {columns.map((c) => <div key={c.key} className="min-w-0 px-1 pb-2">{c.header}</div>)}
@@ -163,7 +168,7 @@ export function TimeGrid({
                 const to = resize?.event.id === event.id ? resize.now : span.to;
                 return [{ item: event, from: span.from, to }];
               })).map(({ item: event, from, to, column, columns: count }) => {
-                const h = Math.max(20, (to - from) * hourHeight - 2);
+                const h = Math.max(20 * s, (to - from) * hourHeight - 2);
                 const color = c.color ?? colorOf(event, members);
                 return (
                   <div
@@ -191,11 +196,11 @@ export function TimeGrid({
                       style={{ backgroundColor: wash(color) }}
                     >
                       <PenStroke ids={event.assignedTo} members={members} />
-                      <span className={cn("min-w-0 flex-1 text-[13px] leading-[1.2]", h >= 38 && "pt-1")}>
-                        <span className={cn("block font-medium", h < 50 ? "truncate" : "line-clamp-2 break-words hyphens-auto")}>
+                      <span className={cn("min-w-0 flex-1 text-[0.8125rem] leading-[1.2]", h >= 38 * s && "pt-1")}>
+                        <span className={cn("block font-medium", h < 50 * s ? "truncate" : "line-clamp-2 break-words hyphens-auto")}>
                           {getEventDisplayTitle(event, c.day.getFullYear())}
                         </span>
-                        {h >= 38 && (
+                        {h >= 38 * s && (
                           <span className="block truncate text-xs tabular-nums text-soft">
                             {resize?.event.id === event.id ? `bis ${toTime(resize.now)}` : event.time}
                           </span>

@@ -72,7 +72,7 @@ export function ShoppingTab({ members, items, actions, bring, familyId, meals, e
       <li key={item.id} className="flex items-center">
         <button type="button" role="checkbox" aria-checked={item.checked} onClick={() => check(item)} className="group flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left">
           <Tick done={item.checked} className="group-hover:border-primary" />
-          <span aria-hidden className={cn("w-7 text-center text-[22px] leading-none", item.checked && "opacity-50")}>{getShoppingEmoji(item.name)}</span>
+          <span aria-hidden className={cn("w-7 text-center text-[1.375rem] leading-none", item.checked && "opacity-50")}>{getShoppingEmoji(item.name)}</span>
           <span className="min-w-0 flex-1">
             <span className={cn("block leading-snug", item.checked && "text-muted-foreground line-through")}>{item.name}</span>
             {meal && <span className="block truncate text-sm text-muted-foreground">für {meal.title}</span>}

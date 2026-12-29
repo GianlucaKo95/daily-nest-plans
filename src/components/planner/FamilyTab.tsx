@@ -25,6 +25,7 @@ import { MemberDialog } from "./MemberDialog";
 import { NotificationCard } from "./NotificationCard";
 import { Empty, Field, Section, Segmented } from "./parts";
 import { ageOf, Avatar, nextPenColor } from "./people";
+import { WallCard } from "./WallCard";
 import { Mark, PageHeader } from "./Shell";
 
 type View = "members" | "sharing" | "services" | "location" | "account";
@@ -191,12 +192,15 @@ export function FamilyTab(p: FamilyTabProps) {
           : <NeedsAccount what="Standorte zu teilen" />)}
 
         {view === "account" && (
-          <AccountView
-            {...p.account}
-            onClearCalendar={() => setEvents((prev) => prev.filter((e) =>
-              e.eventType === "birthday" || e.source === "holiday-sync" || e.category === "Feiertage" || e.category === "Schulferien"
-            ))}
-          />
+          <>
+            <WallCard />
+            <AccountView
+              {...p.account}
+              onClearCalendar={() => setEvents((prev) => prev.filter((e) =>
+                e.eventType === "birthday" || e.source === "holiday-sync" || e.category === "Feiertage" || e.category === "Schulferien"
+              ))}
+            />
+          </>
         )}
       </div>
 

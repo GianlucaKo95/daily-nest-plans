@@ -11,4 +11,4 @@ export const useMediaQuery = (query: string) =>
   );
 
 /** Wide enough for the sidebar and for grids with a column per day. */
-export const useIsDesktop = () => useMediaQuery("(min-width: 1024px)");
+export const useIsDesktop = () => useMediaQuery("(min-width: 1024px) and (min-aspect-ratio: 1/1)");

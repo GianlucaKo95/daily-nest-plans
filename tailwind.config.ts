@@ -7,6 +7,13 @@ export default {
   darkMode: ["class"],
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
+    screens: {
+      sm: "640px",
+      md: "768px",
+      // Upright screens keep the bar at the bottom, however wide they are
+      lg: { raw: "(min-width: 1024px) and (min-aspect-ratio: 1/1)" },
+      xl: { raw: "(min-width: 1280px) and (min-aspect-ratio: 1/1)" },
+    },
     extend: {
       fontFamily: {
         sans: ['"Figtree Variable"', "system-ui", "sans-serif"],

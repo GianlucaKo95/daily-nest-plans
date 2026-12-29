@@ -3,6 +3,7 @@ import { addDays, addMonths, addWeeks, format, isSameDay, startOfWeek } from "da
 import { de } from "date-fns/locale";
 import { Bell, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import type { CalendarEvent, FamilyMember, Updater } from "@/types/planner";
+import { useWall } from "@/lib/wall";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent } from "@/components/ui/dialog";
 import type { EventActions } from "@/hooks/useEventActions";
@@ -35,6 +36,7 @@ export function CalendarTab({ members, events, ownEvents, setEvents, actions, on
   const [date, setDate] = useState(today);
   const [view, setView] = useState<ViewMode>("day");
   const [changesOpen, setChangesOpen] = useState(false);
+  const wall = useWall();
   const { show } = actions.apple;
   useEffect(() => { show(date); }, [show, date]);
   const { changelog, unreadCount, markAllRead, formatEntry } = actions.changelog;
@@ -59,7 +61,7 @@ export function CalendarTab({ members, events, ownEvents, setEvents, actions, on
                 {unreadCount > 0 && <span className="absolute right-2 top-2 size-2 rounded-full bg-primary" />}
               </Button>
             )}
-            <CalendarExportImport events={ownEvents} members={members} onImport={(list) => setEvents((prev) => [...prev, ...list])} />
+            {!wall && <CalendarExportImport events={ownEvents} members={members} onImport={(list) => setEvents((prev) => [...prev, ...list])} />}
           </>
         }
       >

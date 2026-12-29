@@ -81,7 +81,7 @@ export function SwitchRow({ label, hint, checked, onChange, disabled }: {
   return (
     <div className="flex items-center justify-between gap-4">
       <div className="min-w-0">
-        <Label htmlFor={id} className="text-[15px] font-normal text-foreground">{label}</Label>
+        <Label htmlFor={id} className="text-[0.9375rem] font-normal text-foreground">{label}</Label>
         {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
       </div>
       <Switch id={id} checked={checked} onCheckedChange={onChange} disabled={disabled} />
@@ -98,7 +98,7 @@ export const Tick = ({ done, className }: { done: boolean; className?: string })
   <span
     aria-hidden
     className={cn(
-      "flex size-[22px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
+      "flex size-[1.375rem] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors",
       done ? "border-primary bg-primary text-primary-foreground" : "border-line/30",
       className
     )}

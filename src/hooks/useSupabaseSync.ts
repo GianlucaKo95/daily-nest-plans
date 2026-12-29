@@ -21,6 +21,7 @@ import type { Updater } from "@/types/planner";
 
 const SAVE_DELAY = 300;
 const RETRY_DELAY = 15_000;
+const CHECK_EVERY = 5 * 60_000; // a screen that is always on may miss a change while realtime reconnects
 const MAX_ATTEMPTS = 6;
 
 interface Meta<T> {
@@ -190,12 +191,14 @@ export function useSupabaseSync<T>(
     const wake = () => { if (document.visibilityState === "visible") pull(); };
     window.addEventListener("online", wake);
     document.addEventListener("visibilitychange", wake);
+    const check = setInterval(wake, CHECK_EVERY);
 
     return () => {
       stopped = true;
       saving.current = false;
       flushRef.current = () => {};
       clearTimeout(timer.current);
+      clearInterval(check);
       window.removeEventListener("online", wake);
       document.removeEventListener("visibilitychange", wake);
       db.removeChannel(channel);

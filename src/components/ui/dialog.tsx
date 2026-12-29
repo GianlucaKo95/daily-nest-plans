@@ -29,7 +29,7 @@ export const DialogContent = React.forwardRef<
           aria-label="Schließen"
           className="flex size-10 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-line/5 hover:text-foreground"
         >
-          <X className="size-[18px]" strokeWidth={1.5} />
+          <X className="size-[1.125rem]" strokeWidth={1.5} />
         </DialogPrimitive.Close>
       </div>
       {children}

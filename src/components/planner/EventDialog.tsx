@@ -3,6 +3,7 @@ import { addDays, addMinutes, differenceInCalendarDays, format, isBefore, isVali
 import { de } from "date-fns/locale";
 import { Navigation } from "lucide-react";
 import type { CalendarEvent, FamilyMember, RecurrenceType, ReminderOffset } from "@/types/planner";
+import { useWall } from "@/lib/wall";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -107,6 +108,7 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const existing = shown?.id ? (shown as CalendarEvent) : null;
   const { apple } = actions;
+  const wall = useWall(); // a kiosk would not find its way back from the map
   const inApple = existing ? existing.source === "apple" : apple.enabled;
   const isSeries = !!existing?.apple?.series;
   const calendars = apple.status?.calendars.filter((c) => !c.hidden) ?? [];
@@ -244,7 +246,7 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
                         value={draft.location}
                         onChange={(location, place) => set({ location, lat: place?.lat, lng: place?.lng })}
                       />
-                      {draft.location.trim() && (
+                      {draft.location.trim() && !wall && (
                         <Button asChild variant="outline" size="icon">
                           <a href={getMapsUrl(draft.location, draft.lat, draft.lng)} target="_blank" rel="noopener noreferrer" aria-label="Route öffnen">
                             <Navigation />

@@ -47,6 +47,15 @@ Beides läuft über den Server im Add-on, weil der Browser dort nicht direkt anf
 - **Bring!**: Die App liest die Liste alle zehn Sekunden, solange sie offen ist, und gleicht sie mit `lib/bringMerge.ts` ab. `bring` an einem Artikel heißt, dass er dort schon gesehen wurde. Fehlt er dann in Bring!, verschwindet er auch hier.
 - **Apple**: Termine bleiben in iCloud und werden nur eingeblendet. Personen und „Privat“ merkt sich der Server in `/data`, damit sich auch Termine aus reinen Lesekalendern zuordnen lassen. Tag und Uhrzeit einer Serie lassen sich nur in der Kalender-App ändern. Kalender mit „Geburtstag“ im Namen gelten als Geburtstagskalender, umschaltbar unter Familie, Dienste. Ohne einen solchen Kalender bleiben Geburtstage im Familienplaner.
 
+### Wandmodus
+
+Für einen fest montierten Bildschirm, einzuschalten unter Familie, Konto. Gilt nur für das jeweilige Gerät und liegt in `localStorage`.
+
+- Alles ist in `rem` bemessen, `html.wall` in `index.css` passt die Größe an den Bildschirm an.
+- Nach zwei Minuten ohne Berührung geht es zurück zu „Heute“, nachts wird der Bildschirm schwarz mit schwacher Uhr.
+- Die Einstellungen sind mit einer PIN geschützt. Sie hält Kinder ab, mehr nicht. PIN vergessen: Seite einmal mit `?wand=aus` öffnen.
+- Private Termine erscheinen dort nie. Gegen drei Uhr nachts lädt die App neu und holt sich dabei neue Versionen.
+
 ### KI-Hilfen
 
 Wochenplan, Reste, Rezepte, Ernährung und Einkaufsvorschläge fragen Claude über `POST /api/ai`. Schlüssel und Modell stehen in den Einstellungen des Add-ons (`anthropic_api_key`, `ai_model`), ohne Home Assistant in `ANTHROPIC_API_KEY` und `AI_MODEL`. Pro Familie sind 60 Fragen am Tag möglich. Ohne Schlüssel antwortet ersatzweise die Edge Function `claude-proxy`.

@@ -248,7 +248,7 @@ Maximal 8 Vorschläge. Keine Duplikate.`;
         <ul className="-my-1">
           {shown.map((s) => (
             <li key={s.name} className="flex min-h-12 items-center gap-3">
-              <span aria-hidden className="w-7 text-center text-[22px] leading-none">{getShoppingEmoji(s.name)}</span>
+              <span aria-hidden className="w-7 text-center text-[1.375rem] leading-none">{getShoppingEmoji(s.name)}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate leading-snug">{s.name}</p>
                 <p className="truncate text-sm text-muted-foreground">{s.urgent ? `Bald: ${s.reason}` : s.reason}</p>

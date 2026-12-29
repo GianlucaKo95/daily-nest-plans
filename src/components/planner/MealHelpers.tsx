@@ -13,6 +13,7 @@ import { askClaude } from "@/lib/claude";
 import { toLocalDate } from "@/lib/eventUtils";
 import { generateUUID } from "@/lib/uuid";
 import type { NewItem } from "@/hooks/useShoppingActions";
+import { useWall } from "@/lib/wall";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
@@ -69,11 +70,14 @@ export function MealHelpers(props: Omit<HelperProps, "onDone">) {
   const [active, setActive] = useState<HelperId>("week");
   const [open, setOpen] = useState(false);
   const all = { ...props, onDone: () => setOpen(false) };
+  // The evaluation is nothing for everybody who walks past
+  const wall = useWall();
+  const helpers = wall ? HELPERS.filter((h) => h.id !== "balance") : HELPERS;
   return (
     <>
       <Section title="KI-Küchenhilfe" className="mb-4">
-        <div className="grid grid-cols-3 gap-2">
-          {HELPERS.map(({ id, label, icon: Icon }) => (
+        <div className="grid auto-cols-fr grid-flow-col gap-2">
+          {helpers.map(({ id, label, icon: Icon }) => (
             <button
               key={id} type="button" onClick={() => { setActive(id); setOpen(true); }}
               className="flex min-h-20 flex-col items-start justify-between gap-2 rounded-lg border p-3 text-left text-sm leading-snug transition-colors hover:bg-muted lg:min-h-0 lg:flex-row lg:items-center lg:justify-start"

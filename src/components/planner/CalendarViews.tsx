@@ -153,7 +153,7 @@ export function MonthView({ date, events, members, onSelectDay, onOpen, onUpdate
                 setDragged(null);
               }}
               className={cn(
-                "flex min-h-[76px] min-w-0 cursor-pointer flex-col gap-1 border-b border-r p-1 transition-colors hover:bg-line/[0.03] lg:min-h-32",
+                "flex min-h-[4.75rem] min-w-0 cursor-pointer flex-col gap-1 border-b border-r p-1 transition-colors hover:bg-line/[0.03] lg:min-h-32",
                 !inMonth && "bg-background",
                 over === day.getTime() && "bg-primary/10"
               )}

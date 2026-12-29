@@ -40,7 +40,7 @@ export function StickerCard({ child, today, data, className }: {
           {ageOf(child) !== null && <p className="text-sm text-muted-foreground">{ageOf(child)} Jahre</p>}
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-[32px] font-medium leading-none tabular-nums">{balance.available}</span>
+          <span className="text-[2rem] font-medium leading-none tabular-nums">{balance.available}</span>
           <StarSticker earned tilt={-8} />
         </div>
       </div>

@@ -19,8 +19,9 @@ const DAY = 24 * 60 * 60 * 1000;
 export const isCurrentNote = (n: StickyNote, now = Date.now()) =>
   !!n.pinned || now - new Date(n.createdAt).getTime() < DAY;
 
-export function PinBoard({ notes, setNotes, className }: {
+export function PinBoard({ notes, setNotes, className, slim }: {
   notes: StickyNote[]; setNotes: Updater<StickyNote[]>; className?: string;
+  slim?: boolean; // one row without a heading
 }) {
   const [draft, setDraft] = useState<StickyNote | null>(null);
   const [open, setOpen] = useState(false);
@@ -42,11 +43,11 @@ export function PinBoard({ notes, setNotes, className }: {
 
   return (
     <section className={className}>
-      <div className="flex h-12 items-center justify-between pl-1">
+      {!slim && <div className="flex h-12 items-center justify-between pl-1">
         <h2 className="text-base">Pinnwand</h2>
         <Button variant="ghost" size="sm" onClick={() => edit()}><Plus />Notiz</Button>
-      </div>
-      {sorted.length === 0 ? (
+      </div>}
+      {sorted.length === 0 && !slim ? (
         <button
           type="button" onClick={() => edit()}
           className="flex h-24 w-full items-center justify-center rounded-xl border border-dashed !border-line/20 text-muted-foreground transition-colors hover:bg-line/[0.03]"
@@ -54,17 +55,28 @@ export function PinBoard({ notes, setNotes, className }: {
           Kurze Nachricht für alle anheften
         </button>
       ) : (
-        <div className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-4 pt-2 lg:mx-0 lg:flex-wrap lg:px-1">
+        <div className={cn("no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-4 pt-2 lg:mx-0 lg:flex-wrap lg:px-1", slim && "pb-2")}>
           {sorted.map((n, i) => (
             <button
               key={n.id} type="button" onClick={() => edit(n)}
-              className="relative flex h-36 w-40 shrink-0 flex-col rounded-sm p-3 pt-4 text-left shadow-[0_6px_10px_-6px_rgb(30_32_36/0.35)]"
+              className={cn(
+                "relative flex h-36 w-40 shrink-0 flex-col rounded-sm p-3 pt-4 text-left shadow-[0_6px_10px_-6px_rgb(30_32_36/0.35)]",
+                slim && "h-[5.5rem] w-44 pt-3"
+              )}
               style={{ backgroundColor: PAPER[n.color]?.hex, color: INK, rotate: `${[-1.2, 0.8, -0.4, 1.4][i % 4]}deg` }}
             >
               {n.pinned && <Pin aria-label="Angepinnt" className="absolute right-2 top-2 !size-4 opacity-60" />}
-              <span className="line-clamp-5 whitespace-pre-wrap break-words font-hand text-[21px] leading-[1.15]">{n.text}</span>
+              <span className={cn("line-clamp-5 whitespace-pre-wrap break-words font-hand text-[1.3125rem] leading-[1.15]", slim && "line-clamp-3")}>{n.text}</span>
             </button>
           ))}
+          {slim && (
+            <button
+              type="button" onClick={() => edit()}
+              className="flex h-[5.5rem] w-32 shrink-0 items-center justify-center gap-2 rounded-lg border border-dashed !border-line/20 text-sm text-soft"
+            >
+              <Plus />Notiz
+            </button>
+          )}
         </div>
       )}
 
@@ -76,7 +88,7 @@ export function PinBoard({ notes, setNotes, className }: {
                 <Textarea
                   autoFocus aria-label="Text" placeholder="Paket liegt bei den Nachbarn" value={draft.text}
                   onChange={(e) => setDraft({ ...draft, text: e.target.value })}
-                  className="min-h-36 border-0 p-4 font-hand !text-[24px] leading-[1.2] placeholder:text-[#26282C]/50"
+                  className="min-h-36 border-0 p-4 font-hand !text-[1.5rem] leading-[1.2] placeholder:text-[#26282C]/50"
                   style={{ backgroundColor: PAPER[draft.color]?.hex, color: INK }}
                 />
                 <div className="flex gap-2" role="radiogroup" aria-label="Farbe">
