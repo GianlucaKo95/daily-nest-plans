@@ -47,6 +47,10 @@ Beides läuft über den Server im Add-on, weil der Browser dort nicht direkt anf
 - **Bring!**: Die App liest die Liste alle zehn Sekunden, solange sie offen ist, und gleicht sie mit `lib/bringMerge.ts` ab. `bring` an einem Artikel heißt, dass er dort schon gesehen wurde. Fehlt er dann in Bring!, verschwindet er auch hier.
 - **Apple**: Termine bleiben in iCloud und werden nur eingeblendet. Personen und „Privat“ merkt sich der Server in `/data`, damit sich auch Termine aus reinen Lesekalendern zuordnen lassen. Tag und Uhrzeit einer Serie lassen sich nur in der Kalender-App ändern. Kalender mit „Geburtstag“ im Namen gelten als Geburtstagskalender, umschaltbar unter Familie, Dienste. Ohne einen solchen Kalender bleiben Geburtstage im Familienplaner.
 
+### KI-Hilfen
+
+Wochenplan, Reste, Rezepte, Ernährung und Einkaufsvorschläge fragen Claude über `POST /api/ai`. Schlüssel und Modell stehen in den Einstellungen des Add-ons (`anthropic_api_key`, `ai_model`), ohne Home Assistant in `ANTHROPIC_API_KEY` und `AI_MODEL`. Pro Familie sind 60 Fragen am Tag möglich. Ohne Schlüssel antwortet ersatzweise die Edge Function `claude-proxy`.
+
 ### Edge Functions
 
 Die App ruft `caldav-sync`, `notify-changes` und `claude-proxy` auf. `caldav-sync` gehört zu den älteren Kalender-Abos. Ihr Code liegt nicht in diesem Repository. `supabase/schema.sql` ist der Stand der ersten Version, Tabellen wie `families`, `family_memberships` oder `bring_sync_config` fehlen darin.

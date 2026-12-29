@@ -13,6 +13,7 @@ import { AccountView, type AccountViewProps } from "@/components/auth/AccountVie
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
+import { AiCard } from "./AiCard";
 import { AppleCard } from "./AppleCard";
 import { BringCard } from "./BringCard";
 import { CalDAVSettingsCard } from "./CalDAVSettingsCard";
@@ -178,6 +179,7 @@ export function FamilyTab(p: FamilyTabProps) {
                 familyId={familyId} connection={p.connections.bring} bring={p.bring}
                 items={p.shopping} setItems={p.setShopping} onChange={p.connections.refresh}
               />
+              <AiCard ready={p.connections.ai} />
               <CalDAVSettingsCard key={`caldav-${cleared}`} familyId={familyId} />
               <GoogleCalendarCard key={`google-${cleared}`} google={p.google} setEvents={setEvents} />
             </div>

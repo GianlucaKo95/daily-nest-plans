@@ -50,4 +50,4 @@ export interface AppleCalendarInfo {
 
 export interface AppleStatus { user: string; calendars: AppleCalendarInfo[]; target?: string }
 export interface BringStatus { email: string; listUuid: string; lists: { listUuid: string; name: string }[] }
-export interface ConnectionStatus { bring: BringStatus | null; apple: { user: string } | null }
+export interface ConnectionStatus { bring: BringStatus | null; apple: { user: string } | null; ai?: boolean }

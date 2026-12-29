@@ -61,6 +61,10 @@ export default function Datenschutz() {
               <p className="text-muted-foreground">Nur wenn du sie verbindest: E-Mail-Adresse und Passwort (bei Apple ein app-spezifisches). Sie liegen auf dem Server, auf dem der Familienplaner läuft, und werden beim Trennen dort gelöscht. Termine und Artikel werden mit Apple und Bring! ausgetauscht.</p>
             </div>
             <div className="border rounded-xl p-4 space-y-2">
+              <h3 className="font-semibold">KI-Hilfen</h3>
+              <p className="text-muted-foreground">Wenn du sie nutzt, gehen die nötigen Angaben an Anthropic: geplante Mahlzeiten, Einkäufe der letzten 90 Tage, Termine der nächsten 7 Tage und die Vornamen der Familienmitglieder. Die Einkaufsvorschläge lassen sich in der Einkaufsliste ausschalten.</p>
+            </div>
+            <div className="border rounded-xl p-4 space-y-2">
               <h3 className="font-semibold">Technische Daten</h3>
               <p className="text-muted-foreground">IP-Adresse und Zeitstempel beim Login — werden von Supabase zur Sicherheit und Fehlerbehebung protokolliert.</p>
             </div>

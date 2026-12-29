@@ -7,7 +7,8 @@
 
 import { format } from "date-fns";
 import { toLocalDate } from "@/lib/eventUtils";
-import { callClaude } from "@/lib/claudeProxy";
+import { messageOf } from "@/lib/api";
+import { askClaude } from "@/lib/claude";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Loader2, MoreHorizontal, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,15 @@ interface AISuggestion {
 
 const DISMISSED_KEY = "shopping-ai-dismissed";
 const ENABLED_KEY   = "shopping-ai-enabled";
+const CACHE_KEY     = "shopping-ai-last";
+const FRESH         = 6 * 3_600_000; // asks by itself at most every six hours
+
+function readCache(familyId: string | null): AISuggestion[] | null {
+  try {
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) ?? "null");
+    return c && c.familyId === familyId && Date.now() - c.at < FRESH ? c.suggestions : null;
+  } catch { return null; }
+}
 
 function getDismissed(): string[] {
   try { return JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? "[]"); } catch { return []; }
@@ -53,6 +63,7 @@ export function ShoppingAISuggestions({
   familyId, history, meals, events, items, onAdd
 }: ShoppingAISuggestionsProps) {
   const [suggestions, setSuggestions]   = useState<AISuggestion[]>([]);
+  const [asked, setAsked]               = useState(false);
   const [loading, setLoading]           = useState(false);
   const [error, setError]               = useState<string | null>(null);
   const [enabled, setEnabled]           = useState(
@@ -81,7 +92,9 @@ export function ShoppingAISuggestions({
       const historyMap: Record<string, string[]> = {};
       history.forEach((h) => {
         if (!historyMap[h.name]) historyMap[h.name] = [];
-        historyMap[h.name].push(h.completed_at.slice(0, 10));
+        const day = h.completed_at.slice(0, 10);
+        // Several devices can report the same purchase
+        if (!historyMap[h.name].includes(day)) historyMap[h.name].push(day);
       });
 
       const historyText = Object.entries(historyMap)
@@ -165,8 +178,7 @@ Antworte NUR mit einem JSON-Array (kein Markdown, keine Erklärung):
 
 Maximal 8 Vorschläge. Keine Duplikate.`;
 
-      const clean = await callClaude(prompt, 600);
-      const parsed: AISuggestion[] = JSON.parse(clean);
+      const parsed = await askClaude<AISuggestion[]>(familyId, prompt);
 
       const filtered = parsed.filter(
         (s) => !currentNames.includes(s.name.toLowerCase()) &&
@@ -174,19 +186,25 @@ Maximal 8 Vorschläge. Keine Duplikate.`;
       );
 
       setSuggestions(filtered);
+      setAsked(true);
+      localStorage.setItem(CACHE_KEY, JSON.stringify({ familyId, at: Date.now(), suggestions: filtered }));
     } catch (err) {
       console.error("[ShoppingAI] error:", err);
-      setError("Die Vorschläge konnten nicht geladen werden");
+      setError(messageOf(err));
     } finally {
       setLoading(false);
     }
   }, [familyId, history, meals, events, items]);
 
-  const asked = useRef(false); // one automatic request per visit is enough
+  const started = useRef(false);
   useEffect(() => {
-    if (!enabled || !familyId || history.length < 3 || asked.current) return;
-    asked.current = true;
-    fetchSuggestions();
+    if (!enabled || !familyId || history.length < 3 || started.current) return;
+    started.current = true;
+    const known = readCache(familyId);
+    if (known) {
+      setSuggestions(known);
+      setAsked(true);
+    } else fetchSuggestions();
   }, [history.length, enabled, familyId, fetchSuggestions]);
 
   const handleAdd = (suggestion: AISuggestion) => {
@@ -201,14 +219,17 @@ Maximal 8 Vorschläge. Keine Duplikate.`;
 
   if (!enabled) {
     return (
-      <Button variant="ghost" size="sm" className="-ml-3" onClick={toggleEnabled}>Vorschläge einschalten</Button>
+      <Button variant="ghost" size="sm" className="-ml-3" onClick={toggleEnabled}>KI-Vorschläge einschalten</Button>
     );
   }
-  if (history.length < 3 || (!loading && suggestions.length === 0 && !error)) return null;
+  if (!familyId) return null;
+
+  const listed = new Set(items.map((i) => i.name.toLowerCase()));
+  const shown = suggestions.filter((s) => !listed.has(s.name.toLowerCase()));
 
   return (
     <Section
-      title="Bald wieder nötig"
+      title="KI-Vorschläge"
       action={
         <DropdownMenu>
           <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Mehr"><MoreHorizontal /></Button></DropdownMenuTrigger>
@@ -220,10 +241,12 @@ Maximal 8 Vorschläge. Keine Duplikate.`;
       }
     >
       {loading && <p className="flex items-center gap-2 text-muted-foreground"><Loader2 className="animate-spin" />Einkäufe der letzten 90 Tage werden ausgewertet</p>}
+      {history.length < 3 && <p className="text-muted-foreground">Sobald ihr ein paar Einkäufe abgehakt habt, steht hier, was bald wieder nötig ist</p>}
+      {asked && !loading && !error && shown.length === 0 && history.length >= 3 && <p className="text-muted-foreground">Gerade fehlt nichts</p>}
       {error && !loading && <p className="text-destructive">{error}</p>}
       {!loading && (
         <ul className="-my-1">
-          {suggestions.map((s) => (
+          {shown.map((s) => (
             <li key={s.name} className="flex min-h-12 items-center gap-3">
               <span aria-hidden className="w-7 text-center text-[22px] leading-none">{getShoppingEmoji(s.name)}</span>
               <div className="min-w-0 flex-1">

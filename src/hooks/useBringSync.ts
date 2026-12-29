@@ -25,8 +25,9 @@ function readUnsent(familyId: string): BringChange[] {
   }
 }
 
-export function useBringSync({ familyId, connected, ready, items, setItems }: {
+export function useBringSync({ familyId, connected, ready, items, setItems, onBought }: {
   familyId: string | null; connected: boolean; ready: boolean; items: ShoppingItem[]; setItems: Updater<ShoppingItem[]>;
+  onBought: (name: string) => void;
 }) {
   const enabled = connected && !!familyId;
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +63,10 @@ export function useBringSync({ familyId, connected, ready, items, setItems }: {
         const { items: remote } = await api<{ items: BringItem[] }>(familyId, "GET", "/bring/items");
         // Changed here meanwhile: the answer is out of date, the next round will do
         if (edits.current === before) {
-          const { send } = mergeBring(current.current, remote);
+          const { items: merged, send } = mergeBring(current.current, remote);
+          // Ticked off in Bring! means bought, the suggestions learn from it
+          const left = new Set(merged.map((i) => i.id));
+          current.current.filter((i) => !i.checked && !left.has(i.id)).forEach((i) => onBought(i.name));
           setItems((prev) => mergeBring(prev, remote).items);
           if (send.length) await api(familyId, "POST", "/bring/items", { changes: send });
         }
@@ -76,7 +80,7 @@ export function useBringSync({ familyId, connected, ready, items, setItems }: {
     running.current = run().finally(() => { running.current = null; });
     // Something changed while Bring! was being read
     if (await running.current && queue.current.length) await syncRef.current();
-  }, [enabled, ready, paused, familyId, setItems, remember]);
+  }, [enabled, ready, paused, familyId, setItems, remember, onBought]);
   syncRef.current = sync;
 
   useVisiblePolling(sync, EVERY, enabled && ready && !paused);

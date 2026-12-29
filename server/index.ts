@@ -3,13 +3,15 @@ import { createServer } from "node:http";
 import { resolve } from "node:path";
 import { Api } from "./api";
 import { Auth } from "./auth";
+import { Claude } from "./claude";
 import { serveStatic } from "./static";
 import { Store } from "./store";
 
 const root = resolve(process.env.WEB_ROOT ?? "dist");
-const store = new Store(resolve(process.env.DATA_DIR ?? "/data", "connections.json"));
+const data = process.env.DATA_DIR ?? "/data";
+const store = new Store(resolve(data, "connections.json"));
 await store.load();
-const api = new Api(store, new Auth(process.env.SUPABASE_URL ?? "", process.env.SUPABASE_ANON_KEY ?? ""));
+const api = new Api(store, new Auth(process.env.SUPABASE_URL ?? "", process.env.SUPABASE_ANON_KEY ?? ""), await Claude.load(resolve(data, "options.json")));
 
 const server = createServer((req, res) => {
   let url: URL, path: string;

@@ -17,7 +17,8 @@ import { Field } from "./parts";
 import { PersonSelect } from "./people";
 import { Nutrition, RecipeFinder } from "./RecipeFinder";
 
-export function MealDialog({ target, isNew, members, onSave, onDelete, onAddShopping, onClose }: {
+export function MealDialog({ familyId, target, isNew, members, onSave, onDelete, onAddShopping, onClose }: {
+  familyId: string | null;
   target: MealPlan | null; isNew: boolean; members: FamilyMember[];
   onSave: (meal: MealPlan) => void; onDelete: (id: string) => void;
   onAddShopping: (items: NewItem[]) => void; onClose: () => void;
@@ -84,7 +85,7 @@ export function MealDialog({ target, isNew, members, onSave, onDelete, onAddShop
                 {(id) => <PersonSelect id={id} members={members} value={draft.assignedTo} onChange={(assignedTo) => set({ assignedTo })} placeholder="Noch offen" />}
               </Field>
 
-              <RecipeFinder onAddShopping={onAddShopping} onApply={(r) => set(r)} />
+              <RecipeFinder familyId={familyId} onAddShopping={onAddShopping} onApply={(r) => set(r)} />
 
               <div className="space-y-2">
                 <Label>Zutaten</Label>

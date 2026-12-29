@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AppleEventInput, AppleReminder } from "../src/types/apple";
 import { Apple, keyOf } from "./apple";
 import type { Auth } from "./auth";
+import type { Claude } from "./claude";
 import { Bring, type BringChange } from "./bring";
 import { readJson, sendJson, text, UserError } from "./http";
 import type { AppleAccess, Assignments, Store } from "./store";
@@ -50,7 +51,7 @@ export class Api {
   private bring = new Map<string, Bring>();
   private apple = new Map<string, Apple>();
 
-  constructor(private readonly store: Store, private readonly auth: Auth) {}
+  constructor(private readonly store: Store, private readonly auth: Auth, private readonly claude: Claude) {}
 
   /** Keeps one client per family, so sessions and loaded events are reused. */
   private bringFor(familyId: string) {
@@ -99,8 +100,10 @@ export class Api {
     switch (route) {
       case "GET /connections": {
         const { bring, apple } = this.store.get(familyId);
-        return { bring: bring ? { email: bring.email, listUuid: bring.listUuid } : null, apple: apple ? { user: apple.user } : null };
+        return { bring: bring ? { email: bring.email, listUuid: bring.listUuid } : null, apple: apple ? { user: apple.user } : null, ai: this.claude.ready };
       }
+      case "POST /ai":
+        return { text: await this.claude.ask(familyId, text(body.prompt, 40_000), body.webSearch === true) };
 
       case "POST /bring/connect": {
         const access = { email: text(body.email).trim(), password: text(body.password) };

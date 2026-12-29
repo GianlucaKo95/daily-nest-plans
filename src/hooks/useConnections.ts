@@ -33,5 +33,5 @@ export function useConnections(familyId: string | null) {
   }, [familyId]);
   useVisiblePolling(refresh, EVERY, !!familyId);
 
-  return { bring: status?.bring ?? null, apple: status?.apple ?? null, refresh };
+  return { bring: status?.bring ?? null, apple: status?.apple ?? null, ai: status?.ai ?? null, refresh };
 }

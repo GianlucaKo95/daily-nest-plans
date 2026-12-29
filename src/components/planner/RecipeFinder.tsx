@@ -3,7 +3,8 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { MealIngredient, MealNutrition } from "@/types/planner";
 import { parseAmount } from "@/lib/bringMerge";
-import { callClaude } from "@/lib/claudeProxy";
+import { messageOf } from "@/lib/api";
+import { askClaude } from "@/lib/claude";
 import { cn } from "@/lib/utils";
 import { generateUUID } from "@/lib/uuid";
 import type { NewItem } from "@/hooks/useShoppingActions";
@@ -26,10 +27,11 @@ interface RecipeResult {
 interface RecipeFinderProps {
   onApply: (recipe: { title: string; notes: string; ingredients: MealIngredient[]; nutrition?: MealNutrition }) => void;
   onAddShopping: (items: NewItem[]) => void;
+  familyId: string | null;
   currentServings?: number;
 }
 
-export function RecipeFinder({ onApply, onAddShopping, currentServings = 4 }: RecipeFinderProps) {
+export function RecipeFinder({ onApply, onAddShopping, familyId, currentServings = 4 }: RecipeFinderProps) {
   const [open,    setOpen]    = useState(false);
   const [prompt,  setPrompt]  = useState("");
   const [loading, setLoading] = useState(false);
@@ -47,7 +49,7 @@ export function RecipeFinder({ onApply, onAddShopping, currentServings = 4 }: Re
     try {
       const recipePrompt = `Suche nach dem besten und am höchsten bewerteten Rezept für: "${prompt}"
 
-Nutze dein Wissen über populäre, gut bewertete Rezepte von bekannten Koch-Websites (Chefkoch, Kitchen Stories, AllRecipes, BBC Good Food etc.).
+Suche im Web nach populären, gut bewerteten Rezepten auf bekannten Koch-Websites (Chefkoch, Kitchen Stories, AllRecipes, BBC Good Food etc.).
 Für ${currentServings} Personen.
 
 Wähle das Rezept das:
@@ -83,13 +85,13 @@ Antworte NUR mit einem JSON-Objekt (kein Markdown, keine Erklärung außerhalb):
 - Schritte detailliert und klar
 - Auf Deutsch
 - nutrition = realistische Nährwerte PRO PORTION
-- rating = Bewertungsinfo wenn bekannt (oder weglassen)
+- rating = nur eine Bewertung, die du bei der Suche wirklich gefunden hast (sonst weglassen)
 - Bei veganen/vegetarischen Gerichten keine tierischen Produkte`;
 
-      setRecipe(JSON.parse(await callClaude(recipePrompt, 1500, undefined, true)) as RecipeResult);
+      setRecipe(await askClaude<RecipeResult>(familyId, recipePrompt, true));
     } catch (err) {
       console.error("[RecipeAI] error:", err);
-      setError("Das hat nicht geklappt, versuch es gleich noch einmal");
+      setError(messageOf(err));
     } finally {
       setLoading(false);
     }
@@ -115,7 +117,7 @@ Antworte NUR mit einem JSON-Objekt (kein Markdown, keine Erklärung außerhalb):
   return (
     <div className="rounded-lg border">
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex h-11 w-full items-center justify-between px-3 text-sm font-medium">
-        Rezept suchen lassen
+        Rezept mit KI finden
         <ChevronDown className={cn("!size-4 text-muted-foreground transition-transform", open && "rotate-180")} />
       </button>
       {open && (

@@ -5,17 +5,18 @@
 import { useState, type ReactNode } from "react";
 import { addDays, format, startOfWeek } from "date-fns";
 import { de } from "date-fns/locale";
-import { Loader2, Plus } from "lucide-react";
+import { CalendarDays, Loader2, Plus, Refrigerator, Salad } from "lucide-react";
 import { toast } from "sonner";
 import type { FamilyMember, MealPlan, MealType, Updater } from "@/types/planner";
-import { callClaude } from "@/lib/claudeProxy";
+import { messageOf } from "@/lib/api";
+import { askClaude } from "@/lib/claude";
 import { toLocalDate } from "@/lib/eventUtils";
 import { generateUUID } from "@/lib/uuid";
 import type { NewItem } from "@/hooks/useShoppingActions";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { Field } from "./parts";
+import { Field, Section } from "./parts";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -54,13 +55,13 @@ interface NutritionInsight {
 
 interface HelperProps {
   meals: MealPlan[]; setMeals: Updater<MealPlan[]>; members: FamilyMember[];
-  onAddShopping: (items: NewItem[]) => void; onDone: () => void;
+  onAddShopping: (items: NewItem[]) => void; onDone: () => void; familyId: string | null;
 }
 
 const HELPERS = [
-  { id: "week", label: "Woche planen" },
-  { id: "leftovers", label: "Reste verwerten" },
-  { id: "balance", label: "Ernährung auswerten" },
+  { id: "week", label: "Woche planen", icon: CalendarDays },
+  { id: "leftovers", label: "Reste verwerten", icon: Refrigerator },
+  { id: "balance", label: "Ernährung auswerten", icon: Salad },
 ] as const;
 type HelperId = (typeof HELPERS)[number]["id"];
 
@@ -70,11 +71,18 @@ export function MealHelpers(props: Omit<HelperProps, "onDone">) {
   const all = { ...props, onDone: () => setOpen(false) };
   return (
     <>
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 lg:mx-0 lg:px-0">
-        {HELPERS.map((h) => (
-          <Button key={h.id} variant="outline" size="sm" onClick={() => { setActive(h.id); setOpen(true); }}>{h.label}</Button>
-        ))}
-      </div>
+      <Section title="KI-Küchenhilfe" className="mb-4">
+        <div className="grid grid-cols-3 gap-2">
+          {HELPERS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id} type="button" onClick={() => { setActive(id); setOpen(true); }}
+              className="flex min-h-20 flex-col items-start justify-between gap-2 rounded-lg border p-3 text-left text-sm leading-snug transition-colors hover:bg-muted lg:min-h-0 lg:flex-row lg:items-center lg:justify-start"
+            >
+              <Icon className="!size-5 text-primary" />{label}
+            </button>
+          ))}
+        </div>
+      </Section>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent title={HELPERS.find((h) => h.id === active)!.label}>
           <DialogBody className="pb-[max(20px,env(safe-area-inset-bottom))]">
@@ -98,7 +106,7 @@ export function Ask({ loading, busy, disabled, onClick, children }: {
   );
 }
 
-function WeekPlanner({ meals, setMeals, members, onDone }: HelperProps) {
+function WeekPlanner({ meals, setMeals, members, onDone, familyId }: HelperProps) {
   const [prefs, setPrefs]     = useState("");
   const [loading, setLoading] = useState(false);
   const [plan, setPlan]       = useState<WeekPlan[] | null>(null);
@@ -136,7 +144,7 @@ function WeekPlanner({ meals, setMeals, members, onDone }: HelperProps) {
                      month >= 5 && month <= 7 ? "Sommer" :
                      month >= 8 && month <= 10 ? "Herbst" : "Winter";
 
-      const text = await callClaude(`Du bist ein kreativer Familienkoch. Erstelle einen abwechslungsreichen Wochenplan für: ${memberNames}.
+      const answer = await askClaude<WeekPlan[]>(familyId, `Du bist ein kreativer Familienkoch. Erstelle einen abwechslungsreichen Wochenplan für: ${memberNames}.
 ${prefs ? `Besondere Wünsche/Einschränkungen: ${prefs}` : ""}
 ${hasKids ? "Achtung: Es sind Kinder dabei — Gerichte sollten familienfreundlich und nicht zu scharf sein." : ""}
 
@@ -168,11 +176,11 @@ Antworte NUR mit diesem JSON-Array (kein Markdown):
 ]
 - Gerichte mit konkreten Namen, nicht generisch ("Pasta" → "Penne Arrabbiata mit Parmesan")
 - nutrition = realistische Nährwerte PRO PORTION
-- Snack kann null sein`, 3500);
+- Snack kann null sein`);
 
-      setPlan(JSON.parse(text));
-    } catch {
-      setError("Der Wochenplan konnte nicht erstellt werden");
+      setPlan(answer);
+    } catch (e) {
+      setError(messageOf(e));
     } finally {
       setLoading(false);
     }
@@ -245,7 +253,7 @@ Antworte NUR mit diesem JSON-Array (kein Markdown):
   );
 }
 
-function Leftovers({ onAddShopping }: HelperProps) {
+function Leftovers({ onAddShopping, familyId }: HelperProps) {
   const [input, setInput]     = useState("");
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<ResteSuggestion[] | null>(null);
@@ -256,7 +264,7 @@ function Leftovers({ onAddShopping }: HelperProps) {
     if (!input.trim()) return;
     setLoading(true); setError(null); setResults(null); setAdded([]);
     try {
-      const text = await callClaude(`
+      const answer = await askClaude<ResteSuggestion[]>(familyId, `
 Ich habe folgende Zutaten im Kühlschrank/Vorrat: ${input}
 
 Schlage 3 leckere Gerichte vor die ich damit kochen kann.
@@ -270,10 +278,10 @@ Antworte NUR mit diesem JSON-Array (kein Markdown):
     "duration": "30 Min"
   }
 ]
-Auf Deutsch. Maximal 3 Vorschläge.`, 1500);
-      setResults(JSON.parse(text));
-    } catch {
-      setError("Die Vorschläge konnten nicht erstellt werden");
+Auf Deutsch. Maximal 3 Vorschläge.`);
+      setResults(answer);
+    } catch (e) {
+      setError(messageOf(e));
     } finally {
       setLoading(false);
     }
@@ -316,7 +324,7 @@ Auf Deutsch. Maximal 3 Vorschläge.`, 1500);
   );
 }
 
-function Balance({ meals, members }: HelperProps) {
+function Balance({ meals, members, familyId }: HelperProps) {
   const [loading, setLoading] = useState(false);
   const [insight, setInsight] = useState<NutritionInsight | null>(null);
   const [error, setError]     = useState<string | null>(null);
@@ -339,7 +347,7 @@ function Balance({ meals, members }: HelperProps) {
       .join("\n");
 
     try {
-      const text = await callClaude(`
+      const answer = await askClaude<NutritionInsight>(familyId, `
 Analysiere folgende Mahlzeiten einer Familie (${members.map(m => m.name).join(", ") || "Familie"}) der letzten Wochen:
 
 ${recent || "Keine Mahlzeiten vorhanden"}
@@ -352,11 +360,11 @@ Gib eine Ernährungsanalyse auf Deutsch. Antworte NUR mit diesem JSON (kein Mark
   "improvements": ["Verbesserung 1", "Verbesserung 2"],
   "tips": ["Konkreter Tipp 1", "Konkreter Tipp 2", "Konkreter Tipp 3"]
 }
-Score von 1-10 (10 = sehr ausgewogen). Sei konkret und hilfreich, nicht zu streng.`, 1000);
+Score von 1-10 (10 = sehr ausgewogen). Sei konkret und hilfreich, nicht zu streng.`);
 
-      setInsight(JSON.parse(text));
-    } catch {
-      setError("Die Auswertung hat nicht geklappt");
+      setInsight(answer);
+    } catch (e) {
+      setError(messageOf(e));
     } finally {
       setLoading(false);
     }

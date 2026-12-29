@@ -17,8 +17,8 @@ import { PageHeader } from "./Shell";
 
 const ORDER = MEAL_TYPES.map((t) => t.value);
 
-export function MealsTab({ members, meals, setMeals, shopping }: {
-  members: FamilyMember[]; meals: MealPlan[]; setMeals: Updater<MealPlan[]>; shopping: ShoppingActions;
+export function MealsTab({ members, meals, setMeals, shopping, familyId }: {
+  members: FamilyMember[]; meals: MealPlan[]; setMeals: Updater<MealPlan[]>; shopping: ShoppingActions; familyId: string | null;
 }) {
   const today = useToday();
   const [weekStart, setWeekStart] = useState(() => startOfWeek(today, { weekStartsOn: 1 }));
@@ -52,13 +52,13 @@ export function MealsTab({ members, meals, setMeals, shopping }: {
 
   return (
     <>
-      <PageHeader title="Essen" meta={`${format(weekStart, "d. MMM", { locale: de })} – ${format(addDays(weekStart, 6), "d. MMM", { locale: de })}`}>
-        <div className="flex w-full items-center gap-1 lg:w-auto">
-          <Button variant="ghost" size="icon" aria-label="Vorige Woche" className="-ml-2" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft /></Button>
-          <Button variant="ghost" size="icon" aria-label="Nächste Woche" className="mr-1" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight /></Button>
-          <div className="min-w-0 flex-1"><MealHelpers meals={meals} setMeals={setMeals} members={members} onAddShopping={addShopping} /></div>
-        </div>
-      </PageHeader>
+      <PageHeader title="Essen" meta={`${format(weekStart, "d. MMM", { locale: de })} – ${format(addDays(weekStart, 6), "d. MMM", { locale: de })}`} aside={
+        <>
+          <Button variant="ghost" size="icon" aria-label="Vorige Woche" onClick={() => setWeekStart(addDays(weekStart, -7))}><ChevronLeft /></Button>
+          <Button variant="ghost" size="icon" aria-label="Nächste Woche" onClick={() => setWeekStart(addDays(weekStart, 7))}><ChevronRight /></Button>
+        </>
+      } />
+      <MealHelpers familyId={familyId} meals={meals} setMeals={setMeals} members={members} onAddShopping={addShopping} />
 
       <div className="animate-rise divide-y rounded-xl border bg-card shadow-card lg:grid lg:grid-cols-7 lg:divide-x lg:divide-y-0">
         {days.map((day, i) => {
@@ -115,7 +115,7 @@ export function MealsTab({ members, meals, setMeals, shopping }: {
       </div>
 
       <MealDialog
-        target={target} isNew={isNew} members={members} onClose={() => setTarget(null)}
+        familyId={familyId} target={target} isNew={isNew} members={members} onClose={() => setTarget(null)}
         onSave={save} onDelete={(id) => setMeals((prev) => prev.filter((m) => m.id !== id))} onAddShopping={addShopping}
       />
     </>

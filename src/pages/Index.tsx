@@ -30,6 +30,7 @@ import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useMyIdentity } from "@/hooks/useMyIdentity";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { useShoppingActions } from "@/hooks/useShoppingActions";
+import { useShoppingHistory } from "@/hooks/useShoppingHistory";
 import { useSupabaseSync } from "@/hooks/useSupabaseSync";
 import { useToday } from "@/hooks/useToday";
 import { useWakeLock } from "@/hooks/useWakeLock";
@@ -76,7 +77,8 @@ const Index = () => {
 
   const connections = useConnections(familyId);
   const apple = useAppleCalendar(familyId, !!connections.apple, connections.refresh);
-  const bring = useBringSync({ familyId, connected: !!connections.bring, ready: shoppingReady, items: shoppingItems, setItems: setShoppingItems });
+  const { recordPurchase } = useShoppingHistory(familyId);
+  const bring = useBringSync({ familyId, connected: !!connections.bring, ready: shoppingReady, items: shoppingItems, setItems: setShoppingItems, onBought: recordPurchase });
   const shopping = useShoppingActions(shoppingItems, setShoppingItems, bring);
   const eventActions = useEventActions({ events, setEvents, ready: eventsReady, members, familyId, myMemberId, apple });
 
@@ -203,7 +205,7 @@ const Index = () => {
       {activeTab === "shopping" && (
         <ShoppingTab members={members} items={shoppingItems} actions={shopping} bring={bring} familyId={familyId} meals={meals} events={visibleEvents} />
       )}
-      {activeTab === "meals" && <MealsTab members={members} meals={meals} setMeals={setMeals} shopping={shopping} />}
+      {activeTab === "meals" && <MealsTab members={members} meals={meals} setMeals={setMeals} shopping={shopping} familyId={familyId} />}
       {activeTab === "family" && (
         <FamilyTab
           members={members} setMembers={setMembers} settings={settings} setSettings={setSettings} events={events} setEvents={setEvents}
