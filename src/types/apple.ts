@@ -18,6 +18,8 @@ export interface AppleEvent {
   isPrivate?: boolean;
   reminder?: AppleReminder;
   series?: boolean;
+  since?: number; // year in which a series begins
+  birthYear?: number; // entered in the app
   occurrence?: string; // names this day within its series
 }
 
@@ -32,6 +34,7 @@ export interface AppleEventInput {
   lng?: number;
   people: string[];
   isPrivate?: boolean;
+  birthYear?: number;
   reminder?: AppleReminder;
   recurrence?: "none" | "daily" | "weekly" | "monthly" | "yearly";
 }
@@ -42,6 +45,7 @@ export interface AppleCalendarInfo {
   color?: string;
   hidden: boolean;
   people: string[]; // for events that do not say who they are for
+  birthdays: boolean; // every entry is a birthday
 }
 
 export interface AppleStatus { user: string; calendars: AppleCalendarInfo[]; target?: string }

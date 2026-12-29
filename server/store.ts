@@ -9,11 +9,11 @@ export interface AppleAccess {
   /** Calendar for new events. */
   target?: string;
   /** Settings per calendar address. Missing means visible and for nobody in particular. */
-  calendars: Record<string, { people?: string[]; hidden?: boolean }>;
+  calendars: Record<string, { people?: string[]; hidden?: boolean; birthdays?: boolean }>;
 }
 
 /** Who an Apple event is for. Kept here, so it also works in calendars that are read-only and never bothers iCloud. */
-export type Assignments = Record<string, { people?: string[]; isPrivate?: boolean }>;
+export type Assignments = Record<string, { people?: string[]; isPrivate?: boolean; birthYear?: number }>;
 
 export interface Connections { bring?: BringAccess; apple?: AppleAccess; assigned?: Assignments }
 

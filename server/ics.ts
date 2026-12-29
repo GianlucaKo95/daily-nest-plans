@@ -114,7 +114,7 @@ export function expand(ics: string, ref: string, calendar: string, fromDay: stri
     const next = iterator.next();
     if (!next || local(next).day > shiftDay(toDay, 1)) break;
     const { item, startDate, endDate, recurrenceId } = event.getOccurrenceDetails(next);
-    add({ ...describe(item.component, startDate, endDate, ref, calendar), series: true, occurrence: recurrenceId.toString() });
+    add({ ...describe(item.component, startDate, endDate, ref, calendar), series: true, since: event.startDate.year, occurrence: recurrenceId.toString() });
   }
   return out;
 }

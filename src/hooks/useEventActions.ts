@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import type { CalendarEvent, FamilyMember, Updater } from "@/types/planner";
+import { birthdayCalendar } from "@/lib/appleEvents";
 import { isHolidayEvent } from "@/lib/eventUtils";
 import { syncAssigneesByTitle } from "@/lib/calendarExport";
 import type { AppleCalendar } from "./useAppleCalendar";
@@ -28,9 +29,10 @@ export function useEventActions({ events, setEvents, ready, members, familyId, m
   }, [ready, connected, selectedCalendarId, syncFromGoogle, setEvents]);
 
   const create = useCallback((event: CalendarEvent) => {
-    // Birthdays stay here: they carry a year and an age, which Apple keeps in the contacts
-    if (apple.enabled && event.eventType !== "birthday") {
-      apple.create({ ...event, source: "apple" }).then((ok) => { if (ok) notifyChange("created", event); });
+    // Without a birthday calendar in iCloud birthdays stay here
+    const calendar = event.eventType === "birthday" ? birthdayCalendar(apple.status)?.url : event.apple?.calendar;
+    if (apple.enabled && (event.eventType !== "birthday" || calendar)) {
+      apple.create({ ...event, source: "apple", apple: calendar ? { ref: "", calendar } : undefined }).then((ok) => { if (ok) notifyChange("created", event); });
       return;
     }
     setEvents((prev) => [...prev, event]);

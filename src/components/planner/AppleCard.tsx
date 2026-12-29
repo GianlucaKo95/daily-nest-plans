@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { isBefore, isSameDay, startOfDay } from "date-fns";
-import type { AppleCalendarInfo, AppleStatus } from "@/types/apple";
+import { addDays, addYears, format, isBefore, isSameDay, startOfDay } from "date-fns";
+import type { AppleCalendarInfo, AppleEvent, AppleStatus } from "@/types/apple";
 import type { CalendarEvent, FamilyMember, Updater } from "@/types/planner";
 import type { AppleCalendar } from "@/hooks/useAppleCalendar";
 import { toast } from "@/hooks/use-toast";
 import { api, messageOf } from "@/lib/api";
-import { toApple } from "@/lib/appleEvents";
+import { birthdayCalendar, fromApple, toApple } from "@/lib/appleEvents";
+import { samePerson } from "@/lib/birthdays";
 import { isHolidayEvent, toLocalDate } from "@/lib/eventUtils";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
@@ -17,8 +18,8 @@ import { Field, Section } from "./parts";
 import { PeoplePicker } from "./people";
 
 /** Own events that would be better off in the Apple calendar: upcoming ones and series. */
-export const transferable = (events: CalendarEvent[]) => events.filter((e) =>
-  (!e.source || e.source === "manual") && e.eventType !== "birthday" && !isHolidayEvent(e) &&
+export const transferable = (events: CalendarEvent[], birthdays: boolean) => events.filter((e) =>
+  (!e.source || e.source === "manual") && (birthdays || e.eventType !== "birthday") && !isHolidayEvent(e) &&
   !(e.title === "Schule" && e.recurrence === "weekly") && // belongs to the timetable
   (e.recurrence !== "none" || !isBefore(toLocalDate(e.endDate ?? e.date), startOfDay(new Date())))
 );
@@ -82,7 +83,7 @@ export function AppleCard({ familyId, user, apple, members, events, setEvents, o
     setError(null);
     try {
       await api<AppleStatus>(familyId, "PUT", "/apple", {
-        target, calendars: Object.fromEntries(calendars.map((c) => [c.url, { people: c.people, hidden: c.hidden }])),
+        target, calendars: Object.fromEntries(calendars.map((c) => [c.url, { people: c.people, hidden: c.hidden, birthdays: c.birthdays }])),
       });
     } catch (e) {
       setError(messageOf(e));
@@ -92,16 +93,43 @@ export function AppleCard({ familyId, user, apple, members, events, setEvents, o
   const change = (url: string, patch: Partial<AppleCalendarInfo>) =>
     status && save(status.calendars.map((c) => (c.url === url ? { ...c, ...patch } : c)));
 
-  const open = transferable(events);
+  const forBirthdays = birthdayCalendar(status);
+  const open = transferable(events, !!forBirthdays);
   const move = async () => {
-    const isThere = (e: CalendarEvent) => apple.events.some((a) =>
-      a.title === e.title && (a.time ?? "") === (e.isAllDay ? "" : e.time ?? "") &&
+    if (!status) return;
+    // A whole year, so that every birthday and series turns up once
+    const today = startOfDay(new Date());
+    const from = open.reduce((min, e) => (e.recurrence === "none" && isBefore(toLocalDate(e.date), min) ? toLocalDate(e.date) : min), today);
+    let there: CalendarEvent[];
+    setBusy("Wird verglichen");
+    try {
+      const query = `from=${format(from, "yyyy-MM-dd")}&to=${format(addDays(addYears(today, 1), 1), "yyyy-MM-dd")}`;
+      const { events: found } = await api<{ events: AppleEvent[] }>(familyId, "GET", `/apple/events?${query}`);
+      there = found.map((e) => fromApple(e, status.calendars));
+    } catch (e) {
+      setBusy(null);
+      return setError(messageOf(e));
+    }
+    const isThere = (e: CalendarEvent) => there.some((a) =>
+      a.eventType !== "birthday" && a.title === e.title && (a.time ?? "") === (e.isAllDay ? "" : e.time ?? "") &&
       (e.recurrence !== "none" ? a.apple?.series : isSameDay(a.date, toLocalDate(e.date))));
+    const sameBirthday = (e: CalendarEvent) => there.find((a) =>
+      a.eventType === "birthday" && format(a.date, "MM-dd") === format(toLocalDate(e.date), "MM-dd") && samePerson(a.title, e.title));
     let done = 0;
     for (const e of open) {
       setBusy(`${done + 1} von ${open.length}`);
       try {
-        if (!isThere(e)) await api(familyId, "POST", "/apple/events", toApple(e));
+        if (e.eventType === "birthday") {
+          const known = sameBirthday(e);
+          if (!known) {
+            await api(familyId, "POST", "/apple/events", { ...toApple(e), calendar: forBirthdays!.url });
+          } else if ((e.birthYear && !known.birthYear) || (e.assignedTo.length && !known.assignedTo.length)) {
+            await api(familyId, "PATCH", "/apple/events", {
+              ref: known.apple!.ref, ...(e.birthYear && !known.birthYear && { birthYear: e.birthYear }),
+              ...(e.assignedTo.length && !known.assignedTo.length && { people: e.assignedTo }),
+            });
+          }
+        } else if (!isThere(e)) await api(familyId, "POST", "/apple/events", toApple(e));
         setEvents((prev) => prev.filter((x) => x.id !== e.id)); // only once it is safe in iCloud
         done++;
       } catch (err) {
@@ -136,6 +164,12 @@ export function AppleCard({ familyId, user, apple, members, events, setEvents, o
                     <Switch aria-label={`${c.name} anzeigen`} checked={!c.hidden} onCheckedChange={(v) => change(c.url, { hidden: !v })} />
                   </label>
                   {!c.hidden && (
+                    <label className="flex cursor-pointer items-center gap-3">
+                      <span className="flex-1 text-soft">Enthält Geburtstage</span>
+                      <Switch aria-label={`${c.name} enthält Geburtstage`} checked={c.birthdays} onCheckedChange={(birthdays) => change(c.url, { birthdays })} />
+                    </label>
+                  )}
+                  {!c.hidden && (
                     <div className="space-y-1.5">
                       <p className="text-sm text-muted-foreground">Gehört zu, wenn im Termin nichts anderes steht</p>
                       <PeoplePicker members={members} value={c.people} onChange={(people) => change(c.url, { people })} />
@@ -156,7 +190,7 @@ export function AppleCard({ familyId, user, apple, members, events, setEvents, o
 
       <ConfirmDialog
         open={moving} onOpenChange={setMoving} title="Termine übertragen?" action="Übertragen" harmless
-        description={`${open.length === 1 ? "Der Termin wird" : `${open.length} Einträge werden`} in „${status?.calendars.find((c) => c.url === status.target)?.name}“ angelegt und danach hier entfernt. Geburtstage und Stundenpläne bleiben im Familienplaner.`}
+        description={`${open.length === 1 ? "Der Termin wird" : `${open.length} Einträge werden`} in „${status?.calendars.find((c) => c.url === status.target)?.name}“ angelegt und danach hier entfernt. ${forBirthdays ? `Geburtstage kommen in „${forBirthdays.name}“, soweit sie dort noch fehlen. Stundenpläne bleiben` : "Geburtstage und Stundenpläne bleiben"} im Familienplaner.`}
         onConfirm={move}
       />
       <ConfirmDialog

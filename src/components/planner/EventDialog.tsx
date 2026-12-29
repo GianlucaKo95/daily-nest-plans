@@ -70,8 +70,11 @@ function toEvent(d: Draft, original: EventTarget): CalendarEvent {
   const base = { ...original, id: original.id ?? generateUUID(), title: d.title.trim(), date: d.start } as CalendarEvent;
   if (d.birthday) {
     const year = parseInt(d.birthYear);
+    const birthYear = year >= 1900 ? year : undefined;
+    // Keeps everything Apple knows besides
+    if (original.apple) return { ...base, birthYear, assignedTo: d.people };
     return {
-      ...base, eventType: "birthday", birthYear: year >= 1900 ? year : undefined, recurrence: "yearly", isAllDay: true,
+      ...base, eventType: "birthday", birthYear, recurrence: "yearly", isAllDay: true,
       assignedTo: d.people, endDate: undefined, time: undefined, endTime: undefined, reminder: undefined, location: undefined, isPrivate: undefined,
     };
   }
@@ -150,7 +153,7 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
   return (
     <>
       <Dialog open={!!target} onOpenChange={(o) => !o && onClose()}>
-        <DialogContent title={existing ? "Termin bearbeiten" : "Neuer Termin"}>
+        <DialogContent title={!existing ? "Neuer Termin" : draft.birthday ? "Geburtstag bearbeiten" : "Termin bearbeiten"}>
           <form className="contents" onSubmit={(e) => { e.preventDefault(); save(); }}>
             <DialogBody>
               {!(existing && inApple) && <Segmented
@@ -173,9 +176,9 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
 
               {draft.birthday ? (
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Datum">
+                  {isSeries ? <p className="self-end pb-2.5 text-soft">{format(draft.start, "d. MMMM", { locale: de })}</p> : <Field label="Datum">
                     {(id) => <Input id={id} type="date" value={isoDay(draft.start)} onChange={(e) => pickStart(e.target.value)} />}
-                  </Field>
+                  </Field>}
                   <Field label="Geburtsjahr">
                     {(id) => (
                       <Input id={id} inputMode="numeric" maxLength={4} placeholder="Für das Alter" value={draft.birthYear}
@@ -282,7 +285,7 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
       <ConfirmDialog
         open={confirming}
         onOpenChange={setConfirming}
-        title="Termin löschen?"
+        title={draft.birthday ? "Geburtstag löschen?" : "Termin löschen?"}
         action={isSeries ? "Ganze Serie" : undefined}
         alternative={isSeries && existing?.apple?.occurrence
           ? { label: "Nur dieser Tag", onSelect: () => { actions.remove(existing.id, true); onClose(); } } : undefined}

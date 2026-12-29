@@ -4,7 +4,7 @@ import { Apple, keyOf } from "./apple";
 import type { Auth } from "./auth";
 import { Bring, type BringChange } from "./bring";
 import { readJson, sendJson, text, UserError } from "./http";
-import type { AppleAccess, Store } from "./store";
+import type { AppleAccess, Assignments, Store } from "./store";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -37,6 +37,10 @@ function eventInput(b: Body): Partial<AppleEventInput> {
   if ("location" in b) Object.assign(out, { location: text(b.location) || undefined, lat: number(b.lat), lng: number(b.lng) });
   if ("people" in b) out.people = strings(b.people).filter((p) => /^[\w-]+$/.test(p));
   if ("isPrivate" in b) out.isPrivate = b.isPrivate === true;
+  if ("birthYear" in b) {
+    const year = number(b.birthYear);
+    out.birthYear = year && year >= 1900 && year <= 2100 ? Math.round(year) : undefined;
+  }
   if ("reminder" in b) out.reminder = REMINDER.find((r) => r === b.reminder);
   if ("recurrence" in b) out.recurrence = RECURRENCE.find((r) => r === b.recurrence) ?? "none";
   return out;
@@ -63,6 +67,13 @@ export class Api {
     let client = this.apple.get(familyId);
     if (!client) this.apple.set(familyId, (client = new Apple(access)));
     return { client, access };
+  }
+
+  /** Remembers what only this app knows about an Apple event. */
+  private assign(familyId: string, key: string, patch: Assignments[string]) {
+    const { assigned = {} } = this.store.get(familyId);
+    const before = Object.hasOwn(assigned, key) ? assigned[key] : {};
+    return this.store.set(familyId, { assigned: { ...assigned, [key]: { ...before, ...patch } } });
   }
 
   private async appleStatus(familyId: string) {
@@ -147,7 +158,7 @@ export class Api {
         const input = (body.calendars ?? {}) as Record<string, Body>;
         const known = (await this.appleStatus(familyId)).calendars.map((c) => c.url);
         const calendars = Object.fromEntries(known.map((u) => [u, input[u]
-          ? { people: strings(input[u].people), hidden: input[u].hidden === true }
+          ? { people: strings(input[u].people), hidden: input[u].hidden === true, birthdays: typeof input[u].birthdays === "boolean" ? input[u].birthdays : access.calendars[u]?.birthdays }
           : access.calendars[u] ?? {}]));
         const target = known.find((u) => u === body.target) ?? access.target;
         await this.store.set(familyId, { apple: { ...access, calendars, target } });
@@ -166,19 +177,18 @@ export class Api {
         const { client, access } = this.appleFor(familyId);
         const input = eventInput(body);
         if (!input.title || !input.day || !input.endDay) throw new UserError("Name und Datum fehlen");
-        return client.create(text(body.calendar, 1000) || access.target || "", { people: [], ...input } as AppleEventInput);
+        const key = await client.create(text(body.calendar, 1000) || access.target || "", { people: [], ...input } as AppleEventInput);
+        return input.birthYear ? this.assign(familyId, key, { birthYear: input.birthYear }) : undefined;
       }
       case "PATCH /apple/events": {
         const { client } = this.appleFor(familyId);
         const ref = text(body.ref, 1000), key = keyOf(ref);
-        const { people, isPrivate, ...rest } = eventInput(body);
+        const { people, isPrivate, birthYear, ...rest } = eventInput(body);
         await client.check(ref);
-        if ("people" in body || "isPrivate" in body) {
-          const { assigned = {} } = this.store.get(familyId);
-          const before = Object.hasOwn(assigned, key) ? assigned[key] : {};
-          await this.store.set(familyId, { assigned: {
-            ...assigned, [key]: { ...before, ...("people" in body && { people }), ...("isPrivate" in body && { isPrivate }) },
-          } });
+        if ("people" in body || "isPrivate" in body || "birthYear" in body) {
+          await this.assign(familyId, key, {
+            ...("people" in body && { people }), ...("isPrivate" in body && { isPrivate }), ...("birthYear" in body && { birthYear }),
+          });
         }
         return Object.keys(rest).length ? client.update(ref, rest) : undefined;
       }

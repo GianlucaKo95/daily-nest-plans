@@ -55,12 +55,14 @@ export class Apple {
 
   async list(settings: AppleAccess["calendars"]): Promise<AppleCalendarInfo[]> {
     await this.connect();
+    const nameOf = (c: DAVCalendar) => (typeof c.displayName === "string" && c.displayName ? c.displayName : "Kalender");
     return this.calendars.map((c) => ({
       url: c.url,
-      name: typeof c.displayName === "string" && c.displayName ? c.displayName : "Kalender",
+      name: nameOf(c),
       color: /^#[0-9a-f]{6}/i.exec(String(c.calendarColor ?? ""))?.[0],
       hidden: settings[c.url]?.hidden ?? false,
       people: settings[c.url]?.people ?? [],
+      birthdays: settings[c.url]?.birthdays ?? /geburtstag|birthday/i.test(nameOf(c)),
     }));
   }
 
@@ -125,6 +127,7 @@ export class Apple {
     this.changed(calendar.url);
     if (res.status === 403) throw new UserError("In diesen Kalender darfst du nichts eintragen");
     if (!res.ok) throw new UserError(`iCloud hat den Termin nicht angenommen (${res.status})`, 502);
+    return `${uid}.ics`;
   }
 
   private async open(ref: string) {
