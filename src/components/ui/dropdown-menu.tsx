@@ -1,6 +1,5 @@
 import * as React from "react";
 import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const DropdownMenu = Menu.Root;
@@ -20,13 +19,6 @@ export const DropdownMenuContent = ({ className, ...props }: React.ComponentProp
 
 export const DropdownMenuItem = ({ className, ...props }: React.ComponentProps<typeof Menu.Item>) => (
   <Menu.Item className={cn(itemClass, className)} {...props} />
-);
-
-export const DropdownMenuCheckboxItem = ({ className, children, ...props }: React.ComponentProps<typeof Menu.CheckboxItem>) => (
-  <Menu.CheckboxItem className={cn(itemClass, "justify-between", className)} {...props}>
-    {children}
-    <Menu.ItemIndicator><Check /></Menu.ItemIndicator>
-  </Menu.CheckboxItem>
 );
 
 export const DropdownMenuSeparator = () => <Menu.Separator className="mx-3 my-1 border-t" />;

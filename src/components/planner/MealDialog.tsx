@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { format, isValid } from "date-fns";
 import { Plus, ShoppingBasket, X } from "lucide-react";
 import type { FamilyMember, MealPlan } from "@/types/planner";
+import { parseAmount } from "@/lib/bringMerge";
 import { toLocalDate } from "@/lib/eventUtils";
 import { generateUUID } from "@/lib/uuid";
 import type { NewItem } from "@/hooks/useShoppingActions";
@@ -51,8 +52,7 @@ export function MealDialog({ target, isNew, members, onSave, onDelete, onAddShop
     const meal = finished(draft);
     onSave(meal);
     onAddShopping((meal.ingredients ?? []).map((i) => ({
-      name: i.quantity && !/^\d+$/.test(i.quantity) ? `${i.name} (${i.quantity})` : i.name,
-      quantity: i.quantity && /^\d+$/.test(i.quantity) ? parseInt(i.quantity) : undefined,
+      name: i.name, ...parseAmount(i.quantity ?? ""),
       source: "meal" as const, sourceMealId: meal.id, sourceMealDate: format(new Date(meal.date), "yyyy-MM-dd"),
     })));
     onClose();

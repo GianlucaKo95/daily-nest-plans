@@ -62,6 +62,7 @@ The application will be available at `http://localhost:8080`
 The default `compose.yaml` includes:
 - **Service**: Web application running inside a container
 - **Port Mapping**: Container port 8099 mapped to host port 8080
+- **Volume**: `./data` keeps the sign-ins for Bring! and iCloud. Only the container should be able to read it
 - **Restart Policy**: Automatic restart unless stopped manually
 
 ## Stopping the Application

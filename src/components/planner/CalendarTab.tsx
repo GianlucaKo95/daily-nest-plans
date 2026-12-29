@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { addDays, addMonths, addWeeks, format, isSameDay, startOfWeek } from "date-fns";
 import { de } from "date-fns/locale";
 import { Bell, ChevronLeft, ChevronRight, Plus } from "lucide-react";
@@ -27,14 +27,16 @@ function titleFor(view: ViewMode, date: Date) {
   return `${format(from, from.getMonth() === to.getMonth() ? "d." : "d. MMM", { locale: de })} – ${format(to, "d. MMM", { locale: de })}`;
 }
 
-export function CalendarTab({ members, events, setEvents, actions, onOpen, showChanges }: {
-  members: FamilyMember[]; events: CalendarEvent[]; setEvents: Updater<CalendarEvent[]>;
+export function CalendarTab({ members, events, ownEvents, setEvents, actions, onOpen, showChanges }: {
+  members: FamilyMember[]; events: CalendarEvent[]; ownEvents: CalendarEvent[]; setEvents: Updater<CalendarEvent[]>;
   actions: EventActions; onOpen: (target: EventTarget) => void; showChanges: boolean;
 }) {
   const today = useToday();
   const [date, setDate] = useState(today);
   const [view, setView] = useState<ViewMode>("day");
   const [changesOpen, setChangesOpen] = useState(false);
+  const { show } = actions.apple;
+  useEffect(() => { show(date); }, [show, date]);
   const { changelog, unreadCount, markAllRead, formatEntry } = actions.changelog;
 
   const shared = {
@@ -57,7 +59,7 @@ export function CalendarTab({ members, events, setEvents, actions, onOpen, showC
                 {unreadCount > 0 && <span className="absolute right-2 top-2 size-2 rounded-full bg-primary" />}
               </Button>
             )}
-            <CalendarExportImport events={events} members={members} onImport={(list) => setEvents((prev) => [...prev, ...list])} />
+            <CalendarExportImport events={ownEvents} members={members} onImport={(list) => setEvents((prev) => [...prev, ...list])} />
           </>
         }
       >

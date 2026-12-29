@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { MealIngredient, MealNutrition } from "@/types/planner";
+import { parseAmount } from "@/lib/bringMerge";
 import { callClaude } from "@/lib/claudeProxy";
 import { cn } from "@/lib/utils";
 import { generateUUID } from "@/lib/uuid";
@@ -142,7 +143,7 @@ Antworte NUR mit einem JSON-Objekt (kein Markdown, keine Erklärung außerhalb):
               <div className="flex flex-wrap gap-2">
                 <Button onClick={apply}>Übernehmen</Button>
                 <Button variant="outline" disabled={addedToList} onClick={() => {
-                  onAddShopping(recipe.ingredients.map((ing) => ({ name: ing.quantity ? `${ing.name} (${ing.quantity})` : ing.name })));
+                  onAddShopping(recipe.ingredients.map((ing) => ({ name: ing.name, ...parseAmount(ing.quantity ?? "") })));
                   setAddedToList(true);
                 }}>{addedToList ? "Steht auf der Liste" : "Zutaten auf die Liste"}</Button>
               </div>

@@ -9,6 +9,7 @@ export default defineConfig({
     host: "::",
     port: 8080,
     hmr: { overlay: false },
+    proxy: { "/api": "http://localhost:8099" },
   },
   plugins: [
     react(),
@@ -17,7 +18,7 @@ export default defineConfig({
       useCredentials: true,
       devOptions: { enabled: false },
       workbox: {
-        navigateFallbackDenylist: [/^\/~oauth/, /^\/\.well-known/],
+        navigateFallbackDenylist: [/^\/api\//, /^\/~oauth/, /^\/\.well-known/],
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         importScripts: ["./sw-push.js"],
         // Cache Supabase API calls for offline fallback

@@ -57,6 +57,10 @@ export default function Datenschutz() {
               </p>
             </div>
             <div className="border rounded-xl p-4 space-y-2">
+              <h3 className="font-semibold">Zugänge zu Bring! und iCloud</h3>
+              <p className="text-muted-foreground">Nur wenn du sie verbindest: E-Mail-Adresse und Passwort (bei Apple ein app-spezifisches). Sie liegen auf dem Server, auf dem der Familienplaner läuft, und werden beim Trennen dort gelöscht. Termine und Artikel werden mit Apple und Bring! ausgetauscht.</p>
+            </div>
+            <div className="border rounded-xl p-4 space-y-2">
               <h3 className="font-semibold">Technische Daten</h3>
               <p className="text-muted-foreground">IP-Adresse und Zeitstempel beim Login — werden von Supabase zur Sicherheit und Fehlerbehebung protokolliert.</p>
             </div>
@@ -124,7 +128,7 @@ export default function Datenschutz() {
         <section className="space-y-3">
           <h2 className="text-base font-medium">7. Datensicherheit</h2>
           <p className="text-muted-foreground">
-            Alle Daten werden verschlüsselt übertragen (TLS/HTTPS). Passwörter werden
+            Alle Daten werden verschlüsselt übertragen (TLS/HTTPS). Das Passwort deines Kontos wird
             ausschließlich als bcrypt-Hash gespeichert — niemals im Klartext.
             Der Zugriff auf Familiendaten ist durch Row Level Security (RLS) auf
             Datenbankebene gesichert.

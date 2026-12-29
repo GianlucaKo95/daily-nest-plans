@@ -3,4 +3,6 @@ services:
     image: ghcr.io/gianlucako95/daily-nest-plans:latest
     ports:
       - "8080:8099"
+    volumes:
+      - ./data:/data # Zugänge zu Bring! und iCloud
     restart: unless-stopped

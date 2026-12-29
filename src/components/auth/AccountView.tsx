@@ -160,7 +160,7 @@ export function AccountView({ userEmail, familyId, onSignOut, onSignIn, onAccoun
 
       <ConfirmDialog
         open={clearOpen} onOpenChange={setClearOpen} title="Kalender leeren?" action="Alle Termine löschen"
-        description="Alle Termine der Familie werden endgültig gelöscht. Feiertage, Ferien und Geburtstage bleiben."
+        description="Alle Termine der Familie werden endgültig gelöscht. Feiertage, Ferien, Geburtstage und Termine im Apple-Kalender bleiben."
         onConfirm={onClearCalendar}
       />
       <Dialog open={deleteOpen} onOpenChange={(o) => { setDeleteOpen(o); setDeleteConfirmEmail(""); }}>

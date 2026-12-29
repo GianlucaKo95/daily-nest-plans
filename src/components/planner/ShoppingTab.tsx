@@ -5,6 +5,7 @@ import type { CalendarEvent, FamilyMember, MealPlan, ShoppingItem } from "@/type
 import { cn } from "@/lib/utils";
 import { CATEGORY_ORDER, detectCategory } from "@/lib/shoppingCategory";
 import { getShoppingEmoji } from "@/lib/shoppingEmoji";
+import { parseAmount, specOf } from "@/lib/bringMerge";
 import { suggestProducts } from "@/lib/shoppingSuggestions";
 import type { BringSync } from "@/hooks/useBringSync";
 import type { ShoppingActions } from "@/hooks/useShoppingActions";
@@ -13,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Dialog, DialogBody, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import {
-  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { AddRow, Empty, Field, Section, Tick } from "./parts";
@@ -34,6 +35,7 @@ export function ShoppingTab({ members, items, actions, bring, familyId, meals, e
   const [person, setPerson] = useState<string | undefined>();
   const [filter, setFilter] = useState<string | null>(null);
   const [draft, setDraft] = useState<ShoppingItem | null>(null);
+  const [amount, setAmount] = useState("");
   const [editOpen, setEditOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
 
@@ -75,11 +77,11 @@ export function ShoppingTab({ members, items, actions, bring, familyId, meals, e
             <span className={cn("block leading-snug", item.checked && "text-muted-foreground line-through")}>{item.name}</span>
             {meal && <span className="block truncate text-sm text-muted-foreground">für {meal.title}</span>}
           </span>
-          {!!item.quantity && item.quantity > 1 && <span className="tabular-nums text-soft">{item.quantity} ×</span>}
+          {specOf(item) && <span className="max-w-[40%] truncate tabular-nums text-soft">{item.note ?? `${item.quantity} ×`}</span>}
           {who && <Avatar member={who} size="sm" />}
         </button>
         <button
-          type="button" aria-label={`${item.name} bearbeiten`} onClick={() => { setDraft(item); setEditOpen(true); }}
+          type="button" aria-label={`${item.name} bearbeiten`} onClick={() => { setDraft(item); setAmount(item.note ?? String(item.quantity ?? "")); setEditOpen(true); }}
           className="-mr-2 ml-1 flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-line/5 hover:text-foreground"
         >
           <Pencil className="!size-4" />
@@ -92,10 +94,11 @@ export function ShoppingTab({ members, items, actions, bring, familyId, meals, e
     <>
       <PageHeader
         title="Einkauf"
-        meta={[open.length === 1 ? "1 Artikel" : `${open.length} Artikel`, bring.enabled && "mit Bring! abgeglichen"].filter(Boolean).join(", ")}
+        meta={[open.length === 1 ? "1 Artikel" : `${open.length} Artikel`, bring.enabled && !bring.error && "mit Bring! abgeglichen"].filter(Boolean).join(", ")}
       />
 
       <div className="animate-rise space-y-4">
+        {bring.enabled && bring.error && <p role="status" className="text-sm text-muted-foreground">Bring! wird gerade nicht abgeglichen: {bring.error}</p>}
         <div className="flex gap-2">
           <div className="relative min-w-0 flex-1 lg:max-w-xl">
             <AddRow placeholder="Was fehlt?" value={name} onChange={setName} onAdd={() => add(name)} />
@@ -119,12 +122,7 @@ export function ShoppingTab({ members, items, actions, bring, familyId, meals, e
           <DropdownMenu>
             <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Mehr"><MoreHorizontal /></Button></DropdownMenuTrigger>
             <DropdownMenuContent>
-              {familyId && (
-                <>
-                  <DropdownMenuCheckboxItem checked={bring.enabled} onCheckedChange={(v) => bring.toggleSync(v)}>Mit Bring! abgleichen</DropdownMenuCheckboxItem>
-                  <DropdownMenuSeparator />
-                </>
-              )}
+              {bring.enabled && <DropdownMenuItem onSelect={() => bring.sync()}>Jetzt mit Bring! abgleichen</DropdownMenuItem>}
               <DropdownMenuItem disabled={items.length === 0} onSelect={() => setClearing(true)} className="text-destructive">Liste leeren</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -176,10 +174,10 @@ export function ShoppingTab({ members, items, actions, bring, familyId, meals, e
           {draft && (
             <>
               <DialogBody>
-                <div className="grid grid-cols-[1fr_88px] gap-3">
+                <div className="grid grid-cols-[1fr_112px] gap-3">
                   <Field label="Artikel">{(id) => <Input id={id} value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />}</Field>
                   <Field label="Menge">
-                    {(id) => <Input id={id} inputMode="numeric" value={draft.quantity ?? ""} onChange={(e) => setDraft({ ...draft, quantity: parseInt(e.target.value.replace(/\D/g, "")) || undefined })} />}
+                    {(id) => <Input id={id} placeholder="500 g" value={amount} onChange={(e) => setAmount(e.target.value)} />}
                   </Field>
                 </div>
                 <Field label="Wer kauft es?">{(id) => <PersonSelect id={id} members={members} value={draft.assignedTo} onChange={(assignedTo) => setDraft({ ...draft, assignedTo })} placeholder="Egal" />}</Field>
@@ -187,7 +185,7 @@ export function ShoppingTab({ members, items, actions, bring, familyId, meals, e
               <DialogFooter>
                 <Button variant="danger" className="-ml-3 mr-auto" onClick={() => { actions.remove([draft.id]); setEditOpen(false); }}>Löschen</Button>
                 <Button variant="outline" onClick={() => setEditOpen(false)}>Abbrechen</Button>
-                <Button disabled={!draft.name.trim()} onClick={() => { actions.update({ ...draft, name: draft.name.trim() }); setEditOpen(false); }}>Speichern</Button>
+                <Button disabled={!draft.name.trim()} onClick={() => { actions.update({ ...draft, name: draft.name.trim(), ...parseAmount(amount.trim()) }); setEditOpen(false); }}>Speichern</Button>
               </DialogFooter>
             </>
           )}

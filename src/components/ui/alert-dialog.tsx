@@ -10,9 +10,11 @@ interface ConfirmDialogProps {
   description: string;
   action?: string;
   harmless?: boolean;
+  /** A smaller alternative to the main action. */
+  alternative?: { label: string; onSelect: () => void };
 }
 
-export function ConfirmDialog({ open, onOpenChange, onConfirm, title, description, action = "Löschen", harmless }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, onOpenChange, onConfirm, title, description, action = "Löschen", harmless, alternative }: ConfirmDialogProps) {
   return (
     <AlertDialog.Root open={open} onOpenChange={onOpenChange}>
       <AlertDialog.Portal>
@@ -22,8 +24,9 @@ export function ConfirmDialog({ open, onOpenChange, onConfirm, title, descriptio
             <AlertDialog.Title className="text-lg font-medium">{title}</AlertDialog.Title>
             <AlertDialog.Description className="text-soft">{description}</AlertDialog.Description>
           </div>
-          <div className="flex justify-end gap-2 px-5 pb-[max(20px,env(safe-area-inset-bottom))]">
+          <div className="flex flex-wrap justify-end gap-2 px-5 pb-[max(20px,env(safe-area-inset-bottom))]">
             <AlertDialog.Cancel asChild><Button variant="outline">Abbrechen</Button></AlertDialog.Cancel>
+            {alternative && <AlertDialog.Action asChild><Button variant="outline" onClick={alternative.onSelect}>{alternative.label}</Button></AlertDialog.Action>}
             <AlertDialog.Action asChild><Button variant={harmless ? "default" : "destructive"} onClick={onConfirm}>{action}</Button></AlertDialog.Action>
           </div>
         </AlertDialog.Content>

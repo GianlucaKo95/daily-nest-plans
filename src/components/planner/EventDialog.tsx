@@ -49,7 +49,7 @@ const nextQuarter = () => {
 interface Draft {
   title: string; birthday: boolean; birthYear: string; people: string[]; allDay: boolean;
   start: Date; end: Date; time: string; endTime: string; recurrence: RecurrenceType; reminder: ReminderOffset;
-  location: string; lat?: number; lng?: number; isPrivate: boolean;
+  location: string; lat?: number; lng?: number; isPrivate: boolean; calendar?: string;
 }
 
 function toDraft(e: EventTarget): Draft {
@@ -62,7 +62,7 @@ function toDraft(e: EventTarget): Draft {
     people: e.assignedTo ?? [], allDay: e.isAllDay ?? false, start,
     end: e.endDate ? startOfDay(toLocalDate(e.endDate)) : overnight ? addDays(start, 1) : start,
     time, endTime, recurrence: e.recurrence ?? "none", reminder: e.reminder ?? "none",
-    location: e.location ?? "", lat: e.locationLat, lng: e.locationLng, isPrivate: e.isPrivate ?? false,
+    location: e.location ?? "", lat: e.locationLat, lng: e.locationLng, isPrivate: e.isPrivate ?? false, calendar: e.apple?.calendar,
   };
 }
 
@@ -83,6 +83,7 @@ function toEvent(d: Draft, original: EventTarget): CalendarEvent {
     time: d.allDay ? undefined : d.time, endTime: d.allDay ? undefined : d.endTime,
     recurrence: d.recurrence, reminder: d.allDay || d.reminder === "none" ? undefined : d.reminder,
     location: d.location.trim() || undefined, locationLat: d.lat, locationLng: d.lng, isPrivate: d.isPrivate || undefined,
+    apple: original.apple ?? (d.calendar ? { ref: "", calendar: d.calendar } : undefined),
   };
 }
 
@@ -102,6 +103,10 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const existing = shown?.id ? (shown as CalendarEvent) : null;
+  const { apple } = actions;
+  const inApple = existing ? existing.source === "apple" : apple.enabled;
+  const isSeries = !!existing?.apple?.series;
+  const calendars = apple.status?.calendars.filter((c) => !c.hidden) ?? [];
 
   if (existing && isHolidayEvent(existing)) {
     const start = toLocalDate(existing.date);
@@ -148,12 +153,12 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
         <DialogContent title={existing ? "Termin bearbeiten" : "Neuer Termin"}>
           <form className="contents" onSubmit={(e) => { e.preventDefault(); save(); }}>
             <DialogBody>
-              <Segmented
+              {!(existing && inApple) && <Segmented
                 label="Art"
                 value={draft.birthday ? "birthday" : "default"}
                 onChange={(v) => set({ birthday: v === "birthday" })}
                 options={[{ value: "default", label: "Termin" }, { value: "birthday", label: "Geburtstag" }]}
-              />
+              />}
               <Field label={draft.birthday ? "Wer hat Geburtstag?" : "Was steht an?"}>
                 {(id) => (
                   <Input id={id} value={draft.title} autoFocus={!existing} enterKeyHint="done"
@@ -180,8 +185,14 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
                     <PeoplePicker members={members} value={draft.people} onChange={(people) => set({ people })} />
                   </div>
 
-                  <SwitchRow label="Ganztägig" checked={draft.allDay} onChange={(allDay) => set({ allDay })} />
-                  <div className="space-y-3">
+                  {isSeries && (
+                    <p className="text-soft">
+                      {[longDay(draft.start), draft.allDay ? null : `${draft.time} bis ${draft.endTime}`].filter(Boolean).join(", ")}. Dieser Termin
+                      wiederholt sich. Änderungen gelten für die ganze Serie, Tag und Uhrzeit änderst du in der Kalender-App.
+                    </p>
+                  )}
+                  {!isSeries && <SwitchRow label="Ganztägig" checked={draft.allDay} onChange={(allDay) => set({ allDay })} />}
+                  {!isSeries && <div className="space-y-3">
                     <div className="grid grid-cols-[1fr_112px] items-end gap-2">
                       <Field label="Beginn" className={draft.allDay ? "col-span-2" : undefined}>
                         {(id) => <Input id={id} type="date" value={isoDay(draft.start)} onChange={(e) => pickStart(e.target.value)} />}
@@ -205,17 +216,17 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
                           onChange={(e) => e.target.value && set({ endTime: e.target.value })} />
                       )}
                     </div>
-                  </div>
+                  </div>}
 
-                  <div className="grid grid-cols-2 gap-3">
-                    <Field label="Wiederholung" className={draft.allDay ? "col-span-2" : undefined}>
+                  <div className="grid grid-cols-2 gap-3 empty:hidden">
+                    {!(existing && inApple) && <Field label="Wiederholung" className={draft.allDay ? "col-span-2" : undefined}>
                       {(id) => <Select id={id} value={draft.recurrence} onValueChange={(recurrence) => set({ recurrence })} options={RECURRENCE} />}
-                    </Field>
+                    </Field>}
                     {!draft.allDay && (
-                      <Field label="Erinnerung">
+                      <Field label="Erinnerung" className={existing && inApple ? "col-span-2" : undefined}>
                         {(id) => (
                           <Select id={id} value={draft.reminder} onValueChange={(reminder) => set({ reminder })}
-                            options={canLeaveInTime || draft.reminder === "departure"
+                            options={(canLeaveInTime && !inApple) || draft.reminder === "departure"
                               ? [...REMINDERS, { value: "departure", label: "Wenn es Zeit ist loszufahren" }] : REMINDERS} />
                         )}
                       </Field>
@@ -240,9 +251,17 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
                     </div>
                   </div>
 
+                  {!existing && inApple && calendars.length > 1 && (
+                    <Field label="Kalender">
+                      {(id) => (
+                        <Select id={id} value={draft.calendar ?? apple.status?.target} onValueChange={(calendar) => set({ calendar })}
+                          options={calendars.map((c) => ({ value: c.url, label: c.name }))} />
+                      )}
+                    </Field>
+                  )}
                   <SwitchRow
                     label="Privat"
-                    hint={myMemberId ? "Nur die ausgewählten Personen sehen den Termin" : "Geht, sobald du unter Familie, Teilen ausgewählt hast, wer du bist"}
+                    hint={myMemberId ? (inApple ? "Im Familienplaner sehen ihn nur die ausgewählten Personen" : "Nur die ausgewählten Personen sehen den Termin") : "Geht, sobald du unter Familie, Teilen ausgewählt hast, wer du bist"}
                     checked={draft.isPrivate} disabled={!myMemberId}
                     // Without yourself among the people the event would vanish for you too
                     onChange={(isPrivate) => set({ isPrivate, people: isPrivate ? [...new Set([...draft.people, myMemberId!])] : draft.people })}
@@ -264,7 +283,10 @@ export function EventDialog({ target, members, myMemberId, actions, onClose }: {
         open={confirming}
         onOpenChange={setConfirming}
         title="Termin löschen?"
-        description={existing && existing.recurrence !== "none"
+        action={isSeries ? "Ganze Serie" : undefined}
+        alternative={isSeries && existing?.apple?.occurrence
+          ? { label: "Nur dieser Tag", onSelect: () => { actions.remove(existing.id, true); onClose(); } } : undefined}
+        description={isSeries ? `„${existing?.title}“ wiederholt sich im Apple-Kalender.` : existing && existing.recurrence !== "none"
           ? `„${existing.title}“ wird mit allen Wiederholungen gelöscht.`
           : `„${existing?.title}“ wird für die ganze Familie gelöscht.`}
         onConfirm={() => { if (existing) actions.remove(existing.id); onClose(); }}

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { addDays, startOfWeek } from "date-fns";
 import { Camera, ChevronRight, Plus } from "lucide-react";
-import type { CalendarEvent, FamilyMember, FamilySettings, Updater, WeekDay } from "@/types/planner";
+import type { CalendarEvent, FamilyMember, FamilySettings, ShoppingItem, Updater, WeekDay } from "@/types/planner";
 import { photoToDataUrl } from "@/lib/image";
 import { generateUUID } from "@/lib/uuid";
 import type { BringSync } from "@/hooks/useBringSync";
+import type { useConnections } from "@/hooks/useConnections";
 import type { EventActions } from "@/hooks/useEventActions";
 import { toast } from "@/hooks/use-toast";
 import { InviteCard } from "@/components/auth/InviteCard";
@@ -12,6 +13,7 @@ import { AccountView, type AccountViewProps } from "@/components/auth/AccountVie
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
+import { AppleCard } from "./AppleCard";
 import { BringCard } from "./BringCard";
 import { CalDAVSettingsCard } from "./CalDAVSettingsCard";
 import { GoogleCalendarCard } from "./GoogleCalendarCard";
@@ -36,7 +38,8 @@ interface FamilyTabProps {
   members: FamilyMember[]; setMembers: Updater<FamilyMember[]>;
   settings: FamilySettings; setSettings: Updater<FamilySettings>;
   events: CalendarEvent[]; setEvents: Updater<CalendarEvent[]>;
-  bring: BringSync; google: EventActions["google"];
+  shopping: ShoppingItem[]; setShopping: Updater<ShoppingItem[]>; connections: ReturnType<typeof useConnections>;
+  bring: BringSync; google: EventActions["google"]; apple: EventActions["apple"];
   familyId: string | null; userId: string | null; inviteCode: string | null;
   onRegenerateInviteCode: () => Promise<void>; onLeaveFamily: () => Promise<boolean>;
   myMemberId: string | null; claimedMemberIds: Record<string, string>; identityLoading: boolean;
@@ -165,8 +168,15 @@ export function FamilyTab(p: FamilyTabProps) {
 
         {view === "services" && (familyId ? (
           <>
-            <BringCard familyId={familyId} bring={p.bring} />
+            <AppleCard
+              familyId={familyId} user={p.connections.apple?.user ?? null} apple={p.apple} members={members}
+              events={p.events} setEvents={setEvents} onChange={p.connections.refresh}
+            />
             <div className="space-y-4">
+              <BringCard
+                familyId={familyId} connection={p.connections.bring} bring={p.bring}
+                items={p.shopping} setItems={p.setShopping} onChange={p.connections.refresh}
+              />
               <CalDAVSettingsCard familyId={familyId} />
               <GoogleCalendarCard google={p.google} setEvents={setEvents} />
             </div>

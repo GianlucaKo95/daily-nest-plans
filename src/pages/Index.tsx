@@ -20,8 +20,10 @@ import { ShoppingTab } from "@/components/planner/ShoppingTab";
 import type { StarData } from "@/components/planner/StickerCard";
 import { TodayTab } from "@/components/planner/TodayTab";
 import { useToast } from "@/hooks/use-toast";
+import { useAppleCalendar } from "@/hooks/useAppleCalendar";
 import { useAuth } from "@/hooks/useAuth";
 import { useBringSync } from "@/hooks/useBringSync";
+import { useConnections } from "@/hooks/useConnections";
 import { useEventActions } from "@/hooks/useEventActions";
 import { useFamily } from "@/hooks/useFamily";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
@@ -68,18 +70,20 @@ const Index = () => {
   const [childTasks, setChildTasks] = useSupabaseSync<ChildTask[]>("child_tasks", "family-planner-child-tasks", familyId, []);
   const [rewards, setRewards] = useSupabaseSync<Reward[]>("rewards", "family-planner-rewards", familyId, []);
   const [redemptions, setRedemptions] = useSupabaseSync<RewardRedemption[]>("redemptions", "family-planner-redemptions", familyId, []);
-  const [shoppingItems, setShoppingItems] = useSupabaseSync<ShoppingItem[]>("shopping_items", "family-planner-shopping", familyId, []);
+  const [shoppingItems, setShoppingItems, shoppingReady] = useSupabaseSync<ShoppingItem[]>("shopping_items", "family-planner-shopping", familyId, []);
   const [meals, setMeals] = useSupabaseSync<MealPlan[]>("meals", "family-planner-meals", familyId, []);
   const [stickyNotes, setStickyNotes, notesReady] = useSupabaseSync<StickyNote[]>("sticky_notes", "family-planner-sticky-notes", familyId, []);
 
-  const bring = useBringSync(familyId);
+  const connections = useConnections(familyId);
+  const apple = useAppleCalendar(familyId, !!connections.apple, connections.refresh);
+  const bring = useBringSync({ familyId, connected: !!connections.bring, ready: shoppingReady, items: shoppingItems, setItems: setShoppingItems });
   const shopping = useShoppingActions(shoppingItems, setShoppingItems, bring);
-  const eventActions = useEventActions({ events, setEvents, ready: eventsReady, members, familyId, myMemberId });
+  const eventActions = useEventActions({ events, setEvents, ready: eventsReady, members, familyId, myMemberId, apple });
 
   // Private events are for the people they are assigned to. Without an account there is only this device
   const visibleEvents = useMemo(
-    () => events.filter((e) => !e.isPrivate || !familyId || (myMemberId !== null && e.assignedTo.includes(myMemberId))),
-    [events, familyId, myMemberId]
+    () => [...events, ...apple.events].filter((e) => !e.isPrivate || !familyId || (myMemberId !== null && e.assignedTo.includes(myMemberId))),
+    [events, apple.events, familyId, myMemberId]
   );
   const stars: StarData = { history: starHistory, routines, tasks: childTasks, redemptions, rewards };
 
@@ -188,7 +192,7 @@ const Index = () => {
         />
       )}
       {activeTab === "calendar" && (
-        <CalendarTab members={members} events={visibleEvents} setEvents={setEvents} actions={eventActions} onOpen={setEventTarget} showChanges={!!myMemberId} />
+        <CalendarTab members={members} events={visibleEvents} ownEvents={events} setEvents={setEvents} actions={eventActions} onOpen={setEventTarget} showChanges={!!myMemberId} />
       )}
       {activeTab === "routines" && (
         <RoutinesTab
@@ -203,7 +207,8 @@ const Index = () => {
       {activeTab === "family" && (
         <FamilyTab
           members={members} setMembers={setMembers} settings={settings} setSettings={setSettings} events={events} setEvents={setEvents}
-          bring={bring} google={eventActions.google} familyId={familyId} userId={userId}
+          shopping={shoppingItems} setShopping={setShoppingItems} connections={connections}
+          bring={bring} google={eventActions.google} apple={apple} familyId={familyId} userId={userId}
           inviteCode={inviteCode} onRegenerateInviteCode={refreshInviteCode} onLeaveFamily={leaveCurrentFamily}
           myMemberId={myMemberId} claimedMemberIds={claimedMemberIds} identityLoading={identityLoading} onSetIdentity={setIdentity}
           account={{

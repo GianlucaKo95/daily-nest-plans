@@ -59,13 +59,14 @@ export interface CalendarEvent {
   endTime?: string; // HH:mm format, only used when isAllDay is false
   eventType?: EventType; // default or birthday
   birthYear?: number; // Year of birth, used for birthday events to calculate age
-  source?: "holiday-sync" | "manual" | "google-calendar" | "caldav"; // origin of the event
+  source?: "holiday-sync" | "manual" | "google-calendar" | "caldav" | "apple"; // origin of the event
   category?: EventCategory; // "Feiertage" is locked / read-only
   reminder?: ReminderOffset; // push notification reminder offset
   location?: string;
   locationLat?: number;
   locationLng?: number;
   notes?: string;
+  apple?: { ref: string; calendar: string; occurrence?: string; series?: boolean }; // where the event lives in iCloud
   isPrivate?: boolean;       // if true, only visible to assigned members
 }
 
@@ -95,6 +96,8 @@ export interface ShoppingItem {
   assignedTo?: string; // FamilyMember id
   source?: "manual" | "meal"; // Where the item was added from
   sourceMealDate?: string; // ISO date string of the meal this item is for
+  note?: string; // amount in words, "500 g"
+  bring?: string; // amount last seen in Bring!, present once the entry was seen there
   sourceMealId?: string; // ID of the MealPlan this item belongs to
   addedAt?: string; // ISO timestamp when item was added
 }
@@ -131,6 +134,7 @@ export interface MealPlan {
   mealType: MealType;
   title: string;
   notes?: string;
+  apple?: { ref: string; calendar: string; occurrence?: string; series?: boolean }; // where the event lives in iCloud
   assignedTo?: string; // FamilyMember id (who's cooking)
   ingredients?: MealIngredient[];
   nutrition?: MealNutrition; // per serving

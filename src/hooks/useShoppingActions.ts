@@ -1,11 +1,10 @@
 import { useCallback } from "react";
 import type { ShoppingItem, Updater } from "@/types/planner";
+import { nameKey, specOf } from "@/lib/bringMerge";
 import { generateUUID } from "@/lib/uuid";
 import type { BringSync } from "./useBringSync";
 
 export type NewItem = Omit<ShoppingItem, "id" | "checked">;
-
-const nameKey = (i: { name: string }) => i.name.trim().toLowerCase();
 
 /** Every change to the list goes through here, so Bring! always gets the same change. */
 export function useShoppingActions(items: ShoppingItem[], setItems: Updater<ShoppingItem[]>, bring: BringSync) {
@@ -27,21 +26,23 @@ export function useShoppingActions(items: ShoppingItem[], setItems: Updater<Shop
   }, [items, setItems, bring]);
 
   const restore = useCallback((item: ShoppingItem) => {
-    setItems((prev) => (prev.some((i) => i.id === item.id) ? prev : [{ ...item, checked: false }, ...prev]));
+    setItems((prev) => (prev.some((i) => i.id === item.id) ? prev : [{ ...item, checked: false, bring: undefined }, ...prev]));
     bring.push([item]);
   }, [setItems, bring]);
 
   const uncheck = useCallback((item: ShoppingItem) => {
-    setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, checked: false } : i)));
+    setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, checked: false, bring: undefined } : i)));
     bring.push([item]);
   }, [setItems, bring]);
 
   const update = useCallback((item: ShoppingItem) => {
     const before = items.find((i) => i.id === item.id);
-    setItems((prev) => prev.map((i) => (i.id === item.id ? item : i)));
+    const renamed = !!before && nameKey(before) !== nameKey(item);
+    const next = renamed ? { ...item, bring: undefined } : item;
+    setItems((prev) => prev.map((i) => (i.id === item.id ? next : i)));
     if (!before || item.checked) return;
-    if (nameKey(before) !== nameKey(item)) bring.remove([before]);
-    if (nameKey(before) !== nameKey(item) || before.quantity !== item.quantity) bring.push([item]);
+    if (renamed) bring.remove([before]);
+    if (renamed || specOf(before) !== specOf(item)) bring.push([next]);
   }, [items, setItems, bring]);
 
   return { add, remove, restore, uncheck, update, setItems };

@@ -2,14 +2,15 @@ import { useCallback, useEffect, useRef } from "react";
 import type { CalendarEvent, FamilyMember, Updater } from "@/types/planner";
 import { isHolidayEvent } from "@/lib/eventUtils";
 import { syncAssigneesByTitle } from "@/lib/calendarExport";
+import type { AppleCalendar } from "./useAppleCalendar";
 import { useGoogleCalendar } from "./useGoogleCalendar";
 import { useCalDAVSync } from "./useCalDAVSync";
 import { useEventChangelog } from "./useEventChangelog";
 
 /** Every change to an event goes through here, so connected calendars and the family hear about it. */
-export function useEventActions({ events, setEvents, ready, members, familyId, myMemberId }: {
+export function useEventActions({ events, setEvents, ready, members, familyId, myMemberId, apple }: {
   events: CalendarEvent[]; setEvents: Updater<CalendarEvent[]>; ready: boolean; members: FamilyMember[];
-  familyId: string | null; myMemberId: string | null;
+  familyId: string | null; myMemberId: string | null; apple: AppleCalendar;
 }) {
   const google = useGoogleCalendar();
   const { pushEvent, deleteCalDAVEvent } = useCalDAVSync(familyId);
@@ -27,13 +28,23 @@ export function useEventActions({ events, setEvents, ready, members, familyId, m
   }, [ready, connected, selectedCalendarId, syncFromGoogle, setEvents]);
 
   const create = useCallback((event: CalendarEvent) => {
+    // Birthdays stay here: they carry a year and an age, which Apple keeps in the contacts
+    if (apple.enabled && event.eventType !== "birthday") {
+      apple.create({ ...event, source: "apple" }).then((ok) => { if (ok) notifyChange("created", event); });
+      return;
+    }
     setEvents((prev) => [...prev, event]);
     if (google.state.connected) google.pushEventToGoogle(event);
     pushEvent(event);
     notifyChange("created", event);
-  }, [setEvents, google, pushEvent, notifyChange]);
+  }, [setEvents, google, apple, pushEvent, notifyChange]);
 
   const update = useCallback((event: CalendarEvent) => {
+    if (event.source === "apple") {
+      const was = apple.events.find((e) => e.id === event.id);
+      if (was) apple.update(was, event).then((ok) => { if (ok) notifyChange("updated", event, was); });
+      return;
+    }
     const before = events.find((e) => e.id === event.id);
     if (!before || isHolidayEvent(before)) return;
     const people = (e: CalendarEvent) => [...e.assignedTo].sort().join();
@@ -44,18 +55,23 @@ export function useEventActions({ events, setEvents, ready, members, familyId, m
     );
     if (google.state.connected && event.source !== "google-calendar") google.updateEventInGoogle(event);
     notifyChange("updated", event, before);
-  }, [events, setEvents, google, notifyChange]);
+  }, [events, setEvents, google, apple, notifyChange]);
 
-  const remove = useCallback((id: string) => {
+  const remove = useCallback((id: string, onlyThisDay = false) => {
+    const inApple = apple.events.find((e) => e.id === id);
+    if (inApple) {
+      apple.remove(inApple, onlyThisDay).then((ok) => { if (ok) notifyChange("deleted", inApple); });
+      return;
+    }
     const event = events.find((e) => e.id === id);
     if (!event || isHolidayEvent(event)) return;
     setEvents((prev) => prev.filter((e) => e.id !== id));
     if (google.state.connected) google.deleteEventFromGoogle(id);
     deleteCalDAVEvent(id);
     notifyChange("deleted", event);
-  }, [events, setEvents, google, deleteCalDAVEvent, notifyChange]);
+  }, [events, setEvents, google, apple, deleteCalDAVEvent, notifyChange]);
 
-  return { create, update, remove, changelog, google };
+  return { create, update, remove, changelog, google, apple };
 }
 
 export type EventActions = ReturnType<typeof useEventActions>;

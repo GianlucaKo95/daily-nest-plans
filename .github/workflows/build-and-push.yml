@@ -39,6 +39,25 @@ jobs:
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v3
 
+    - name: Build image for a trial run
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        load: true
+        tags: trial
+        build-args: |
+          VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY=${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          VITE_GOOGLE_CLIENT_ID=${{ secrets.VITE_GOOGLE_CLIENT_ID }}
+
+    - name: Check that the app and its server answer
+      run: |
+        docker run -d --name trial -p 8099:8099 trial
+        for i in $(seq 20); do curl -fsS localhost:8099/api/health && break; sleep 1; done
+        curl -fsS localhost:8099/ | grep -q '<div id="root">'
+        test "$(curl -s -o /dev/null -w '%{http_code}' localhost:8099/api/connections)" = 401
+        docker rm -f trial
+
     - name: Build and push Docker image
       uses: docker/build-push-action@v5
       with:
